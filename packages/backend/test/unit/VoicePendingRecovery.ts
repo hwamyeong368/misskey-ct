@@ -4,6 +4,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
+import { EventEmitter } from 'node:events';
 import { expect, test, vi } from 'vitest';
 import { ChatVoiceService } from '@/core/ChatVoiceService.js';
 import { LiveKitService } from '@/core/LiveKitService.js';
@@ -85,6 +86,7 @@ function fixture(mode: 'direct' | 'relay', relayOnly = false) {
 		isEnabled: mode === 'relay',
 		hasRetainedCalls: mode === 'relay',
 		providers: mode === 'relay' ? [{}] : [],
+		changes: new EventEmitter(),
 		storage: {
 			directLock: async (_key: string, run: () => Promise<unknown>) => run(),
 			lock: async (_key: string, run: () => Promise<unknown>) => run(),
