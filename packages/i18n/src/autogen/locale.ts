@@ -9061,6 +9061,66 @@ export interface Locale extends ILocale {
          * サーバーが録画を受け付けなかったため、録画を停止しました
          */
         "recordingRejected": string;
+        /**
+         * 最大参加者数
+         */
+        "capacityTitle": string;
+        /**
+         * ルームの所有者を含む最大人数 (1〜51人) です。変更は新しい通話から適用され、進行中の通話の定員は変わりません。
+         */
+        "capacityDescription": string;
+        /**
+         * LiveKit接続
+         */
+        "livekitTitle": string;
+        /**
+         * LiveKit接続の設定を変更できます。他の設定を選ばない場合はサーバー設定ファイル (YAML) を使います。保存済みのシークレットを削除するには、先に別の設定を選んでください。
+         */
+        "livekitDescription": string;
+        /**
+         * LiveKit設定
+         */
+        "livekitSource": string;
+        /**
+         * サーバー設定ファイルを使う (YAML)
+         */
+        "livekitSourceYaml": string;
+        /**
+         * 以下の設定を使う
+         */
+        "livekitSourceCustom": string;
+        /**
+         * 使用しない
+         */
+        "livekitSourceDisabled": string;
+        /**
+         * LiveKit URL
+         */
+        "livekitUrl": string;
+        /**
+         * APIキー
+         */
+        "livekitApiKey": string;
+        /**
+         * APIシークレット
+         */
+        "livekitApiSecret": string;
+        /**
+         * 設定済み
+         */
+        "livekitApiSecretSet": string;
+        /**
+         * 変更する場合のみ入力してください。空欄のままにすると保存済みのシークレットが維持されます。
+         */
+        "livekitSecretHelp": string;
+        /**
+         * APIシークレットが設定されています。
+         */
+        "livekitSecretSaved": string;
+        /**
+         * 保存済みのシークレットを削除
+         */
+        "deleteLivekitSecret": string;
     };
     "_role": {
         /**
