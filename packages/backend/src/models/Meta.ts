@@ -741,6 +741,11 @@ export class MiMeta {
 	})
 	public voiceCallLivekitApiSecret: string | null;
 
+	@Column('boolean', {
+		nullable: true,
+	})
+	public voiceCallPreferRelay: boolean | null;
+
 	@Column('varchar', {
 		length: 128,
 		default: 'local',

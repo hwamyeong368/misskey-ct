@@ -24,6 +24,12 @@ export class CloudflareTurnService {
 	public async getIceServers(): Promise<IceServer[] | null> {
 		return null;
 	}
+
+	/** Delegation must not silently switch to a provider's paid TURN after a configured local TURN fails. */
+	@bindThis
+	public async getDelegatedIceServers(): Promise<IceServer[] | null> {
+		return null;
+	}
 }
 
 /** Validate a list of ICE servers received from another server. */

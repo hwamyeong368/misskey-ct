@@ -291,6 +291,14 @@ fulltextSearch:
 #    internalUrl: http://127.0.0.1:7880
 #    apiKey: misskey
 #    apiSecret: ''
+#    # Optional: other LiveKit server signing keys, used only to verify refreshed participant tokens.
+#    # Include every other key configured on the same LiveKit server; restart the server after changes.
+#    # Each secret must contain at least 32 characters. Protect this file as a secret.
+#    verificationKeys:
+#      - apiKey: previous-key
+#        apiSecret: ''
+#  # Borrowing requires only outbound HTTPS, not a public IP or media port.
+#  preferRelay: false
 
 #   ┌───────────────┐
 #───┘ ID generation └───────────────────────────────────────────

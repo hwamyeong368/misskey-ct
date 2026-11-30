@@ -132,12 +132,14 @@ type Source = {
 	}
 };
 
-// arti: voice calls in chat rooms via a LiveKit server (from choco)
+// arti: voice calls in chat rooms via a LiveKit server or voice relay (from choco)
 export type VoiceCallConfig = {
-	livekit: {
+	preferRelay?: boolean;
+	livekit?: {
 		internalUrl: string;
 		apiKey: string;
 		apiSecret: string;
+		verificationKeys?: { apiKey: string; apiSecret: string }[];
 	};
 };
 
