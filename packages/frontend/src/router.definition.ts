@@ -508,6 +508,10 @@ export const ROUTE_DEF = [{
 		name: 'security',
 		component: page(() => import('@/pages/admin/security.vue')),
 	}, {
+		path: '/voice-call',
+		name: 'voice-call',
+		component: page(() => import('@/pages/admin/voice-call.vue')),
+	}, {
 		path: '/relays',
 		name: 'relays',
 		component: page(() => import('@/pages/admin/relays.vue')),

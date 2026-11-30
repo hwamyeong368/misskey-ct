@@ -210,6 +210,11 @@ const menuDef = computed<SuperMenuDef[]>(() => [{
 		to: '/admin/security',
 		active: currentPage.value?.route.name === 'security',
 	}, {
+		icon: 'ti ti-phone',
+		text: i18n.ts._voiceCall.settings,
+		to: '/admin/voice-call',
+		active: currentPage.value?.route.name === 'voice-call',
+	}, {
 		icon: 'ti ti-planet',
 		text: i18n.ts.relays,
 		to: '/admin/relays',
