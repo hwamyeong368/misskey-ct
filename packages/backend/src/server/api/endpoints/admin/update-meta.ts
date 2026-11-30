@@ -8,7 +8,10 @@ import { DI } from '@/di-symbols.js';
 import type { MiMeta } from '@/models/Meta.js';
 import { ModerationLogService } from '@/core/ModerationLogService.js';
 import { Endpoint } from '@/server/api/endpoint-base.js';
+import { ApiError } from '@/server/api/error.js';
 import { MetaService } from '@/core/MetaService.js';
+import { MAX_ROOM_MEMBERS } from '@/core/ChatService.js';
+import { isValidCustomLiveKitUrl } from '@/core/LiveKitService.js';
 
 export const meta = {
 	tags: ['admin'],
@@ -16,6 +19,14 @@ export const meta = {
 	requireCredential: true,
 	requireAdmin: true,
 	kind: 'write:admin:meta',
+
+	errors: {
+		invalidLivekitSettings: {
+			message: 'The LiveKit connection settings are invalid.',
+			code: 'INVALID_PARAM',
+			id: '80359a76-4a0d-4a10-90ab-f85652ab3225',
+		},
+	},
 } as const;
 
 export const paramDef = {
@@ -233,6 +244,11 @@ export const paramDef = {
 		enableRemoteNotesCleaning: { type: 'boolean' },
 		enableRemoteVoiceCall: { type: 'boolean' },
 		voiceCallMaxRecordingConversions: { type: 'integer', minimum: 1, maximum: 16 },
+		voiceCallMaxParticipants: { type: 'integer', minimum: 1, maximum: MAX_ROOM_MEMBERS + 1 },
+		voiceCallLivekitSource: { type: 'string', enum: ['yaml', 'custom', 'disabled'] },
+		voiceCallLivekitUrl: { type: 'string', nullable: true, maxLength: 2048 },
+		voiceCallLivekitApiKey: { type: 'string', nullable: true, maxLength: 512 },
+		voiceCallLivekitApiSecret: { type: 'string', nullable: true, maxLength: 512 },
 		remoteNotesCleaningExpiryDaysForEachNotes: { type: 'number' },
 		remoteNotesCleaningMaxProcessingDurationInMinutes: { type: 'number' },
 		showRoleBadgesOfRemoteUsers: { type: 'boolean' },
@@ -800,6 +816,29 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				set.voiceCallMaxRecordingConversions = ps.voiceCallMaxRecordingConversions;
 			}
 
+			if (ps.voiceCallMaxParticipants !== undefined) {
+				set.voiceCallMaxParticipants = ps.voiceCallMaxParticipants;
+			}
+
+			if (ps.voiceCallLivekitSource !== undefined) {
+				set.voiceCallLivekitSource = ps.voiceCallLivekitSource;
+			}
+
+			if (ps.voiceCallLivekitUrl !== undefined) {
+				const value = (ps.voiceCallLivekitUrl ?? '').trim();
+				set.voiceCallLivekitUrl = value === '' ? null : value;
+			}
+
+			if (ps.voiceCallLivekitApiKey !== undefined) {
+				const value = (ps.voiceCallLivekitApiKey ?? '').trim();
+				set.voiceCallLivekitApiKey = value === '' ? null : value;
+			}
+
+			if (ps.voiceCallLivekitApiSecret !== undefined) {
+				const value = (ps.voiceCallLivekitApiSecret ?? '').trim();
+				set.voiceCallLivekitApiSecret = value === '' ? null : value;
+			}
+
 			if (ps.remoteNotesCleaningExpiryDaysForEachNotes !== undefined) {
 				set.remoteNotesCleaningExpiryDaysForEachNotes = ps.remoteNotesCleaningExpiryDaysForEachNotes;
 			}
@@ -814,7 +853,19 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 
 			const before = await this.metaService.fetch(true);
 
-			await this.metaService.update(set);
+			const checkLivekit = ps.voiceCallLivekitSource !== undefined
+				|| ps.voiceCallLivekitUrl !== undefined
+				|| ps.voiceCallLivekitApiKey !== undefined
+				|| ps.voiceCallLivekitApiSecret !== undefined;
+
+			await this.metaService.update(set, checkLivekit ? current => {
+				const next = { ...current, ...set };
+				if (next.voiceCallLivekitSource === 'custom') {
+					if (!isValidCustomLiveKitUrl(next.voiceCallLivekitUrl) || !next.voiceCallLivekitApiKey || !next.voiceCallLivekitApiSecret) {
+						throw new ApiError(meta.errors.invalidLivekitSettings);
+					}
+				}
+			} : undefined);
 
 			const after = await this.metaService.fetch(true);
 

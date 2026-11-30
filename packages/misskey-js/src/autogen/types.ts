@@ -6236,6 +6236,9 @@ export type components = {
             maxFileSize: number;
             /** @enum {string} */
             federation: 'all' | 'specified' | 'none';
+            /** @enum {string} */
+            voiceCallLivekitSource: 'yaml' | 'custom' | 'disabled';
+            voiceCallLivekitUrl: string | null;
         };
         MetaDetailedOnly: {
             features?: {
@@ -10852,6 +10855,12 @@ export interface operations {
                         cacheRemoteSensitiveFiles: boolean;
                         enableRemoteVoiceCall: boolean;
                         voiceCallMaxRecordingConversions: number;
+                        voiceCallMaxParticipants: number;
+                        /** @enum {string} */
+                        voiceCallLivekitSource: 'yaml' | 'custom' | 'disabled';
+                        voiceCallLivekitUrl: string | null;
+                        voiceCallLivekitApiKey: string | null;
+                        voiceCallLivekitApiSecretSet: boolean;
                         emailRequiredForSignup: boolean;
                         enableHcaptcha: boolean;
                         hcaptchaSiteKey: string | null;
@@ -14519,6 +14528,12 @@ export interface operations {
                     enableRemoteNotesCleaning?: boolean;
                     enableRemoteVoiceCall?: boolean;
                     voiceCallMaxRecordingConversions?: number;
+                    voiceCallMaxParticipants?: number;
+                    /** @enum {string} */
+                    voiceCallLivekitSource?: 'yaml' | 'custom' | 'disabled';
+                    voiceCallLivekitUrl?: string | null;
+                    voiceCallLivekitApiKey?: string | null;
+                    voiceCallLivekitApiSecret?: string | null;
                     remoteNotesCleaningExpiryDaysForEachNotes?: number;
                     remoteNotesCleaningMaxProcessingDurationInMinutes?: number;
                     showRoleBadgesOfRemoteUsers?: boolean;

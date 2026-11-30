@@ -24,6 +24,7 @@ import { bindThis } from '@/decorators.js';
 import { reportedVoiceStatus } from '@/core/voice-participant-status.js';
 import type Logger from '@/logger.js';
 import { MAX_ROOM_MEMBERS } from '@/core/ChatService.js';
+import { DEFAULT_VOICE_CALL_MAX_PARTICIPANTS } from '@/core/MetaService.js';
 import { LiveKitService, userIdOfMetadata } from '@/core/LiveKitService.js';
 import type { LiveKitParticipant } from '@/core/LiveKitService.js';
 import { UserEntityService } from '@/core/entities/UserEntityService.js';
@@ -196,12 +197,14 @@ export class ChatVoiceService implements OnModuleInit, OnApplicationShutdown {
 	 */
 	@bindThis
 	public async issueJoinToken(user: MiLocalUser, room: MiChatRoom, canScreenShare: boolean): Promise<JoinCredentials> {
-		await this.liveKitService.ensureRoom(room.id, MAX_ROOM_MEMBERS + 1);
+		const maxParticipants = this.getMaxParticipants();
+		await this.liveKitService.ensureRoom(room.id, maxParticipants);
 		const token = await this.liveKitService.createJoinToken({
 			roomId: room.id,
 			identity: this.liveKitService.identityOf(user),
 			userId: user.id,
 			canScreenShare,
+			maxParticipants,
 		});
 		return { url: this.liveKitService.getPublicUrl(), token, iceServers: null };
 	}
@@ -230,12 +233,14 @@ export class ChatVoiceService implements OnModuleInit, OnApplicationShutdown {
 		if (!isMember) return 'forbidden';
 		if (!policies.canVoiceCall || policies.chatAvailability !== 'available') return 'forbidden';
 
-		await this.liveKitService.ensureRoom(room.id, MAX_ROOM_MEMBERS + 1);
+		const maxParticipants = this.getMaxParticipants();
+		await this.liveKitService.ensureRoom(room.id, maxParticipants);
 		const token = await this.liveKitService.createJoinToken({
 			roomId: room.id,
 			identity: this.liveKitService.identityOf(user),
 			userId: user.id,
 			canScreenShare: canScreenShareRequested && policies.canScreenShare,
+			maxParticipants,
 		});
 		const snapshot = await this.snapshotOf(room.id);
 		return { url: this.liveKitService.getPublicUrl(), token, iceServers: null, participants: snapshot.participants, updatedAt: snapshot.updatedAt };
@@ -484,6 +489,7 @@ export class ChatVoiceService implements OnModuleInit, OnApplicationShutdown {
 	 */
 	@bindThis
 	public async sweep(): Promise<void> {
+		if (!this.liveKitService.isEnabled) return;
 		const roomIds = await this.redisClient.smembers(ACTIVE_ROOMS_KEY);
 		for (const roomId of roomIds) {
 			const locked = await this.redisClient.set(`chatVoice:sweep:${roomId}`, '1', 'EX', SWEEP_LOCK_SECONDS, 'NX');
@@ -497,7 +503,7 @@ export class ChatVoiceService implements OnModuleInit, OnApplicationShutdown {
 
 	@bindThis
 	public onModuleInit(): void {
-		if (!this.liveKitService.isEnabled) return;
+		if (!this.liveKitService.isEnabled && process.env.NODE_ENV === 'test') return;
 		this.sweepTimer = setInterval(() => {
 			this.sweep().catch(() => {});
 		}, SWEEP_INTERVAL_MS);
@@ -515,6 +521,14 @@ export class ChatVoiceService implements OnModuleInit, OnApplicationShutdown {
 		this.pendingWaits.clear();
 		if (this.sweepTimer != null) clearInterval(this.sweepTimer);
 		this.sweepTimer = null;
+	}
+
+	private getMaxParticipants(): number {
+		const limit = this.meta.voiceCallMaxParticipants;
+		if (typeof limit === 'number' && Number.isInteger(limit) && limit >= 1 && limit <= MAX_ROOM_MEMBERS + 1) {
+			return limit;
+		}
+		return DEFAULT_VOICE_CALL_MAX_PARTICIPANTS;
 	}
 
 	private keyOf(roomId: MiChatRoom['id']): string {

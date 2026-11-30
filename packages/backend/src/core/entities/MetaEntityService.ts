@@ -15,6 +15,8 @@ import { SystemAccountService } from '@/core/SystemAccountService.js';
 import type { Config } from '@/config.js';
 import { DI } from '@/di-symbols.js';
 import { DEFAULT_POLICIES } from '@/core/RoleService.js';
+import { DEFAULT_VOICE_CALL_LIVEKIT_SOURCE } from '@/core/MetaService.js';
+import { resolveLiveKitConfig } from '@/core/LiveKitService.js';
 // kyunet: fork-only LLM translation availability flag
 import { KyunetTranslationSettingService } from '@/core/KyunetTranslationSettingService.js';
 
@@ -145,6 +147,10 @@ export class MetaEntityService {
 			noteSearchableScope: (this.config.fulltextSearch?.provider === 'meilisearch' && this.config.meilisearch?.scope === 'local') ? 'local' : 'global',
 			maxFileSize: this.config.maxFileSize,
 			federation: this.meta.federation,
+			voiceCallLivekitSource: instance.voiceCallLivekitSource ?? DEFAULT_VOICE_CALL_LIVEKIT_SOURCE,
+			voiceCallLivekitUrl: (instance.voiceCallLivekitSource ?? DEFAULT_VOICE_CALL_LIVEKIT_SOURCE) === 'custom'
+				? (instance.voiceCallLivekitUrl ?? null)
+				: null,
 		};
 
 		return packed;
@@ -180,7 +186,7 @@ export class MetaEntityService {
 				serviceWorker: instance.enableServiceWorker,
 				miauth: true,
 				// arti: voice calls in chat rooms (from choco)
-				voiceCall: this.config.voiceCall?.livekit != null,
+				voiceCall: resolveLiveKitConfig(this.config, instance) != null,
 				remoteVoiceCall: instance.enableRemoteVoiceCall && instance.federation !== 'none',
 			},
 		};

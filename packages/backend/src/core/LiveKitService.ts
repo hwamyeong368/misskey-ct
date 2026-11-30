@@ -3,16 +3,67 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { Inject, Injectable } from '@nestjs/common';
-import { AccessToken, RoomServiceClient, TrackSource, TwirpError, WebhookReceiver } from 'livekit-server-sdk';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import { AccessToken, RoomConfiguration, RoomServiceClient, TrackSource, TwirpError, WebhookReceiver } from 'livekit-server-sdk';
 import type { WebhookEvent } from 'livekit-server-sdk';
 import { DI } from '@/di-symbols.js';
 import type { Config, VoiceCallConfig } from '@/config.js';
+import type { MiMeta } from '@/models/Meta.js';
 import type { MiUser } from '@/models/User.js';
 import { bindThis } from '@/decorators.js';
 import { reportedVoiceStatus } from '@/core/voice-participant-status.js';
 
 const ROOM_NAME_PREFIX = 'chatRoom:';
+
+export type VoiceCallLivekitSource = 'yaml' | 'custom' | 'disabled';
+
+export type ResolvedLiveKitConfig = NonNullable<VoiceCallConfig['livekit']> & {
+	source: 'yaml' | 'custom';
+};
+
+export function isValidCustomLiveKitUrl(raw: string | null | undefined): boolean {
+	if (!raw) return false;
+	try {
+		const url = new URL(raw);
+		return ['http:', 'https:'].includes(url.protocol)
+			&& !url.username
+			&& !url.password
+			&& !url.search
+			&& !url.hash;
+	} catch {
+		return false;
+	}
+}
+
+export function resolveLiveKitConfig(
+	config: Pick<Config, 'voiceCall'>,
+	meta?: Partial<Pick<MiMeta, 'voiceCallLivekitSource' | 'voiceCallLivekitUrl' | 'voiceCallLivekitApiKey' | 'voiceCallLivekitApiSecret'>> | null,
+): ResolvedLiveKitConfig | null {
+	const source = meta?.voiceCallLivekitSource ?? 'yaml';
+	if (source === 'disabled') return null;
+
+	if (source === 'custom') {
+		const url = (meta?.voiceCallLivekitUrl ?? '').trim();
+		const apiKey = (meta?.voiceCallLivekitApiKey ?? '').trim();
+		const apiSecret = (meta?.voiceCallLivekitApiSecret ?? '').trim();
+		if (!isValidCustomLiveKitUrl(url) || !apiKey || !apiSecret) return null;
+		return {
+			source: 'custom',
+			internalUrl: url,
+			apiKey,
+			apiSecret,
+		};
+	}
+
+	const yaml = config.voiceCall?.livekit;
+	if (yaml == null) return null;
+	return {
+		source: 'yaml',
+		internalUrl: yaml.internalUrl,
+		apiKey: yaml.apiKey,
+		apiSecret: yaml.apiSecret,
+	};
+}
 
 export type LiveKitParticipant = {
 	identity: string;
@@ -31,19 +82,27 @@ export type LiveKitParticipant = {
  */
 @Injectable()
 export class LiveKitService {
-	public readonly isEnabled: boolean;
-	private readonly livekit: VoiceCallConfig['livekit'] | null;
-	protected roomService: RoomServiceClient | null;
+	protected roomService: RoomServiceClient | null = null;
+	private cachedRoomServiceKey: string | null = null;
 
 	constructor(
 		@Inject(DI.config)
 		private config: Config,
+
+		@Optional()
+		@Inject(DI.meta)
+		private meta?: MiMeta,
 	) {
-		this.livekit = config.voiceCall?.livekit ?? null;
-		this.isEnabled = this.livekit != null;
-		this.roomService = this.livekit
-			? new RoomServiceClient(this.livekit.internalUrl, this.livekit.apiKey, this.livekit.apiSecret)
-			: null;
+		this.syncRoomService();
+	}
+
+	public get isEnabled(): boolean {
+		return this.resolveConfig() != null;
+	}
+
+	@bindThis
+	public getActiveSource(): 'yaml' | 'custom' | null {
+		return this.resolveConfig()?.source ?? null;
 	}
 
 	@bindThis
@@ -76,13 +135,16 @@ export class LiveKitService {
 	}
 
 	@bindThis
-	public async createJoinToken(params: { roomId: string; identity: string; userId: string; canScreenShare: boolean }): Promise<string> {
+	public async createJoinToken(params: { roomId: string; identity: string; userId: string; canScreenShare: boolean; maxParticipants?: number }): Promise<string> {
 		const { apiKey, apiSecret } = this.requireConfig();
 		const token = new AccessToken(apiKey, apiSecret, {
 			identity: params.identity,
 			ttl: '10m',
 			metadata: JSON.stringify({ userId: params.userId }),
 		});
+		if (params.maxParticipants != null) {
+			token.roomConfig = new RoomConfiguration({ maxParticipants: params.maxParticipants, emptyTimeout: 60, departureTimeout: 20 });
+		}
 		token.addGrant({
 			roomJoin: true,
 			room: this.roomNameOf(params.roomId),
@@ -167,9 +229,10 @@ export class LiveKitService {
 
 	@bindThis
 	public async removeParticipant(roomId: string, identity: string): Promise<void> {
-		if (this.roomService == null) return;
+		const roomService = this.syncRoomService();
+		if (roomService == null) return;
 		try {
-			await this.roomService.removeParticipant(this.roomNameOf(roomId), identity);
+			await roomService.removeParticipant(this.roomNameOf(roomId), identity);
 		} catch (err) {
 			if (isNotFound(err)) return;
 			throw err;
@@ -192,9 +255,10 @@ export class LiveKitService {
 
 	@bindThis
 	public async deleteRoom(roomId: string): Promise<void> {
-		if (this.roomService == null) return;
+		const roomService = this.syncRoomService();
+		if (roomService == null) return;
 		try {
-			await this.roomService.deleteRoom(this.roomNameOf(roomId));
+			await roomService.deleteRoom(this.roomNameOf(roomId));
 		} catch (err) {
 			if (isNotFound(err)) return;
 			throw err;
@@ -207,14 +271,35 @@ export class LiveKitService {
 		return await new WebhookReceiver(apiKey, apiSecret).receive(body, authHeader);
 	}
 
-	private requireConfig(): VoiceCallConfig['livekit'] {
-		if (this.livekit == null) throw new Error('voice calls are not configured');
-		return this.livekit;
+	private resolveConfig(): ResolvedLiveKitConfig | null {
+		return resolveLiveKitConfig(this.config, this.meta);
+	}
+
+	private syncRoomService(): RoomServiceClient | null {
+		const active = this.resolveConfig();
+		if (active == null) {
+			this.roomService = null;
+			this.cachedRoomServiceKey = null;
+			return null;
+		}
+		const key = `${active.internalUrl}\0${active.apiKey}\0${active.apiSecret}`;
+		if (this.roomService == null || this.cachedRoomServiceKey !== key) {
+			this.roomService = new RoomServiceClient(active.internalUrl, active.apiKey, active.apiSecret);
+			this.cachedRoomServiceKey = key;
+		}
+		return this.roomService;
+	}
+
+	private requireConfig(): ResolvedLiveKitConfig {
+		const active = this.resolveConfig();
+		if (active == null) throw new Error('voice calls are not configured');
+		return active;
 	}
 
 	private requireRoomService(): RoomServiceClient {
-		if (this.roomService == null) throw new Error('voice calls are not configured');
-		return this.roomService;
+		const roomService = this.syncRoomService();
+		if (roomService == null) throw new Error('voice calls are not configured');
+		return roomService;
 	}
 }
 
