@@ -13,6 +13,7 @@ import { bindThis } from '@/decorators.js';
 import { IdService } from '@/core/IdService.js';
 import type { Packed } from '@/misc/json-schema.js';
 import { redactSystemWebhookLog } from '@/misc/redact-system-webhook-log.js';
+import { redactServerSettingsLog } from '@/misc/redact-server-settings-log.js';
 import { UserEntityService } from './UserEntityService.js';
 import { ChatRoomIconEntityService } from './ChatRoomIconEntityService.js';
 
@@ -43,7 +44,9 @@ export class ModerationLogEntityService {
 			type: log.type,
 			info: log.type === 'deleteChatRoom'
 				? this.chatRoomIconEntityService.packDeletedRoom(log.info)
-				: redactSystemWebhookLog(log.type, log.info),
+				: log.type === 'updateServerSettings'
+					? redactServerSettingsLog(log.info)
+					: redactSystemWebhookLog(log.type, log.info),
 			userId: log.userId,
 			user: hint?.packedUser ?? this.userEntityService.pack(log.user ?? log.userId, null, {
 				schema: 'UserDetailedNotMe',

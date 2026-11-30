@@ -12,6 +12,7 @@ import { bindThis } from '@/decorators.js';
 import type { ModerationLogPayloads } from '@/types.js';
 import { moderationLogTypes } from '@/types.js';
 import { redactSystemWebhookLog } from '@/misc/redact-system-webhook-log.js';
+import { redactServerSettingsLog } from '@/misc/redact-server-settings-log.js';
 
 @Injectable()
 export class ModerationLogService {
@@ -25,7 +26,11 @@ export class ModerationLogService {
 
 	@bindThis
 	public async log<T extends typeof moderationLogTypes[number]>(moderator: { id: MiUser['id'] }, type: T, info?: ModerationLogPayloads[T]) {
-		const stored = info == null ? {} : redactSystemWebhookLog(type, info);
+		const stored = info == null
+			? {}
+			: type === 'updateServerSettings'
+				? redactServerSettingsLog(info as { before?: unknown; after?: unknown })
+				: redactSystemWebhookLog(type, info);
 
 		await this.moderationLogsRepository.insert({
 			id: this.idService.gen(),

@@ -5,7 +5,7 @@
 
 import { Inject, Injectable } from '@nestjs/common';
 import { Endpoint } from '@/server/api/endpoint-base.js';
-import { MetaService } from '@/core/MetaService.js';
+import { DEFAULT_VOICE_CALL_LIVEKIT_SOURCE, DEFAULT_VOICE_CALL_MAX_PARTICIPANTS, MetaService } from '@/core/MetaService.js';
 import type { Config } from '@/config.js';
 import { DI } from '@/di-symbols.js';
 import { DEFAULT_POLICIES } from '@/core/RoleService.js';
@@ -36,6 +36,27 @@ export const meta = {
 			},
 			voiceCallMaxRecordingConversions: {
 				type: 'integer',
+				optional: false, nullable: false,
+			},
+			voiceCallMaxParticipants: {
+				type: 'integer',
+				optional: false, nullable: false,
+			},
+			voiceCallLivekitSource: {
+				type: 'string',
+				enum: ['yaml', 'custom', 'disabled'],
+				optional: false, nullable: false,
+			},
+			voiceCallLivekitUrl: {
+				type: 'string',
+				optional: false, nullable: true,
+			},
+			voiceCallLivekitApiKey: {
+				type: 'string',
+				optional: false, nullable: true,
+			},
+			voiceCallLivekitApiSecretSet: {
+				type: 'boolean',
 				optional: false, nullable: false,
 			},
 			emailRequiredForSignup: {
@@ -711,6 +732,11 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				cacheRemoteSensitiveFiles: instance.cacheRemoteSensitiveFiles,
 				enableRemoteVoiceCall: instance.enableRemoteVoiceCall,
 				voiceCallMaxRecordingConversions: instance.voiceCallMaxRecordingConversions,
+				voiceCallMaxParticipants: instance.voiceCallMaxParticipants ?? DEFAULT_VOICE_CALL_MAX_PARTICIPANTS,
+				voiceCallLivekitSource: instance.voiceCallLivekitSource ?? DEFAULT_VOICE_CALL_LIVEKIT_SOURCE,
+				voiceCallLivekitUrl: instance.voiceCallLivekitUrl ?? null,
+				voiceCallLivekitApiKey: instance.voiceCallLivekitApiKey ?? null,
+				voiceCallLivekitApiSecretSet: instance.voiceCallLivekitApiSecret != null,
 				pinnedUsers: instance.pinnedUsers,
 				hiddenTags: instance.hiddenTags,
 				blockedHosts: instance.blockedHosts,

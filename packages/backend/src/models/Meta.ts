@@ -712,6 +712,35 @@ export class MiMeta {
 	})
 	public voiceCallMaxRecordingConversions: number;
 
+	@Column('integer', {
+		default: 10,
+	})
+	public voiceCallMaxParticipants: number;
+
+	@Column('varchar', {
+		length: 16,
+		default: 'yaml',
+	})
+	public voiceCallLivekitSource: 'yaml' | 'custom' | 'disabled';
+
+	@Column('varchar', {
+		length: 2048,
+		nullable: true,
+	})
+	public voiceCallLivekitUrl: string | null;
+
+	@Column('varchar', {
+		length: 512,
+		nullable: true,
+	})
+	public voiceCallLivekitApiKey: string | null;
+
+	@Column('varchar', {
+		length: 512,
+		nullable: true,
+	})
+	public voiceCallLivekitApiSecret: string | null;
+
 	@Column('varchar', {
 		length: 128,
 		default: 'local',

@@ -327,6 +327,15 @@ export const packedMetaLiteSchema = {
 			enum: ['all', 'specified', 'none'],
 			optional: false, nullable: false,
 		},
+		voiceCallLivekitSource: {
+			type: 'string',
+			enum: ['yaml', 'custom', 'disabled'],
+			optional: false, nullable: false,
+		},
+		voiceCallLivekitUrl: {
+			type: 'string',
+			optional: false, nullable: true,
+		},
 	},
 } as const;
 

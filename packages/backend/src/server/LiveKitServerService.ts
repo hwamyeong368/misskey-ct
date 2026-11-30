@@ -298,6 +298,7 @@ export class LiveKitServerService {
 	}
 
 	private targetOf(url: string): URL | null {
+		if (!this.liveKitService.isEnabled) return null;
 		const path = stripPrefix(url).split('?')[0];
 		// URL と上流ルーターの正規化の差で RTC 配下を抜けないよう、区切り文字と二重エンコードを断る。
 		if (path.includes('\\') || /%(?:2f|5c|25)/i.test(path)) return null;

@@ -14,6 +14,28 @@ import type { GlobalEvents } from '@/core/GlobalEventService.js';
 import { FeaturedService } from '@/core/FeaturedService.js';
 import type { OnApplicationShutdown } from '@nestjs/common';
 
+export const DEFAULT_VOICE_CALL_LIVEKIT_SOURCE = 'yaml' as const;
+export const DEFAULT_VOICE_CALL_MAX_PARTICIPANTS = 10;
+
+export function applyVoiceCallMetaDefaults<T extends Partial<MiMeta>>(meta: T): T {
+	if (meta.voiceCallLivekitSource == null) {
+		meta.voiceCallLivekitSource = DEFAULT_VOICE_CALL_LIVEKIT_SOURCE;
+	}
+	if (meta.voiceCallLivekitUrl === undefined) {
+		meta.voiceCallLivekitUrl = null;
+	}
+	if (meta.voiceCallLivekitApiKey === undefined) {
+		meta.voiceCallLivekitApiKey = null;
+	}
+	if (meta.voiceCallLivekitApiSecret === undefined) {
+		meta.voiceCallLivekitApiSecret = null;
+	}
+	if (meta.voiceCallMaxParticipants == null) {
+		meta.voiceCallMaxParticipants = DEFAULT_VOICE_CALL_MAX_PARTICIPANTS;
+	}
+	return meta;
+}
+
 @Injectable()
 export class MetaService implements OnApplicationShutdown {
 	private cache: MiMeta | undefined;
@@ -51,10 +73,10 @@ export class MetaService implements OnApplicationShutdown {
 			const { type, body } = obj.message as GlobalEvents['internal']['payload'];
 			switch (type) {
 				case 'metaUpdated': {
-					this.cache = { // TODO: このあたりのデシリアライズ処理は各modelファイル内に関数としてexportしたい
+					this.cache = applyVoiceCallMetaDefaults({ // TODO: このあたりのデシリアライズ処理は各modelファイル内に関数としてexportしたい
 						...(body.after),
 						rootUser: null, // joinなカラムは通常取ってこないので
-					};
+					});
 					break;
 				}
 				default:
@@ -78,6 +100,7 @@ export class MetaService implements OnApplicationShutdown {
 			const meta = metas[0];
 
 			if (meta) {
+				applyVoiceCallMetaDefaults(meta);
 				this.cache = meta;
 				return meta;
 			} else {
@@ -87,11 +110,17 @@ export class MetaService implements OnApplicationShutdown {
 						MiMeta,
 						{
 							id: 'x',
+							voiceCallLivekitSource: DEFAULT_VOICE_CALL_LIVEKIT_SOURCE,
+							voiceCallLivekitUrl: null,
+							voiceCallLivekitApiKey: null,
+							voiceCallLivekitApiSecret: null,
+							voiceCallMaxParticipants: DEFAULT_VOICE_CALL_MAX_PARTICIPANTS,
 						},
 						['id'],
 					)
 					.then((x) => transactionalEntityManager.findOneByOrFail(MiMeta, x.identifiers[0]));
 
+				applyVoiceCallMetaDefaults(saved);
 				this.cache = saved;
 				return saved;
 			}
@@ -99,7 +128,7 @@ export class MetaService implements OnApplicationShutdown {
 	}
 
 	@bindThis
-	public async update(data: Partial<MiMeta>): Promise<MiMeta> {
+	public async update(data: Partial<MiMeta>, validate?: (current: MiMeta | undefined) => void): Promise<MiMeta> {
 		let before: MiMeta | undefined;
 
 		const updated = await this.db.transaction(async transactionalEntityManager => {
@@ -107,9 +136,11 @@ export class MetaService implements OnApplicationShutdown {
 				order: {
 					id: 'DESC',
 				},
+				lock: { mode: 'pessimistic_write' },
 			});
 
 			before = metas[0];
+			validate?.(before);
 
 			if (before) {
 				await transactionalEntityManager.update(MiMeta, before.id, data);
@@ -126,7 +157,7 @@ export class MetaService implements OnApplicationShutdown {
 				},
 			});
 
-			return afters[0];
+			return applyVoiceCallMetaDefaults(afters[0]);
 		});
 
 		if (data.hiddenTags) {
