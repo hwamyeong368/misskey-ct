@@ -3,12 +3,14 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { describe, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import * as assert from 'assert';
 import httpSignature from '@peertube/http-signature';
 
+import type { Config } from '@/config.js';
 import { genRsaKeyPair } from '@/misc/gen-key-pair.js';
-import { ApRequestCreator } from '@/core/activitypub/ApRequestService.js';
+import { ApRequestCreator, ApRequestService } from '@/core/activitypub/ApRequestService.js';
+import { ApSignedRequestVerifierService } from '@/core/activitypub/ApSignedRequestVerifierService.js';
 import { assertActivityMatchesUrl, FetchAllowSoftFailMask } from '@/core/activitypub/misc/check-against-url.js';
 import { IObject } from '@/core/activitypub/type.js';
 
@@ -233,5 +235,38 @@ describe('ap-request', () => {
 			'http://alice.example.com/abc',
 			FetchAllowSoftFailMask.Strict,
 		), 'throws if HTTP downgrade is detected');
+	});
+
+	test('signedGetJson sends an empty-body digest without following redirects and binds query on verification', async () => {
+		const keypair = await genRsaKeyPair();
+		const target = `https://local.test/livekit/federation/token?room=${encodeURIComponent('https://local.test/chat/rooms/room1')}`;
+		const httpRequestService = {
+			send: vi.fn(async () => new Response('{"includeIceServers":true}', { headers: { 'content-type': 'application/json' } })),
+		};
+		const service = new ApRequestService(
+			{ url: 'https://member.test' } as Config,
+			{ getUserKeypair: async () => keypair } as any,
+			httpRequestService as any,
+			{ getLogger: () => ({}) } as any,
+			{} as any,
+		);
+		await expect(service.signedGetJson({ id: 'bob' }, target, 10000, { redirect: 'manual', size: 65536 })).resolves.toEqual({ includeIceServers: true });
+		const [, args, options] = httpRequestService.send.mock.calls[0] as unknown as [string, { method: string; headers: Record<string, string>; redirect: string; size: number; timeout: number }, object];
+		expect(args).toMatchObject({ method: 'GET', timeout: 10000, redirect: 'manual', size: 65536 });
+		expect(args.headers.digest).toBe(ApRequestCreator.createDigest(''));
+		expect(args.headers.signature).toContain('headers="(request-target) date host digest"');
+		expect(options).toMatchObject({ throwErrorWhenResponseNotOk: true });
+
+		const remoteUser = { id: 'bob', host: 'member.test', isDeleted: false };
+		const verifier = new ApSignedRequestVerifierService(
+			{ host: 'local.test' } as Config,
+			{ findOneBy: async ({ keyId }: { keyId: string }) => keyId === 'https://member.test/users/bob#main-key' ? { keyId, userId: 'bob', keyPem: keypair.publicKey } : null } as any,
+			{ findOneBy: async ({ id }: { id: string }) => id === 'bob' ? remoteUser : null } as any,
+			{ getLogger: () => ({ debug: () => {} }) } as any,
+		);
+		const u = new URL(target);
+		const headers = { ...args.headers, host: u.host };
+		expect(await verifier.verify({ method: 'GET', url: `${u.pathname}${u.search}`, headers }, '')).toBe(remoteUser);
+		expect(await verifier.verify({ method: 'GET', url: `${u.pathname}?room=other`, headers }, '')).toBeNull();
 	});
 });

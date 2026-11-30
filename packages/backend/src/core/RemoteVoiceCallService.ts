@@ -13,9 +13,11 @@ import { bindThis } from '@/decorators.js';
 import { reportedVoiceStatus } from '@/core/voice-participant-status.js';
 import type Logger from '@/logger.js';
 import { StatusError } from '@/misc/status-error.js';
+import { checkHttps } from '@/misc/check-https.js';
 import { MAX_ROOM_MEMBERS } from '@/core/ChatService.js';
 import { ChatVoiceService, isRemoteVoiceCallEnabled } from '@/core/ChatVoiceService.js';
 import type { JoinCredentials } from '@/core/ChatVoiceService.js';
+import { parseScreenShareLimits, type ScreenShareLimits } from '@/core/voice-relay/screen-share-limits.js';
 import { HostPolicyService } from '@/core/HostPolicyService.js';
 import { CloudflareTurnService, parseIceServers } from '@/core/CloudflareTurnService.js';
 import type { IceServer } from '@/core/CloudflareTurnService.js';
@@ -41,6 +43,8 @@ export class RemoteVoiceCallError extends Error {
 }
 
 type TokenResponse = {
+	mediaProvider?: string;
+	screenShareLimits?: ScreenShareLimits;
 	url: string;
 	token: string;
 	iceServers: IceServer[] | null;
@@ -87,13 +91,27 @@ export class RemoteVoiceCallService {
 		await this.assertHostSupported(owner.host);
 
 		const origin = ownerUrl.origin;
+		const roomUri = chatRoomUri(room, origin);
+		const ownIceServers = await this.cloudflareTurnService.getDelegatedIceServers();
+		if (ownIceServers !== null) {
+			const capabilityUrl = new URL(`${origin}/livekit/federation/token`);
+			capabilityUrl.searchParams.set('room', roomUri);
+			let capability: unknown;
+			try {
+				capability = await this.apRequestService.signedGetJson(me, capabilityUrl.href, TOKEN_REQUEST_TIMEOUT_MS, { redirect: 'manual', size: TOKEN_RESPONSE_SIZE_LIMIT });
+			} catch (error) {
+				if (error instanceof StatusError && [404, 405].includes(error.statusCode)) throw new RemoteVoiceCallError('unsupported');
+				throw await this.errorOf(error, owner.host, false);
+			}
+			if (typeof capability !== 'object' || capability == null || (capability as Record<string, unknown>).includeIceServers !== true) throw new RemoteVoiceCallError('unsupported');
+		}
 
 		let body: unknown;
 		try {
 			body = await this.apRequestService.signedPostJson(
 				me,
 				`${origin}/livekit/federation/token`,
-				{ room: chatRoomUri(room, origin), canScreenShare },
+				{ room: roomUri, canScreenShare, ...(ownIceServers !== null ? { includeIceServers: false } : {}) },
 				TOKEN_REQUEST_TIMEOUT_MS,
 				{ redirect: 'manual', size: TOKEN_RESPONSE_SIZE_LIMIT },
 			);
@@ -108,8 +126,16 @@ export class RemoteVoiceCallService {
 			this.logger.warn(`Failed to store the voice call participants of ${room.id} sent by ${owner.host}`, { error: err });
 		});
 
-		const iceServers = response.iceServers ?? await this.cloudflareTurnService.getIceServers() ?? [];
-		return { url: response.url, token: response.token, iceServers };
+		const iceServers = ownIceServers ?? (response.mediaProvider
+			? response.iceServers ?? []
+			: response.iceServers ?? await this.cloudflareTurnService.getIceServers() ?? []);
+		return {
+			url: response.url,
+			token: response.token,
+			iceServers,
+			...(response.mediaProvider ? { mediaProvider: response.mediaProvider } : {}),
+			...(response.screenShareLimits ? { screenShareLimits: response.screenShareLimits } : {}),
+		};
 	}
 
 	@bindThis
@@ -151,7 +177,7 @@ export class RemoteVoiceCallService {
 		} catch {
 			return null;
 		}
-		if (ownerUrl.host !== owner.host) return null;
+		if (!checkHttps(ownerUrl.href, false) || ownerUrl.host !== owner.host) return null;
 		if (await this.hostPolicyService.isRefusedRemoteHost(owner.host)) return null;
 
 		return ownerUrl;
@@ -164,7 +190,7 @@ function unsupportedHostKeyOf(host: string): string {
 
 function parseTokenResponse(body: unknown, expectedUrl: string): TokenResponse | null {
 	if (typeof body !== 'object' || body == null) return null;
-	const { url, token, iceServers, participants, updatedAt } = body as Record<string, unknown>;
+	const { url, token, iceServers, participants, updatedAt, mediaProvider, screenShareLimits } = body as Record<string, unknown>;
 
 	if (url !== expectedUrl) return null;
 	if (typeof token !== 'string' || token === '') return null;
@@ -179,5 +205,24 @@ function parseTokenResponse(body: unknown, expectedUrl: string): TokenResponse |
 		parsed.push({ identity, screenSharing, ...reportedVoiceStatus(participant as Record<string, unknown>) });
 	}
 
-	return { url: expectedUrl, token, iceServers: parseIceServers(iceServers), participants: parsed, updatedAt };
+	let provider: string | undefined;
+	if (typeof mediaProvider === 'string') {
+		try {
+			const parsedUrl = new URL(mediaProvider);
+			if (parsedUrl.protocol === 'https:' && parsedUrl.origin === mediaProvider) provider = mediaProvider;
+		} catch {
+			// Ignore malformed mediaProvider
+		}
+	}
+	const limits = screenShareLimits === undefined ? undefined : parseScreenShareLimits(screenShareLimits);
+	if (limits === null) return null;
+	return {
+		url: expectedUrl,
+		token,
+		iceServers: provider && Array.isArray(iceServers) && iceServers.length === 0 ? [] : parseIceServers(iceServers),
+		participants: parsed,
+		updatedAt,
+		...(provider ? { mediaProvider: provider } : {}),
+		...(limits ? { screenShareLimits: limits } : {}),
+	};
 }

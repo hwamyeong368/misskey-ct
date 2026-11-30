@@ -490,6 +490,9 @@ importers:
       is-svg:
         specifier: 6.1.0
         version: 6.1.0
+      jose:
+        specifier: 6.2.14
+        version: 6.2.14
       json5:
         specifier: 2.2.3
         version: 2.2.3

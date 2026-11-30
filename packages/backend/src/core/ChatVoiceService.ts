@@ -10,7 +10,7 @@
  * Cloudflare TURN) are left out and every remote participant is refused.
  */
 
-import { Inject, Injectable, OnApplicationShutdown, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, OnApplicationShutdown, OnModuleInit, Optional } from '@nestjs/common';
 import * as Redis from 'ioredis';
 import { In, IsNull } from 'typeorm';
 import type { WebhookEvent } from 'livekit-server-sdk';
@@ -27,6 +27,8 @@ import { MAX_ROOM_MEMBERS } from '@/core/ChatService.js';
 import { DEFAULT_VOICE_CALL_MAX_PARTICIPANTS } from '@/core/MetaService.js';
 import { LiveKitService, userIdOfMetadata } from '@/core/LiveKitService.js';
 import type { LiveKitParticipant } from '@/core/LiveKitService.js';
+import { VoiceRelayError } from '@/core/VoiceRelayClient.js';
+import type { ScreenShareLimits } from '@/core/voice-relay/screen-share-limits.js';
 import { UserEntityService } from '@/core/entities/UserEntityService.js';
 import { GlobalEventService } from '@/core/GlobalEventService.js';
 import { RoleService } from '@/core/RoleService.js';
@@ -37,6 +39,7 @@ import { QueueService } from '@/core/QueueService.js';
 import { ApRendererService } from '@/core/activitypub/ApRendererService.js';
 import type { IObject } from '@/core/activitypub/type.js';
 import { parseChatRoomVoiceState } from '@/core/activitypub/misc/chat-room-voice-state.js';
+import { CloudflareTurnService } from '@/core/CloudflareTurnService.js';
 import type { IceServer } from '@/core/CloudflareTurnService.js';
 
 const REFRESH_DELAY_MS = 500;
@@ -148,6 +151,8 @@ type AdmissionCheck = 'join' | 'sweep';
 
 /** 通話に入るためのもの。iceServers は TURN を使わないとき null */
 export type JoinCredentials = {
+	mediaProvider?: string;
+	screenShareLimits?: ScreenShareLimits;
 	url: string;
 	token: string;
 	iceServers: IceServer[] | null;
@@ -188,25 +193,71 @@ export class ChatVoiceService implements OnModuleInit, OnApplicationShutdown {
 		private queueService: QueueService,
 		private apRendererService: ApRendererService,
 		private loggerService: LoggerService,
+		@Optional()
+		private cloudflareTurnService?: CloudflareTurnService,
 	) {
 		this.logger = this.loggerService.getLogger('chat-voice');
+		this.liveKitService.onRelayChange?.(roomId => {
+			this.relayChanged(roomId).catch(err => this.logger.warn('Failed to refresh delegated voice call', { error: err }));
+		});
+	}
+
+	private async relayChanged(roomId: string): Promise<void> {
+		if (await this.liveKitService.isRoomUnavailable?.(roomId)) return;
+		await this.refresh(roomId, true);
+	}
+
+	@bindThis
+	public async ensureCallRoom(roomId: string): Promise<void> {
+		await this.liveKitService.ensureRoom(roomId, this.getMaxParticipants());
 	}
 
 	/**
 	 * 通話のトークンを発行する
 	 */
 	@bindThis
-	public async issueJoinToken(user: MiLocalUser, room: MiChatRoom, canScreenShare: boolean): Promise<JoinCredentials> {
+	public async issueJoinToken(user: MiLocalUser | MiRemoteUser, room: MiChatRoom, canScreenShare: boolean, includeIceServers = true): Promise<JoinCredentials> {
+		const identity = this.liveKitService.identityOf(user);
+		if (this.liveKitService.withParticipantAdmission) {
+			return this.liveKitService.withParticipantAdmission(
+				room.id,
+				identity,
+				() => this.canParticipantJoin(room.id, { identity, userId: user.id, canScreenShare }),
+				() => this.issueJoinTokenLocked(user, room, canScreenShare, includeIceServers),
+			);
+		}
+		return this.issueJoinTokenLocked(user, room, canScreenShare, includeIceServers);
+	}
+
+	private async issueJoinTokenLocked(user: MiLocalUser | MiRemoteUser, room: MiChatRoom, canScreenShare: boolean, includeIceServers: boolean): Promise<JoinCredentials> {
 		const maxParticipants = this.getMaxParticipants();
-		await this.liveKitService.ensureRoom(room.id, maxParticipants);
-		const token = await this.liveKitService.createJoinToken({
-			roomId: room.id,
-			identity: this.liveKitService.identityOf(user),
-			userId: user.id,
-			canScreenShare,
-			maxParticipants,
-		});
-		return { url: this.liveKitService.getPublicUrl(), token, iceServers: null };
+		const identity = this.liveKitService.identityOf(user);
+		let ensured = false;
+		if (this.liveKitService.relayCredentials) {
+			await this.liveKitService.ensureRoom(room.id, maxParticipants);
+			ensured = true;
+			const delegated = await this.liveKitService.relayCredentials(
+				room.id,
+				{ identity, userId: user.id, canScreenShare },
+				includeIceServers ? () => this.cloudflareTurnService?.getDelegatedIceServers() ?? Promise.resolve(null) : async () => [],
+			);
+			if (delegated) {
+				return { url: this.liveKitService.getPublicUrl(), ...delegated, iceServers: includeIceServers ? delegated.iceServers ?? [] : null };
+			}
+		}
+		const issueToken = async () => {
+			if (!ensured) await this.liveKitService.ensureRoom(room.id, maxParticipants);
+			return await this.liveKitService.createJoinToken({
+				roomId: room.id,
+				identity,
+				userId: user.id,
+				canScreenShare,
+				maxParticipants,
+			});
+		};
+		if (!includeIceServers) return { url: this.liveKitService.getPublicUrl(), token: await issueToken(), iceServers: null };
+		const [token, iceServers] = await Promise.all([issueToken(), this.cloudflareTurnService?.getIceServers() ?? Promise.resolve(null)]);
+		return { url: this.liveKitService.getPublicUrl(), token, iceServers };
 	}
 
 	/**
@@ -215,9 +266,35 @@ export class ChatVoiceService implements OnModuleInit, OnApplicationShutdown {
 	 * whether the room exists.
 	 */
 	@bindThis
-	public async issueRemoteJoinToken(user: MiRemoteUser, roomId: MiChatRoom['id'], canScreenShareRequested: boolean): Promise<(JoinCredentials & { participants: { identity: string; screenSharing: boolean; micMuted?: boolean; deafened?: boolean; recording?: boolean }[]; updatedAt: number }) | 'forbidden'> {
-		if (!this.liveKitService.isEnabled || !isRemoteVoiceCallEnabled(this.meta)) return 'forbidden';
-		if (user.host == null) return 'forbidden';
+	public async issueRemoteJoinToken(user: MiRemoteUser, roomId: MiChatRoom['id'], canScreenShareRequested: boolean, includeIceServers = true): Promise<(JoinCredentials & { participants: { identity: string; screenSharing: boolean; micMuted?: boolean; deafened?: boolean; recording?: boolean }[]; updatedAt: number }) | 'forbidden'> {
+		const context = await this.remoteJoinContext(user, roomId);
+		if (context == null) return 'forbidden';
+		let credentials: JoinCredentials;
+		try {
+			credentials = await this.issueJoinToken(user, context.room, canScreenShareRequested && context.canScreenShare, includeIceServers);
+		} catch (error) {
+			if (error instanceof VoiceRelayError && error.code === 'PARTICIPANT_REVOKED') return 'forbidden';
+			throw error;
+		}
+		const snapshot = await this.snapshotOf(context.room.id);
+		return { ...credentials, participants: snapshot.participants, updatedAt: snapshot.updatedAt };
+	}
+
+	@bindThis
+	public async canRemoteJoin(user: MiRemoteUser, roomId: MiChatRoom['id']): Promise<boolean> {
+		return await this.remoteJoinContext(user, roomId) != null;
+	}
+
+	/** Recheck current membership and policies for a verified signaling token. */
+	@bindThis
+	public async canParticipantJoin(roomId: MiChatRoom['id'], participant: NamedCallParticipant): Promise<boolean> {
+		const context = await this.admissionContextOf(roomId, [participant]);
+		return this.admissionOf(participant, context) === 'admitted';
+	}
+
+	private async remoteJoinContext(user: MiRemoteUser, roomId: MiChatRoom['id']): Promise<{ room: MiChatRoom; canScreenShare: boolean } | null> {
+		if (!this.liveKitService.isEnabled || !isRemoteVoiceCallEnabled(this.meta)) return null;
+		if (user.host == null) return null;
 
 		// Read everything before deciding, so the answer and its timing do not reveal whether the room exists
 		const [room, isMember, isRefusedHost, policies] = await Promise.all([
@@ -227,23 +304,13 @@ export class ChatVoiceService implements OnModuleInit, OnApplicationShutdown {
 			this.roleService.getUserPolicies(user.id),
 		]);
 
-		if (room == null || room.isArchived || room.owner == null || room.owner.host != null) return 'forbidden';
-		if (user.isSuspended || user.isDeleted) return 'forbidden';
-		if (isRefusedHost) return 'forbidden';
-		if (!isMember) return 'forbidden';
-		if (!policies.canVoiceCall || policies.chatAvailability !== 'available') return 'forbidden';
+		if (room == null || room.isArchived || room.owner == null || room.owner.host != null) return null;
+		if (user.isSuspended || user.isDeleted) return null;
+		if (isRefusedHost) return null;
+		if (!isMember) return null;
+		if (!policies.canVoiceCall || policies.chatAvailability !== 'available') return null;
 
-		const maxParticipants = this.getMaxParticipants();
-		await this.liveKitService.ensureRoom(room.id, maxParticipants);
-		const token = await this.liveKitService.createJoinToken({
-			roomId: room.id,
-			identity: this.liveKitService.identityOf(user),
-			userId: user.id,
-			canScreenShare: canScreenShareRequested && policies.canScreenShare,
-			maxParticipants,
-		});
-		const snapshot = await this.snapshotOf(room.id);
-		return { url: this.liveKitService.getPublicUrl(), token, iceServers: null, participants: snapshot.participants, updatedAt: snapshot.updatedAt };
+		return { room, canScreenShare: policies.canScreenShare };
 	}
 
 	/** Current participant snapshot of a room hosted here, for a remote server. */
@@ -490,6 +557,7 @@ export class ChatVoiceService implements OnModuleInit, OnApplicationShutdown {
 	@bindThis
 	public async sweep(): Promise<void> {
 		if (!this.liveKitService.isEnabled) return;
+		await this.liveKitService.retireEndedDirectRooms?.().catch(() => {});
 		const roomIds = await this.redisClient.smembers(ACTIVE_ROOMS_KEY);
 		for (const roomId of roomIds) {
 			const locked = await this.redisClient.set(`chatVoice:sweep:${roomId}`, '1', 'EX', SWEEP_LOCK_SECONDS, 'NX');

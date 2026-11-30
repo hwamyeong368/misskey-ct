@@ -98,6 +98,9 @@ import { CloudflareTurnService } from './CloudflareTurnService.js';
 import { RemoteVoiceCallService } from './RemoteVoiceCallService.js';
 import { ApSignedRequestVerifierService } from './activitypub/ApSignedRequestVerifierService.js';
 import { LiveKitService } from './LiveKitService.js';
+import { VoiceRelayConsumerService } from './VoiceRelayConsumerService.js';
+import { VoiceRelayStorage } from './VoiceRelayStorage.js';
+import { VoiceRelayClient } from './VoiceRelayClient.js';
 import { RegistryApiService } from './RegistryApiService.js';
 import { RecordingStorageService } from './RecordingStorageService.js';
 import { ReversiService } from './ReversiService.js';
@@ -460,6 +463,9 @@ const $KyunetImageLoader: Provider = { provide: 'KyunetImageLoader', useExisting
 		RemoteVoiceCallService,
 		ApSignedRequestVerifierService,
 		LiveKitService,
+		VoiceRelayConsumerService,
+		VoiceRelayStorage,
+		VoiceRelayClient,
 		RecordingStorageService,
 		RegistryApiService,
 		ReversiService,
@@ -816,6 +822,9 @@ const $KyunetImageLoader: Provider = { provide: 'KyunetImageLoader', useExisting
 		RemoteVoiceCallService,
 		ApSignedRequestVerifierService,
 		LiveKitService,
+		VoiceRelayConsumerService,
+		VoiceRelayStorage,
+		VoiceRelayClient,
 		RecordingStorageService,
 		RegistryApiService,
 		ReversiService,

@@ -4,7 +4,7 @@
  */
 
 import { Brackets } from 'typeorm';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import JSON5 from 'json5';
 import type { Packed } from '@/misc/json-schema.js';
 import type { MiMeta } from '@/models/Meta.js';
@@ -16,7 +16,7 @@ import type { Config } from '@/config.js';
 import { DI } from '@/di-symbols.js';
 import { DEFAULT_POLICIES } from '@/core/RoleService.js';
 import { DEFAULT_VOICE_CALL_LIVEKIT_SOURCE } from '@/core/MetaService.js';
-import { resolveLiveKitConfig } from '@/core/LiveKitService.js';
+import { LiveKitService, resolveLiveKitConfig } from '@/core/LiveKitService.js';
 // kyunet: fork-only LLM translation availability flag
 import { KyunetTranslationSettingService } from '@/core/KyunetTranslationSettingService.js';
 
@@ -36,6 +36,9 @@ export class MetaEntityService {
 
 		// kyunet: fork-only LLM translation availability flag
 		private kyunetTranslationSettingService: KyunetTranslationSettingService,
+
+		@Optional()
+		private liveKitService?: LiveKitService,
 	) { }
 
 	@bindThis
@@ -168,6 +171,7 @@ export class MetaEntityService {
 
 		const proxyAccount = await this.systemAccountService.fetch('proxy');
 
+		await this.liveKitService?.refreshCapability();
 		const packDetailed: Packed<'MetaDetailed'> = {
 			...packed,
 			cacheRemoteFiles: instance.cacheRemoteFiles,
@@ -186,7 +190,7 @@ export class MetaEntityService {
 				serviceWorker: instance.enableServiceWorker,
 				miauth: true,
 				// arti: voice calls in chat rooms (from choco)
-				voiceCall: resolveLiveKitConfig(this.config, instance) != null,
+				voiceCall: resolveLiveKitConfig(this.config, instance) != null || this.liveKitService?.isRelayEnabled === true,
 				remoteVoiceCall: instance.enableRemoteVoiceCall && instance.federation !== 'none',
 			},
 		};

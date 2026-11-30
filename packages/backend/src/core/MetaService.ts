@@ -33,6 +33,9 @@ export function applyVoiceCallMetaDefaults<T extends Partial<MiMeta>>(meta: T): 
 	if (meta.voiceCallMaxParticipants == null) {
 		meta.voiceCallMaxParticipants = DEFAULT_VOICE_CALL_MAX_PARTICIPANTS;
 	}
+	if (meta.voiceCallPreferRelay === undefined) {
+		meta.voiceCallPreferRelay = null;
+	}
 	return meta;
 }
 
@@ -115,6 +118,7 @@ export class MetaService implements OnApplicationShutdown {
 							voiceCallLivekitApiKey: null,
 							voiceCallLivekitApiSecret: null,
 							voiceCallMaxParticipants: DEFAULT_VOICE_CALL_MAX_PARTICIPANTS,
+							voiceCallPreferRelay: null,
 						},
 						['id'],
 					)
