@@ -36,6 +36,8 @@ export default function(app: App) {
 	app.component('WidgetClicker', defineAsyncComponent(() => import('./WidgetClicker.vue')));
 	app.component('WidgetBirthdayFollowings', defineAsyncComponent(() => import('./WidgetBirthdayFollowings.vue')));
 	app.component('WidgetChat', defineAsyncComponent(() => import('./WidgetChat.vue')));
+	app.component('WidgetRaffle', defineAsyncComponent(() => import('./WidgetRaffle.vue')));
+	app.component('WidgetChecklist', defineAsyncComponent(() => import('./WidgetChecklist.vue')));
 }
 
 // 連合関連のウィジェット（連合無効時に隠す）
@@ -72,6 +74,8 @@ export const widgets = [
 	'clicker',
 	'birthdayFollowings',
 	'chat',
+	'raffle',
+	'checklist',
 
 	...federationWidgets,
 ] as const;
