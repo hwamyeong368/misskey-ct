@@ -18,20 +18,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<div v-else-if="tab === 'directNotes'">
 			<MkNotesTimeline :paginator="directNotesPaginator" :notification="true"/>
 		</div>
-		<div v-else-if="tab === 'requests'">
-			<!-- arti: notifications from people I neither follow nor am followed by -->
-			<MkInfo style="margin-bottom: 12px;">{{ i18n.ts._notificationRequests.description }}</MkInfo>
-			<MkPagination v-slot="{ items }" :paginator="requestsPaginator">
-				<div class="_gaps">
-					<div v-for="notification in items" :key="notification.id" class="_panel" :class="$style.request">
-						<MkNote v-if="'note' in notification" :note="notification.note" :withHardMute="true"/>
-						<div v-if="'user' in notification" :class="$style.requestActions">
-							<MkButton small rounded @click="allowRequests(notification.user)"><i class="ti ti-check"></i> {{ i18n.ts._notificationRequests.allow }}</MkButton>
-						</div>
-					</div>
-				</div>
-			</MkPagination>
-		</div>
 	</div>
 </PageWithHeader>
 </template>
@@ -76,30 +62,6 @@ const directNotesPaginator = markRaw(new Paginator('notes/mentions', {
 	},
 }));
 
-// arti: notification requests
-const requestsPaginator = markRaw(new Paginator('i/notification-requests/list', {
-	limit: 10,
-}));
-
-function reloadRequests() {
-	requestsPaginator.reload();
-}
-
-async function allowRequests(user: { id: string }) {
-	await os.apiWithDialog('i/notification-requests/allow', { userId: user.id });
-	reloadRequests();
-}
-
-async function clearRequests() {
-	const { canceled } = await os.confirm({
-		type: 'warning',
-		text: i18n.ts._notificationRequests.clearConfirm,
-	});
-	if (canceled) return;
-	await os.apiWithDialog('i/notification-requests/clear', {});
-	reloadRequests();
-}
-
 function setFilter(ev: PointerEvent) {
 	const typeItems = notificationTypes.map(t => ({
 		text: i18n.ts._notification._types[t],
@@ -135,10 +97,6 @@ const headerActions = computed<PageHeaderItem[]>(() => ([deviceKind === 'desktop
 	handler: () => {
 		os.apiWithDialog('notifications/mark-all-as-read', {});
 	},
-} : undefined, tab.value === 'requests' ? {
-	text: i18n.ts._notificationRequests.clear,
-	icon: 'ti ti-trash',
-	handler: clearRequests,
 } : undefined] as (PageHeaderItem | undefined)[]).filter(x => x !== undefined));
 
 const headerTabs = computed(() => [{
@@ -157,11 +115,7 @@ const headerTabs = computed(() => [{
 	key: 'directNotes',
 	title: i18n.ts.directNotes,
 	icon: 'ti ti-mail',
-}, ...($i?.notificationRequestsEnabled ? [{
-	key: 'requests',
-	title: i18n.ts._notificationRequests.title,
-	icon: 'ti ti-user-question',
-}] : [])]);
+}]);
 
 if (props.notification) {
 	// The sidebar needs its own metadata without replacing the current page's title.
