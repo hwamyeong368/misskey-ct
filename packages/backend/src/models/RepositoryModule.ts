@@ -180,6 +180,7 @@ const $noteQuoteAuthorizationsRepository: Provider = {
 	inject: [DI.db],
 };
 
+
 const $pollsRepository: Provider = {
 	provide: DI.pollsRepository,
 	useFactory: (db: DataSource) => db.getRepository(MiPoll).extend(miRepository as MiRepository<MiPoll>),
@@ -678,6 +679,9 @@ const $noteHistoryRepository: Provider = {
 	inject: [DI.db],
 };
 
+// kyunet: fork-only LLM translation repositories
+
+
 @Module({
 	imports: [],
 	providers: [
@@ -776,6 +780,8 @@ const $noteHistoryRepository: Provider = {
 		$reversiGamesRepository,
 		$abuseReportResolversRepository,
 		$noteHistoryRepository,
+		$kyunetTranslationSettingsRepository,
+		$kyunetTranslationsRepository,
 	],
 	exports: [
 		$usersRepository,
@@ -873,6 +879,8 @@ const $noteHistoryRepository: Provider = {
 		$reversiGamesRepository,
 		$abuseReportResolversRepository,
 		$noteHistoryRepository,
+		$kyunetTranslationSettingsRepository,
+		$kyunetTranslationsRepository,
 	],
 })
 export class RepositoryModule {

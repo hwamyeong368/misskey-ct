@@ -27,6 +27,8 @@ export const DI = {
 	noteFavoritesRepository: Symbol('noteFavoritesRepository'),
 	noteThreadMutingsRepository: Symbol('noteThreadMutingsRepository'),
 	noteReactionsRepository: Symbol('noteReactionsRepository'),
+	noteRevisionsRepository: Symbol('noteRevisionsRepository'),
+	noteQuoteAuthorizationsRepository: Symbol('noteQuoteAuthorizationsRepository'),
 	pollsRepository: Symbol('pollsRepository'),
 	pollVotesRepository: Symbol('pollVotesRepository'),
 	userProfilesRepository: Symbol('userProfilesRepository'),
@@ -34,6 +36,9 @@ export const DI = {
 	userPendingsRepository: Symbol('userPendingsRepository'),
 	userSecurityKeysRepository: Symbol('userSecurityKeysRepository'),
 	userPublickeysRepository: Symbol('userPublickeysRepository'),
+	// kyunet: fork-only LLM translation repositories
+	kyunetTranslationSettingsRepository: Symbol('kyunetTranslationSettingsRepository'),
+	kyunetTranslationsRepository: Symbol('kyunetTranslationsRepository'),
 	userListsRepository: Symbol('userListsRepository'),
 	userListFavoritesRepository: Symbol('userListFavoritesRepository'),
 	userListMembershipsRepository: Symbol('userListMembershipsRepository'),

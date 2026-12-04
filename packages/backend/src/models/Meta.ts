@@ -811,13 +811,6 @@ export class MiMeta {
 	})
 	public urlPreviewSensitiveList: string[];
 
-	@Column('varchar', {
-		length: 3072,
-		array: true,
-		default: '{}',
-		comment: 'An array of URL strings or regex that can be used to omit warnings about redirects to external sites. Separate them with spaces to specify AND, and enclose them with slashes to specify regular expressions. Each item is regarded as an OR.',
-	})
-	public trustedLinkUrlPatterns: string[];
 
 	@Column('varchar', {
 		length: 128,
@@ -831,54 +824,6 @@ export class MiMeta {
 		default: '{}',
 	})
 	public federationHosts: string[];
-
-	// arti: allow joining voice calls hosted by other servers (stage 2)
-	@Column('boolean', {
-		default: false,
-	})
-	public enableRemoteVoiceCall: boolean;
-
-	/**
-	 * 通話の録画を同時に変換できる数 (サーバー全体)
-	 */
-	@Column('integer', {
-		default: 2,
-	})
-	public voiceCallMaxRecordingConversions: number;
-
-	@Column('integer', {
-		default: 10,
-	})
-	public voiceCallMaxParticipants: number;
-
-	@Column('varchar', {
-		length: 16,
-		default: 'yaml',
-	})
-	public voiceCallLivekitSource: 'yaml' | 'custom' | 'disabled';
-
-	@Column('varchar', {
-		length: 2048,
-		nullable: true,
-	})
-	public voiceCallLivekitUrl: string | null;
-
-	@Column('varchar', {
-		length: 512,
-		nullable: true,
-	})
-	public voiceCallLivekitApiKey: string | null;
-
-	@Column('varchar', {
-		length: 512,
-		nullable: true,
-	})
-	public voiceCallLivekitApiSecret: string | null;
-
-	@Column('boolean', {
-		nullable: true,
-	})
-	public voiceCallPreferRelay: boolean | null;
 
 	@Column('varchar', {
 		length: 128,

@@ -153,6 +153,7 @@ export class MiUser {
 		offsetY?: number;
 		scale?: number;
 		opacity?: number;
+		url?: string;
 	}[];
 
 	@Index()
@@ -308,6 +309,10 @@ export class MiUser {
 
 	})
 	public autoDeleteKeepFavorites: boolean;
+
+	// arti: keep drive files when auto-deleting notes
+	@Column('boolean', { default: false })
+	public autoDeleteKeepDriveFiles: boolean;
 
 	@Column('boolean', {
 		nullable: true,

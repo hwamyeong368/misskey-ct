@@ -9,9 +9,10 @@ import { Inject, Injectable, OnApplicationShutdown } from '@nestjs/common';
 import * as mfm from 'mfc-js';
 import type { IMentionedRemoteUsers } from '@/models/Note.js';
 import { MiNote } from '@/models/Note.js';
+import type { MiNoteRevision } from '@/models/NoteRevision.js';
 import { MiEvent } from '@/models/Event.js';
 import type { IEvent } from '@/models/Event.js';
-import type { NotesRepository, PollVotesRepository, UsersRepository, MiMeta } from '@/models/_.js';
+import type { NotesRepository, PollVotesRepository, UsersRepository, MiMeta, NoteRevisionsRepository } from '@/models/_.js';
 import type { MiUser, MiLocalUser, MiRemoteUser } from '@/models/User.js';
 import { RelayService } from '@/core/RelayService.js';
 import { DI } from '@/di-symbols.js';
@@ -78,6 +79,9 @@ export class NoteUpdateService implements OnApplicationShutdown {
 		private searchService: SearchService,
 		private activeUsersChart: ActiveUsersChart,
 		private noteHistoryService: NoteHistorySerivce,
+
+		@Inject(DI.noteRevisionsRepository)
+		private noteRevisionsRepository: NoteRevisionsRepository,
 		private fanoutTimelineService: FanoutTimelineService,
 		private moderationLogService: ModerationLogService,
 		private noteEntityService: NoteEntityService,
@@ -92,6 +96,14 @@ export class NoteUpdateService implements OnApplicationShutdown {
 	) { }
 
 	/** Change only the audience; author editing and its poll/event/history handling stay separate. */
+	@bindThis
+	public async getRevisions(noteId: string): Promise<MiNoteRevision[]> {
+		return await this.noteRevisionsRepository.find({
+			where: { noteId },
+			order: { version: 'DESC' },
+		});
+	}
+
 	@bindThis
 	public async updateVisibility(moderator: MiUser, note: MiNote, visibility: MiNote['visibility']): Promise<MiNote> {
 		if (visibility === note.visibility) return note;

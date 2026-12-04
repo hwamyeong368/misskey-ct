@@ -729,23 +729,6 @@ export const meta = {
 				type: 'boolean',
 				optional: false, nullable: false,
 			},
-			enableRemoteVoiceCall: {
-				type: 'boolean',
-				optional: false, nullable: false,
-			},
-			voiceCallMaxParticipants: {
-				type: 'integer',
-				optional: false, nullable: false,
-			},
-			voiceCallMaxRecordingConversions: {
-				type: 'integer',
-				optional: false, nullable: false,
-			},
-			voiceCallLivekitSource: { type: 'string', enum: ['yaml', 'custom', 'disabled'], optional: false, nullable: false },
-			voiceCallLivekitUrl: { type: 'string', optional: false, nullable: true },
-			voiceCallLivekitApiKey: { type: 'string', optional: false, nullable: true },
-			voiceCallLivekitApiSecretSet: { type: 'boolean', optional: false, nullable: false },
-			voiceCallPreferRelay: { type: 'boolean', optional: false, nullable: true },
 			voiceCallCloudflareTurnKeyId: {
 				type: 'string',
 				optional: false, nullable: true,
@@ -782,14 +765,6 @@ export const meta = {
 			skipCherryPickVersion: {
 				type: 'string',
 				optional: true, nullable: true,
-			},
-			trustedLinkUrlPatterns: {
-				type: 'array',
-				optional: false, nullable: false,
-				items: {
-					type: 'string',
-					optional: false, nullable: false,
-				},
 			},
 			customSplashText: {
 				type: 'array',
@@ -1020,13 +995,6 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				proxyRemoteFiles: instance.proxyRemoteFiles,
 				signToActivityPubGet: instance.signToActivityPubGet,
 				allowExternalApRedirect: instance.allowExternalApRedirect,
-				enableRemoteVoiceCall: instance.enableRemoteVoiceCall,
-				voiceCallMaxParticipants: instance.voiceCallMaxParticipants,
-				voiceCallMaxRecordingConversions: instance.voiceCallMaxRecordingConversions,
-				voiceCallLivekitSource: instance.voiceCallLivekitSource,
-				voiceCallLivekitUrl: instance.voiceCallLivekitUrl,
-				voiceCallLivekitApiKey: instance.voiceCallLivekitApiKey,
-				voiceCallLivekitApiSecretSet: instance.voiceCallLivekitApiSecret != null,
 				voiceCallPreferRelay: instance.voiceCallPreferRelay,
 				voiceCallCloudflareTurnKeyId: instance.voiceCallCloudflareTurnKeyId,
 				voiceCallCloudflareTurnApiTokenSet: instance.voiceCallCloudflareTurnApiToken != null,
@@ -1039,7 +1007,6 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				enableReceivePrerelease: instance.enableReceivePrerelease,
 				skipVersion: instance.skipVersion,
 				skipCherryPickVersion: instance.skipCherryPickVersion,
-				trustedLinkUrlPatterns: instance.trustedLinkUrlPatterns,
 				customSplashText: instance.customSplashText,
 				disableRegistrationWhenInactive: instance.disableRegistrationWhenInactive,
 				disablePublicNoteWhenInactive: instance.disablePublicNoteWhenInactive,

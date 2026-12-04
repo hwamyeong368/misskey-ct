@@ -248,13 +248,6 @@ export type ModerationLogPayloads = {
 		noteUserHost: string | null;
 		note: any;
 	};
-	updateNote: {
-		noteId: string;
-		noteUserId: string;
-		noteUserUsername: string;
-		noteUserHost: string | null;
-		note: any;
-	};
 	createGlobalAnnouncement: {
 		announcementId: string;
 		announcement: any;

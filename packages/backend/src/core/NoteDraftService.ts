@@ -19,7 +19,7 @@ import { NoteEntityService } from '@/core/entities/NoteEntityService.js';
 import { QueueService } from '@/core/QueueService.js';
 import type { IEvent } from '@/models/Event.js';
 
-export type NoteDraftOptions = Omit<MiNoteDraft, 'id' | 'userId' | 'user' | 'reply' | 'renote' | 'channel'>;
+export type NoteDraftOptions = Omit<MiNoteDraft, 'id' | 'userId' | 'user' | 'reply' | 'renote' | 'channel' | 'replyPolicy' | 'quotePolicy'> & { replyPolicy?: MiNoteDraft['replyPolicy']; quotePolicy?: MiNoteDraft['quotePolicy'] };
 
 @Injectable()
 export class NoteDraftService {

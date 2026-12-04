@@ -57,9 +57,11 @@ import { MiMeta } from '@/models/Meta.js';
 import { MiModerationLog } from '@/models/ModerationLog.js';
 import { MiMuting } from '@/models/Muting.js';
 import { MiNote } from '@/models/Note.js';
+import { MiNoteQuoteAuthorization } from '@/models/NoteQuoteAuthorization.js';
 import { MiNoteDraft } from '@/models/NoteDraft.js';
 import { MiNoteFavorite } from '@/models/NoteFavorite.js';
 import { MiNoteReaction } from '@/models/NoteReaction.js';
+import { MiNoteRevision } from '@/models/NoteRevision.js';
 import { MiNoteThreadMuting } from '@/models/NoteThreadMuting.js';
 import { MiPage } from '@/models/Page.js';
 import { MiPageLike } from '@/models/PageLike.js';
@@ -85,6 +87,9 @@ import { MiUser } from '@/models/User.js';
 import { MiUserGroup } from '@/models/UserGroup.js';
 import { MiUserGroupInvitation } from '@/models/UserGroupInvitation.js';
 import { MiUserGroupJoining } from '@/models/UserGroupJoining.js';
+// kyunet: fork-only LLM translation tables
+import { MiKyunetTranslationSetting } from '@/models/KyunetTranslationSetting.js';
+import { MiKyunetTranslation } from '@/models/KyunetTranslation.js';
 import { MiUserIp } from '@/models/UserIp.js';
 import { MiUserKeypair } from '@/models/UserKeypair.js';
 import { MiUserList } from '@/models/UserList.js';
@@ -149,6 +154,8 @@ export {
 	MiNoteDraft,
 	MiNoteFavorite,
 	MiNoteReaction,
+	MiNoteRevision,
+	MiNoteQuoteAuthorization,
 	MiNoteThreadMuting,
 	MiPage,
 	MiPageLike,
@@ -168,6 +175,9 @@ export {
 	MiUserGroup,
 	MiUserGroupInvitation,
 	MiUserGroupJoining,
+	// kyunet: fork-only LLM translation tables
+	MiKyunetTranslationSetting,
+	MiKyunetTranslation,
 	MiUserIp,
 	MiUserKeypair,
 	MiUserList,
@@ -241,6 +251,8 @@ export type NotesRepository = Repository<MiNote> & MiRepository<MiNote>;
 export type NoteDraftsRepository = Repository<MiNoteDraft> & MiRepository<MiNoteDraft>;
 export type NoteFavoritesRepository = Repository<MiNoteFavorite> & MiRepository<MiNoteFavorite>;
 export type NoteReactionsRepository = Repository<MiNoteReaction> & MiRepository<MiNoteReaction>;
+export type NoteRevisionsRepository = Repository<MiNoteRevision> & MiRepository<MiNoteRevision>;
+export type NoteQuoteAuthorizationsRepository = Repository<MiNoteQuoteAuthorization> & MiRepository<MiNoteQuoteAuthorization>;
 export type NoteThreadMutingsRepository = Repository<MiNoteThreadMuting> & MiRepository<MiNoteThreadMuting>;
 export type PagesRepository = Repository<MiPage> & MiRepository<MiPage>;
 export type PageLikesRepository = Repository<MiPageLike> & MiRepository<MiPageLike>;
@@ -260,6 +272,9 @@ export type UsersRepository = Repository<MiUser> & MiRepository<MiUser>;
 export type UserGroupsRepository = Repository<MiUserGroup> & MiRepository<MiUserGroup>;
 export type UserGroupInvitationsRepository = Repository<MiUserGroupInvitation> & MiRepository<MiUserGroupInvitation>;
 export type UserGroupJoiningsRepository = Repository<MiUserGroupJoining> & MiRepository<MiUserGroupJoining>;
+// kyunet: fork-only LLM translation repositories
+export type KyunetTranslationSettingsRepository = Repository<MiKyunetTranslationSetting> & MiRepository<MiKyunetTranslationSetting>;
+export type KyunetTranslationsRepository = Repository<MiKyunetTranslation> & MiRepository<MiKyunetTranslation>;
 export type UserIpsRepository = Repository<MiUserIp> & MiRepository<MiUserIp>;
 export type UserKeypairsRepository = Repository<MiUserKeypair> & MiRepository<MiUserKeypair>;
 export type UserListsRepository = Repository<MiUserList> & MiRepository<MiUserList>;

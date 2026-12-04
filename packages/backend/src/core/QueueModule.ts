@@ -104,12 +104,6 @@ const $scheduledNoteDelete: Provider = {
 	inject: [DI.config, DI.redisForJobQueue],
 };
 
-const $scheduledNoteDelete: Provider = {
-	provide: 'queue:scheduledNoteDelete',
-	useFactory: (config: Config) => createQueue<ScheduledNoteDeleteJobData>(QUEUE.SCHEDULED_NOTE_DELETE, config),
-	inject: [DI.config],
-};
-
 @Module({
 	imports: [
 	],

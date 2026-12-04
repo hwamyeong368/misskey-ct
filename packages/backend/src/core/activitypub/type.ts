@@ -156,6 +156,16 @@ export interface IPost extends IObject {
 	deleteAt?: string;
 }
 
+// arti: FEP-044f quote request (Mastodon 4.5+). `object` is the quoted note, `instrument` the quoting post.
+export interface IQuoteRequest extends IObject {
+	type: 'QuoteRequest';
+	actor: IObject | string;
+	object: IObject | string;
+	instrument?: IObject | string;
+}
+
+export const isQuoteRequest = (object: IObject): object is IQuoteRequest => getApType(object) === 'QuoteRequest';
+
 export interface IQuestion extends IObject {
 	type: 'Note' | 'Question';
 	actor: string;
