@@ -129,7 +129,7 @@ function serviceFixture(local = false) {
 		notesRepository as any,
 		{ isLocalUser: vi.fn(() => local) } as any,
 		stream as any, {} as any, relay as any, deliver as any, renderer as any,
-		search as any, {} as any, history as any, fanout as any, moderation as any,
+		search as any, {} as any, history as any, {} as any, fanout as any, moderation as any,
 		noteEntityService as any,
 		meta as any, utilityService, pollVotesRepository as any,
 	);

@@ -34,7 +34,7 @@ function serviceFixture(oldChoices: string[] = ['one', 'two']) {
 		} as any,
 		{} as any, notesRepository as any, {} as any,
 		{} as any, {} as any, {} as any, {} as any, {} as any,
-		{} as any, {} as any, { recordHistory: vi.fn() } as any, {} as any, {} as any,
+		{} as any, {} as any, { recordHistory: vi.fn() } as any, {} as any, {} as any, {} as any,
 		{} as any, {} as any, {} as any, pollVotesRepository as any,
 	);
 	return { service, note, manager, voteRepository, pollVotesRepository };

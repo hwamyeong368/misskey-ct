@@ -31,7 +31,7 @@ function serviceFixture() {
 		{ transaction: vi.fn() } as any,
 		{} as any, {} as any, {} as any,
 		stream as any, {} as any, {} as any, {} as any, {} as any,
-		search as any, {} as any, history as any, fanout as any, {} as any,
+		search as any, {} as any, history as any, {} as any, fanout as any, {} as any,
 		{} as any, meta as any, utilityService, { delete: vi.fn() } as any,
 	);
 	return { service, note, meta };
