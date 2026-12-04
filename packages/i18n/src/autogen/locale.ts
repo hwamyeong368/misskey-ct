@@ -17315,4 +17315,434 @@ export interface Locale extends ILocale {
          */
         "keepRunError": string;
     };
+    /**
+     * アバター装飾を選んでミュート
+     */
+    "avatarDecoMuteEach": string;
+    /**
+     * タップした装飾は、誰が付けていても表示されなくなります。もう一度タップすると解除します。
+     */
+    "avatarDecoMuteEachDescription": string;
+    /**
+     * ミュートしたアバター装飾
+     */
+    "mutedAvatarDecorations": string;
+    /**
+     * アバター装飾をこのサーバーに取り込む
+     */
+    "importAvatarDecoration": string;
+    /**
+     * 取り込みたい装飾をタップして名前を付けてください。画像はこのサーバーのドライブに保存されます。
+     */
+    "importAvatarDecorationDescription": string;
+    /**
+     * ポストを展開する
+     */
+    "expandTweet": string;
+    "_kyunetTranslation": {
+        /**
+         * LLM翻訳
+         */
+        "title": string;
+        /**
+         * OpenAI互換のChat Completions APIでノートやユーザー名、プロフィールを翻訳します。
+         */
+        "description": string;
+        /**
+         * LLM翻訳を有効にする
+         */
+        "enabled": string;
+        /**
+         * エンドポイントのベースURL
+         */
+        "baseUrl": string;
+        /**
+         * 例: https://api.openai.com/v1 や http://ollama.local:11434/v1 (末尾の /chat/completions は不要)
+         */
+        "baseUrlCaption": string;
+        /**
+         * 非公開のノートやプロフィールを含む原文がこのURLへ送信されます。信頼できる提供者にだけ接続してください。
+         */
+        "providerPrivacyWarning": string;
+        /**
+         * APIキー
+         */
+        "apiKey": string;
+        /**
+         * 設定済み
+         */
+        "apiKeySet": string;
+        /**
+         * 空のまま保存すると既存のキーを維持します。
+         */
+        "apiKeyCaption": string;
+        /**
+         * キーを削除
+         */
+        "deleteApiKey": string;
+        /**
+         * APIキーを削除しますか？
+         */
+        "deleteApiKeyConfirm": string;
+        /**
+         * モデル
+         */
+        "model": string;
+        /**
+         * 追加パラメーター (JSON)
+         */
+        "extraParams": string;
+        /**
+         * リクエストにそのまま追加されます。上の設定と重なるキーはこちらが優先されます。messages は指定できません。
+         */
+        "extraParamsOverrideNote": string;
+        /**
+         * 追加パラメーターがJSONとして解釈できません。
+         */
+        "extraParamsInvalidJson": string;
+        /**
+         * システムプロンプト
+         */
+        "systemPrompt": string;
+        /**
+         * LLMに渡す翻訳の指示。{targetLang} は翻訳先の言語コードに置き換わります。出力形式 (Output) の節を変えると翻訳が失敗することがあります。
+         */
+        "systemPromptCaption": ParameterizedString<"targetLang">;
+        /**
+         * 構造化出力 (response_format: json_schema) を使う
+         */
+        "structuredOutput": string;
+        /**
+         * LLMリクエストのタイムアウト (ミリ秒)
+         */
+        "timeoutMs": string;
+        /**
+         * 同時LLM呼び出し数の上限
+         */
+        "maxConcurrency": string;
+        /**
+         * 出力トークン上限のキー名
+         */
+        "maxTokensParam": string;
+        /**
+         * 1件あたりの原文の最大文字数
+         */
+        "maxInputLength": string;
+        /**
+         * 1回の呼び出しに含める原文の合計文字数の上限
+         */
+        "batchMaxChars": string;
+        /**
+         * 1回の呼び出しに含める件数の上限
+         */
+        "batchMaxItems": string;
+        /**
+         * まとめて送ると速く効率的です。1にすると1件ずつ独立して翻訳します。
+         */
+        "batchMaxItems_description": string;
+        /**
+         * 表示言語で書かれた文章は翻訳しない
+         */
+        "heuristicGate": string;
+        /**
+         * 文字の種類で判定します。例: 表示言語が韓国語なら、ハングルだけの文章は翻訳しません。
+         */
+        "heuristicGate_description": string;
+        /**
+         * キャッシュの保持日数 (0で無期限)
+         */
+        "cacheRetentionDays": string;
+        /**
+         * 保存しました
+         */
+        "saved": string;
+        /**
+         * テスト翻訳
+         */
+        "testTranslation": string;
+        /**
+         * 原文
+         */
+        "testText": string;
+        /**
+         * 翻訳先の言語
+         */
+        "targetLang": string;
+        /**
+         * 翻訳する
+         */
+        "runTest": string;
+        /**
+         * 所要時間
+         */
+        "latency": string;
+        /**
+         * 生のレスポンス
+         */
+        "rawResponse": string;
+        /**
+         * 結果
+         */
+        "result": string;
+        /**
+         * 翻訳の必要なし
+         */
+        "noTranslationNeeded": string;
+        /**
+         * 統計
+         */
+        "stats": string;
+        /**
+         * キャッシュ行数
+         */
+        "cacheRows": string;
+        /**
+         * 判定で省略した件数
+         */
+        "gateSkipped": string;
+        /**
+         * キャッシュ命中数
+         */
+        "cacheHits": string;
+        /**
+         * LLMへ送った件数
+         */
+        "llmItems": string;
+        /**
+         * LLM呼び出し回数
+         */
+        "llmCalls": string;
+        /**
+         * LLM失敗回数
+         */
+        "llmFailures": string;
+        /**
+         * 判定による節約率
+         */
+        "gateSavingRate": string;
+        /**
+         * キャッシュ命中率
+         */
+        "cacheHitRate": string;
+        /**
+         * キャッシュ
+         */
+        "cache": string;
+        /**
+         * すべて削除
+         */
+        "clearAll": string;
+        /**
+         * 翻訳キャッシュをすべて削除しますか？
+         */
+        "clearAllConfirm": string;
+        /**
+         * 指定日数より古いものを削除
+         */
+        "clearOlderThan": string;
+        /**
+         * モデル名で削除
+         */
+        "clearByModel": string;
+        /**
+         * ノートIDで削除
+         */
+        "clearByNoteId": string;
+        /**
+         * {n}件削除しました
+         */
+        "cleared": ParameterizedString<"n">;
+        /**
+         * 翻訳
+         */
+        "settingsFolder": string;
+        /**
+         * タイムラインのノートを自動で翻訳する
+         */
+        "autoNotes": string;
+        /**
+         * 他言語のノートを翻訳して原文の下に表示します。
+         */
+        "autoNotes_description": string;
+        /**
+         * ユーザー名の訳を併記する
+         */
+        "userNames": string;
+        /**
+         * 名前の後ろに訳を表示します。
+         */
+        "userNames_description": string;
+        /**
+         * プロフィールを自動で翻訳する
+         */
+        "profiles": string;
+        /**
+         * プロフィールページの自己紹介と追加情報を翻訳して表示します。
+         */
+        "profiles_description": string;
+        /**
+         * 翻訳に失敗しました。しばらくしてからもう一度お試しください。
+         */
+        "translationFailed": string;
+        /**
+         * 翻訳プロバイダー
+         */
+        "provider": string;
+        /**
+         * OpenAI互換 (LLM)
+         */
+        "providerOpenai": string;
+        /**
+         * DeepLのキーは、コントロールパネル → 外部サービス のDeepL設定のものを使用します。ノートに加えて名前とプロフィールもDeepLで翻訳されます。プロバイダーを切り替えるとキャッシュは別々に保存されます。
+         */
+        "deeplKeyNote": string;
+        /**
+         * DeepLの認証キーがまだ設定されていません。外部サービスの設定で入力してください。
+         */
+        "deeplKeyMissing": string;
+        /**
+         * DeepL 今月の使用量
+         */
+        "deeplUsage": string;
+        /**
+         * {count} / {limit} 文字 ({percent}%)
+         */
+        "deeplUsageValue": ParameterizedString<"count" | "limit" | "percent">;
+        /**
+         * 失敗したらもう一方のプロバイダーで再試行
+         */
+        "fallbackEnabled": string;
+        /**
+         * 選んだプロバイダーで翻訳できなかった項目を、もう一方(OpenAI互換LLMまたはDeepL)で翻訳し直します。もう一方が設定済みのときだけ動きます。テキストがもう一方のサービスにも送られます。
+         */
+        "fallbackEnabled_description": string;
+        /**
+         * プロフィールを翻訳
+         */
+        "translateProfile": string;
+        /**
+         * 翻訳を隠す
+         */
+        "hideTranslation": string;
+        /**
+         * もう一度翻訳
+         */
+        "retryTranslation": string;
+        /**
+         * 翻訳中…
+         */
+        "translating": string;
+        /**
+         * 画像翻訳
+         */
+        "imageSection": string;
+        /**
+         * 画像翻訳を有効にする
+         */
+        "imageEnabled": string;
+        /**
+         * ノートの画像メニューから、画像内の文字を翻訳できるようにします。
+         */
+        "imageEnabled_description": string;
+        /**
+         * 画像翻訳用システムプロンプト
+         */
+        "imageSystemPrompt": string;
+        /**
+         * 画像翻訳に別のモデルを使う
+         */
+        "imageSeparateConnection": string;
+        /**
+         * オフのときはテキスト翻訳の接続設定を使います。
+         */
+        "imageSeparateConnection_description": string;
+        /**
+         * 画像でテスト
+         */
+        "testImage": string;
+        /**
+         * 画像ファイルを選んでください
+         */
+        "notAnImage": string;
+        /**
+         * 画像を翻訳
+         */
+        "translateImage": string;
+        /**
+         * 翻訳する文字がありません
+         */
+        "imageNoText": string;
+        /**
+         * 画像の翻訳に失敗しました
+         */
+        "imageTranslationFailed": string;
+        /**
+         * 画像 {n}
+         */
+        "imageTab": ParameterizedString<"n">;
+    };
+    "_notificationRequests": {
+        /**
+         * 知らない人からの通知
+         */
+        "title": string;
+        /**
+         * 知らない人からの通知を分けて受け取る
+         */
+        "enable": string;
+        /**
+         * フォローもフォロワーでもない人からのメンション・返信・引用を「知らない人」タブにまとめます。プッシュ通知は届きません。
+         */
+        "enableDescription": string;
+        /**
+         * フォローもフォロワーでもない人からのメンション・返信・引用です。「通知を受け取る」を押すと、その人の通知は次から通常の通知に届きます。
+         */
+        "description": string;
+        /**
+         * 通知を受け取る
+         */
+        "allow": string;
+        /**
+         * すべて削除
+         */
+        "clear": string;
+        /**
+         * 知らない人からの通知をすべて削除しますか？
+         */
+        "clearConfirm": string;
+    };
+    "_interactionPolicy": {
+        /**
+         * 返信できる人
+         */
+        "replyPolicy": string;
+        /**
+         * 引用できる人
+         */
+        "quotePolicy": string;
+        /**
+         * 全員
+         */
+        "everyone": string;
+        /**
+         * フォロワー
+         */
+        "followers": string;
+        /**
+         * フォロー中のユーザー
+         */
+        "following": string;
+        /**
+         * メンションしたユーザー
+         */
+        "mentioned": string;
+        /**
+         * 自分のみ
+         */
+        "nobody": string;
+        /**
+         * このノートは返信が制限されています
+         */
+        "replyRestricted": string;
+    };
 }
