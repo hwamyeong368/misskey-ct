@@ -14,7 +14,7 @@ vi.mock('@/i.js', () => ({
 	$i: { id: 'me', policies: { canUseTranslator: true } },
 }));
 vi.mock('@/instance.js', () => ({
-	instance: { llmTranslatorAvailable: true, llmImageTranslatorAvailable: true },
+	instance: { translatorAvailable: true, llmTranslatorAvailable: true, llmImageTranslatorAvailable: true },
 }));
 vi.mock('@/composables/use-kyunet-translation.js', () => ({
 	kyunetTargetLang: () => 'ko-KR',
