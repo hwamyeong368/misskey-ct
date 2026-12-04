@@ -29,6 +29,7 @@ type Events = {
 	hasRequireRefresh: (value: boolean) => void;
 	reloadTimeline: () => void;
 	streamReconnected: () => void;
+	noteUpdated: (payload: { id: string; cw: Misskey.entities.Note['cw']; text: Misskey.entities.Note['text']; visibility: Misskey.entities.Note['visibility']; updatedAt: Misskey.entities.Note['updatedAt']; files?: Misskey.entities.DriveFile[]; fileIds?: string[] | null; poll?: Misskey.entities.Note['poll']; hasPoll?: boolean; }) => void;
 	reloadNotification: () => void;
 	themeChanging: () => void;
 };
