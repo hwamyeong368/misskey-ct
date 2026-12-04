@@ -1250,7 +1250,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 							<SearchMarker :keywords="['url', 'preview', 'autoplay', 'player', 'embed']">
 								<MkPreferenceContainer k="autoplayEmbededPlayerOfUrlPreview">
 									<MkSwitch v-model="autoplayEmbededPlayerOfUrlPreview">
-										<template #label><SearchLabel>{{ i18n.ts._settings.autoplayEmbededPlayerOfUrlPreview }}</SearchLabel></template>
+										<template #label><SearchLabel>{{ (i18n.ts._settings as any).autoplayEmbededPlayerOfUrlPreview }}</SearchLabel></template>
 									</MkSwitch>
 								</MkPreferenceContainer>
 							</SearchMarker>
@@ -1258,7 +1258,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 							<SearchMarker :keywords="['url', 'preview', 'expand', 'player', 'embed']">
 								<MkPreferenceContainer k="expandUrlPreviewAutomatically">
 									<MkSwitch v-model="expandUrlPreviewAutomatically">
-										<template #label><SearchLabel>{{ i18n.ts._settings.expandUrlPreviewAutomatically }}</SearchLabel></template>
+										<template #label><SearchLabel>{{ (i18n.ts._settings as any).expandUrlPreviewAutomatically }}</SearchLabel></template>
 									</MkSwitch>
 								</MkPreferenceContainer>
 							</SearchMarker>

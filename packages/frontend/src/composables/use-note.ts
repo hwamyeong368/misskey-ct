@@ -170,7 +170,7 @@ export function useNote(
 	const kyunetAutoTranslating = ref(false);
 	if (
 		!props.mock
-		&& prefer.s['kyunetTranslation.autoNotes']
+		&& (prefer.s as Record<string, unknown>)['kyunetTranslation.autoNotes']
 		&& kyunetTranslateButtonVisible
 		&& $i != null && appearNote.userId !== $i.id
 	) {

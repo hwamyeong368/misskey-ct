@@ -247,6 +247,9 @@ export function note(id = 'somenoteid'): entities.Note {
 		renoteCount: 0,
 		repliesCount: 0,
 		hasDeliveryTargets: false,
+		isEdited: false,
+		editCount: 0,
+		latestEditedAt: null,
 	};
 }
 

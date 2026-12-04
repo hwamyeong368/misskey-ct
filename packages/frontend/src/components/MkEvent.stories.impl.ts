@@ -45,6 +45,9 @@ export const Default = {
 			reactionEmojis: {},
 			reactions: {},
 			hasDeliveryTargets: false,
+		isEdited: false,
+		editCount: 0,
+		latestEditedAt: null,
 			event: {
 				title: 'Come on a Tea Party!',
 				start: new Date('2017-10-25T15:00:00+0900').toISOString(),

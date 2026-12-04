@@ -48,6 +48,10 @@ export class CleanupPreviewPaginator implements IPaginator<Misskey.entities.Note
 		await this.load(false, false);
 	}
 
+	public async refreshHead(): Promise<void> {
+		return this.reload();
+	}
+
 	public async reload(): Promise<void> {
 		// 진행 중인 응답은 세대가 바뀌어 버린다. 첫 페이지 읽는 중이어도 새 첫 페이지를 바로 요청한다.
 		this.generation++;

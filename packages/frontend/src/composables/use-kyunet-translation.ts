@@ -64,7 +64,7 @@ export function kyunetLangNames(codes: readonly string[]): string {
 }
 
 export function isKyunetTranslationAvailable(): boolean {
-	return $i != null && $i.policies.canUseTranslator && instance.llmTranslatorAvailable === true;
+	return $i != null && $i.policies.canUseTranslator && instance.translatorAvailable === true;
 }
 
 export function useKyunetTranslation(): {

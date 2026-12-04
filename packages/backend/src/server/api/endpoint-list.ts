@@ -536,3 +536,26 @@ export * as 'chat/rooms/voice/connection-info' from './endpoints/chat/rooms/voic
 export * as 'chat/rooms/notifications' from './endpoints/chat/rooms/notifications.js';
 export * as 'chat/rooms/read' from './endpoints/chat/rooms/read.js';
 export * as 'chat/rooms/unread' from './endpoints/chat/rooms/unread.js';
+export * as 'admin/avatar-decorations/import-from-remote-user' from './endpoints/admin/avatar-decorations/import-from-remote-user.js';
+// kyunet: fork-only LLM translation admin endpoints
+export * as 'admin/kyunet/translation/show' from './endpoints/admin/kyunet/translation/show.js';
+export * as 'admin/kyunet/translation/update' from './endpoints/admin/kyunet/translation/update.js';
+export * as 'admin/kyunet/translation/test' from './endpoints/admin/kyunet/translation/test.js';
+export * as 'admin/kyunet/translation/clear-cache' from './endpoints/admin/kyunet/translation/clear-cache.js';
+// kyunet: feat/llm-translation - feat/image-translation
+export * as 'admin/kyunet/translation/test-image' from './endpoints/admin/kyunet/translation/test-image.js';
+export * as 'i/truncate-account-keep-drive' from './endpoints/i/truncate-account-keep-drive.js';
+export * as 'notes/edit-history' from './endpoints/notes/edit-history.js';
+// kyunet: fork-only LLM translation endpoint
+export * as 'kyunet/translate' from './endpoints/kyunet/translate.js';
+// kyunet: feat/llm-translation - feat/image-translation
+export * as 'kyunet/translate-image' from './endpoints/kyunet/translate-image.js';
+export * as 'users/translate' from './endpoints/users/translate.js';
+export * as 'chat/rooms/invitations/cancel' from './endpoints/chat/rooms/invitations/cancel.js';
+export * as 'chat/rooms/invitations/create' from './endpoints/chat/rooms/invitations/create.js';
+export * as 'chat/rooms/invitations/ignore' from './endpoints/chat/rooms/invitations/ignore.js';
+export * as 'chat/rooms/invitations/inbox' from './endpoints/chat/rooms/invitations/inbox.js';
+export * as 'chat/rooms/invitations/outbox' from './endpoints/chat/rooms/invitations/outbox.js';
+export * as 'chat/rooms/invitations/reject' from './endpoints/chat/rooms/invitations/reject.js';
+export * as 'chat/rooms/voice/mute' from './endpoints/chat/rooms/voice/mute.js';
+export * as 'chat/rooms/voice/states' from './endpoints/chat/rooms/voice/states.js';

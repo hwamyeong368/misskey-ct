@@ -119,7 +119,7 @@ const capacityForm = useForm({ limit: meta.voiceCallMaxParticipants }, async sta
 const recordingForm = useForm({ limit: meta.voiceCallMaxRecordingConversions }, async state => {
  await os.apiWithDialog('admin/update-meta', { voiceCallMaxRecordingConversions: state.limit });
 });
-const livekitForm = useForm({ source: meta.voiceCallLivekitSource, url: meta.voiceCallLivekitUrl ?? '', key: meta.voiceCallLivekitApiKey ?? '', secret: '', clearSecret: false, preference: (meta.voiceCallPreferRelay == null ? 'yaml' : meta.voiceCallPreferRelay ? 'relay' : 'local') as 'yaml' | 'local' | 'relay' }, async state => {
+const livekitForm = useForm({ source: meta.voiceCallLivekitSource, url: meta.voiceCallLivekitUrl ?? '', key: meta.voiceCallLivekitApiKey ?? '', secret: '', clearSecret: false, preference: ((meta as any).voiceCallPreferRelay == null ? 'yaml' : (meta as any).voiceCallPreferRelay ? 'relay' : 'local') as 'yaml' | 'local' | 'relay' }, async state => {
  const secret = state.secret.trim();
  await os.apiWithDialog('admin/update-meta', {
   voiceCallLivekitSource: state.source,

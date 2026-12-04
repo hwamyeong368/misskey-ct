@@ -118,7 +118,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 					<div class="_gaps_m">
 						<FormInfo warn>{{ i18n.ts._accountTruncate.mayTakeTime }}</FormInfo>
-						<FormInfo>{{ i18n.ts._accountTruncate.sendEmail }}</FormInfo>
+						<FormInfo>{{ (i18n.ts._accountTruncate as any).sendEmail }}</FormInfo>
 						<MkButton v-if="!$i.isDeleted" danger @click="truncateAccount">{{ i18n.ts._accountTruncate.requestAccountTruncate }}</MkButton>
 						<MkButton v-else disabled>{{ i18n.ts._accountTruncate.inProgress }}</MkButton>
 					</div>
@@ -274,14 +274,14 @@ async function requestTruncateAccount() {
 			password: auth.result.password,
 			token: auth.result.token,
 			keepFavorites: truncateKeepFavorites.value,
-		});
+		} as any);
 	} else {
 		// bscone: delete drive files too (favorites can still be kept)
 		await os.apiWithDialog('i/truncate-account', {
 			password: auth.result.password,
 			token: auth.result.token,
 			keepFavorites: truncateKeepFavorites.value,
-		});
+		} as any);
 	}
 
 	await os.alert({

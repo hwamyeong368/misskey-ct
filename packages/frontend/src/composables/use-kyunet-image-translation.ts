@@ -30,7 +30,7 @@ export type KyunetImageTranslationState =
 const states = new Map<string, Ref<KyunetImageTranslationState>>();
 
 export function isKyunetImageTranslationAvailable(): boolean {
-	return $i != null && $i.policies.canUseTranslator && instance.llmImageTranslatorAvailable === true;
+	return $i != null && $i.policies.canUseTranslator && instance.translatorAvailable === true;
 }
 
 /** `retry` asks again only after a failure. It keeps the server cache: failures are not cached there, and a result is not re-generated. */

@@ -20,6 +20,16 @@ export const noteEvents = new EventEmitter<{
 	[ev: `reacted:${string}`]: (ctx: { userId: Misskey.entities.User['id']; reaction: string; emoji?: { name: string; url: string; } | null; }) => void;
 	[ev: `unreacted:${string}`]: (ctx: { userId: Misskey.entities.User['id']; reaction: string; emoji?: { name: string; url: string; } | null; }) => void;
 	[ev: `pollVoted:${string}`]: (ctx: { userId: Misskey.entities.User['id']; choice: number; }) => void;
+	[ev: `noteUpdated:${string}`]: (ctx: {
+		cw: Misskey.entities.Note['cw'];
+		text: Misskey.entities.Note['text'];
+		visibility: Misskey.entities.Note['visibility'];
+		updatedAt: Misskey.entities.Note['updatedAt'];
+		files?: Misskey.entities.DriveFile[];
+		fileIds?: string[] | null;
+		poll?: Misskey.entities.Note['poll'];
+		hasPoll?: boolean;
+	}) => void;
 }>();
 
 const fetchEvent = new EventEmitter<{
@@ -207,6 +217,11 @@ export type ReactiveNoteData = {
 	reactionEmojis: Misskey.entities.Note['reactionEmojis'];
 	myReaction: Misskey.entities.Note['myReaction'];
 	pollChoices: NonNullable<Misskey.entities.Note['poll']>['choices'];
+	text: Misskey.entities.Note['text'];
+	cw: Misskey.entities.Note['cw'];
+	visibility: Misskey.entities.Note['visibility'];
+	renoteCount: Misskey.entities.Note['renoteCount'];
+	repliesCount: Misskey.entities.Note['repliesCount'];
 };
 
 const noReaction = Symbol();
@@ -236,6 +251,11 @@ export function useNoteCapture(props: {
 		reactionEmojis: note.reactionEmojis,
 		myReaction: note.myReaction,
 		pollChoices: note.poll?.choices ?? [],
+		text: note.text,
+		cw: note.cw,
+		visibility: note.visibility,
+		renoteCount: note.renoteCount,
+		repliesCount: note.repliesCount,
 	});
 
 	noteEvents.on(`reacted:${note.id}`, onReacted);

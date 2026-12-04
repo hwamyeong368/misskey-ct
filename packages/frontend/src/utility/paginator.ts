@@ -58,7 +58,8 @@ export interface IPaginator<T = unknown, _T = T & MisskeyEntity> {
 	init(): Promise<void>;
 	reload(): Promise<void>;
 	fetchOlder(): Promise<void>;
-	fetchNewer(options?: { toQueue?: boolean }): Promise<void>;
+	fetchNewer(options?: { toQueue?: boolean; insertById?: boolean }): Promise<void>;
+	refreshHead(): Promise<void>;
 	trim(trigger?: boolean): void;
 	unshiftItems(newItems: (_T)[]): void;
 	pushItems(oldItems: (_T)[]): void;
@@ -359,6 +360,7 @@ export class Paginator<
 
 	public async fetchNewer(options: {
 		toQueue?: boolean;
+		insertById?: boolean;
 	} = {}): Promise<void> {
 		this.fetchingNewer.value = true;
 
@@ -409,6 +411,36 @@ export class Paginator<
 		}
 		// canFetchDetectionが'safe'の場合・apiRes.length === 0 の場合は apiRes.length === 0 の場合に canFetchNewer.value = false になるが、
 		// 余計な re-render を防ぐために上部で処理している。そのため、ここでは何もしない
+	}
+
+	public async refreshHead(): Promise<void> {
+		if (this.offsetMode || this.order.value !== 'newest' || this.initialId != null || this.initialDate != null) {
+			return this.reload();
+		}
+		this.fetchingNewer.value = true;
+		const before = new Set(this.items.value.map(x => x.id));
+
+		const data: E['req'] = {
+			...(typeof this.params === 'function' ? this.params() : this.params),
+			...(this.computedParams ? this.computedParams.value : {}),
+			...(this.searchQuery.value != null && this.searchQuery.value.trim() !== '' ? { [this.searchParamName]: this.searchQuery.value } : {}),
+			limit: this.limit,
+			allowPartial: true,
+		};
+
+		const apiRes = (await misskeyApi<T[]>(this.endpoint, data).catch(_ => null)) as T[] | null;
+
+		this.fetchingNewer.value = false;
+		if (apiRes == null) return;
+
+		const returned = new Set(apiRes.map(x => x.id));
+		const snapshotNewest = Math.max(...apiRes.map(x => Date.parse(x.createdAt)));
+		const arrived = this.items.value.filter(x => !before.has(x.id) && !returned.has(x.id) && Date.parse(x.createdAt) > snapshotNewest);
+
+		this.items.value = [...arrived, ...apiRes];
+		if (this.useShallowRef) triggerRef(this.items);
+
+		this.canFetchOlder.value = this.canFetchDetection === 'limit' ? apiRes.length >= this.limit : apiRes.length > 0 && !this.noPaging;
 	}
 
 	public trim(trigger = true): void {

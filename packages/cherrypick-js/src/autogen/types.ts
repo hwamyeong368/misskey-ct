@@ -236,6 +236,15 @@ export type paths = {
          */
         post: operations['admin___avatar-decorations___delete'];
     };
+    '/admin/avatar-decorations/import-from-remote-user': {
+        /**
+         * admin/avatar-decorations/import-from-remote-user
+         * @description No description provided.
+         *
+         *     **Credential required**: *Yes* / **Permission**: *write:admin:avatar-decorations*
+         */
+        post: operations['admin___avatar-decorations___import-from-remote-user'];
+    };
     '/admin/avatar-decorations/list': {
         /**
          * admin/avatar-decorations/list
@@ -569,6 +578,51 @@ export type paths = {
          *     **Credential required**: *Yes* / **Permission**: *write:admin:invite-codes*
          */
         post: operations['admin___invite___revoke'];
+    };
+    '/admin/kyunet/translation/clear-cache': {
+        /**
+         * admin/kyunet/translation/clear-cache
+         * @description No description provided.
+         *
+         *     **Credential required**: *Yes* / **Permission**: *write:admin:meta*
+         */
+        post: operations['admin___kyunet___translation___clear-cache'];
+    };
+    '/admin/kyunet/translation/show': {
+        /**
+         * admin/kyunet/translation/show
+         * @description No description provided.
+         *
+         *     **Credential required**: *Yes* / **Permission**: *read:admin:meta*
+         */
+        post: operations['admin___kyunet___translation___show'];
+    };
+    '/admin/kyunet/translation/test': {
+        /**
+         * admin/kyunet/translation/test
+         * @description No description provided.
+         *
+         *     **Credential required**: *Yes* / **Permission**: *write:admin:meta*
+         */
+        post: operations['admin___kyunet___translation___test'];
+    };
+    '/admin/kyunet/translation/test-image': {
+        /**
+         * admin/kyunet/translation/test-image
+         * @description No description provided.
+         *
+         *     **Credential required**: *Yes* / **Permission**: *write:admin:meta*
+         */
+        post: operations['admin___kyunet___translation___test-image'];
+    };
+    '/admin/kyunet/translation/update': {
+        /**
+         * admin/kyunet/translation/update
+         * @description No description provided.
+         *
+         *     **Credential required**: *Yes* / **Permission**: *write:admin:meta*
+         */
+        post: operations['admin___kyunet___translation___update'];
     };
     '/admin/meta': {
         /**
@@ -3424,6 +3478,16 @@ export type paths = {
          */
         post: operations['i___truncate-account'];
     };
+    '/i/truncate-account-keep-drive': {
+        /**
+         * i/truncate-account-keep-drive
+         * @description No description provided.
+         *
+         *     **Internal Endpoint**: This endpoint is an API for the cherrypick mainframe and is not intended for use by third parties.
+         *     **Credential required**: *Yes*
+         */
+        post: operations['i___truncate-account-keep-drive'];
+    };
     '/i/unpin': {
         /**
          * i/unpin
@@ -3561,6 +3625,24 @@ export type paths = {
          *     **Credential required**: *Yes* / **Permission**: *read:invite-codes*
          */
         post: operations['invite___list'];
+    };
+    '/kyunet/translate': {
+        /**
+         * kyunet/translate
+         * @description No description provided.
+         *
+         *     **Credential required**: *Yes* / **Permission**: *read:account*
+         */
+        post: operations['kyunet___translate'];
+    };
+    '/kyunet/translate-image': {
+        /**
+         * kyunet/translate-image
+         * @description No description provided.
+         *
+         *     **Credential required**: *Yes* / **Permission**: *read:account*
+         */
+        post: operations['kyunet___translate-image'];
     };
     '/meta': {
         /**
@@ -3724,6 +3806,15 @@ export type paths = {
          *     **Credential required**: *Yes* / **Permission**: *write:account*
          */
         post: operations['notes___drafts___update'];
+    };
+    '/notes/edit-history': {
+        /**
+         * notes/edit-history
+         * @description No description provided.
+         *
+         *     **Credential required**: *No*
+         */
+        post: operations['notes___edit-history'];
     };
     '/notes/events/search': {
         /**
@@ -5377,6 +5468,9 @@ export type components = {
                 hosts?: string[] | null;
             } | null;
             hasDeliveryTargets: boolean;
+            isEdited: boolean;
+            editCount: number;
+            latestEditedAt: string | null;
         };
         NoteDraft: {
             /**
@@ -8803,6 +8897,88 @@ export interface operations {
             };
         };
     };
+    'admin___avatar-decorations___import-from-remote-user': {
+        requestBody: {
+            content: {
+                'application/json': {
+                    /** Format: misskey:id */
+                    userId: string;
+                    decorationId: string;
+                    name: string;
+                    description?: string;
+                    category?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK (with results) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': {
+                        /** Format: id */
+                        id: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string | null;
+                        name: string;
+                        description: string;
+                        url: string;
+                        roleIdsThatCanBeUsedThisDecoration: string[];
+                        category: string | null;
+                    };
+                };
+            };
+            /** @description Client error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Authentication error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Forbidden error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description I'm Ai */
+            418: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+        };
+    };
     'admin___avatar-decorations___list': {
         requestBody: {
             content: {
@@ -11352,6 +11528,431 @@ export interface operations {
             };
         };
     };
+    'admin___kyunet___translation___clear-cache': {
+        requestBody: {
+            content: {
+                'application/json': {
+                    all?: boolean;
+                    olderThanDays?: number;
+                    model?: string;
+                    /** Format: misskey:id */
+                    noteId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK (with results) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': {
+                        deleted: number;
+                    };
+                };
+            };
+            /** @description Client error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Authentication error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Forbidden error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description I'm Ai */
+            418: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+        };
+    };
+    admin___kyunet___translation___show: {
+        responses: {
+            /** @description OK (with results) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': {
+                        enabled: boolean;
+                        /** @enum {string} */
+                        provider: 'openai' | 'deepl';
+                        deeplAuthKeySet: boolean;
+                        deeplUsage: {
+                            count: number;
+                            limit: number;
+                        } | null;
+                        fallbackEnabled: boolean;
+                        baseUrl: string | null;
+                        apiKeySet: boolean;
+                        model: string | null;
+                        extraParams: {
+                            [key: string]: unknown;
+                        };
+                        systemPrompt: string | null;
+                        structuredOutput: boolean;
+                        timeoutMs: number;
+                        maxConcurrency: number;
+                        /** @enum {string} */
+                        maxTokensParam: 'max_completion_tokens' | 'max_tokens';
+                        maxInputLength: number;
+                        batchMaxChars: number;
+                        batchMaxItems: number;
+                        heuristicGate: boolean;
+                        cacheRetentionDays: number;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        defaultSystemPrompt: string;
+                        imageEnabled: boolean;
+                        imageSystemPrompt: string | null;
+                        imageSeparateConnection: boolean;
+                        imageBaseUrl: string | null;
+                        imageApiKeySet: boolean;
+                        imageModel: string | null;
+                        imageExtraParams: {
+                            [key: string]: unknown;
+                        };
+                        imageStructuredOutput: boolean;
+                        imageTimeoutMs: number;
+                        imageMaxConcurrency: number;
+                        /** @enum {string} */
+                        imageMaxTokensParam: 'max_completion_tokens' | 'max_tokens';
+                        defaultImageSystemPrompt: string;
+                        stats: {
+                            cacheRows: number;
+                            gateSkipped: number;
+                            cacheHits: number;
+                            llmItems: number;
+                            llmCalls: number;
+                            llmFailures: number;
+                        };
+                    };
+                };
+            };
+            /** @description Client error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Authentication error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Forbidden error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description I'm Ai */
+            418: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+        };
+    };
+    admin___kyunet___translation___test: {
+        requestBody: {
+            content: {
+                'application/json': {
+                    text: string;
+                    targetLang: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK (with results) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': {
+                        ok: boolean;
+                        latencyMs: number;
+                        text: string | null;
+                        sourceLangs: string[] | null;
+                        error: string | null;
+                        raw: string | null;
+                    };
+                };
+            };
+            /** @description Client error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Authentication error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Forbidden error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description I'm Ai */
+            418: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+        };
+    };
+    'admin___kyunet___translation___test-image': {
+        requestBody: {
+            content: {
+                'application/json': {
+                    /** Format: misskey:id */
+                    fileId: string;
+                    targetLang: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK (with results) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': {
+                        ok: boolean;
+                        latencyMs: number;
+                        text: string | null;
+                        sourceLangs: string[] | null;
+                        error: string | null;
+                        raw: string | null;
+                    };
+                };
+            };
+            /** @description Client error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Authentication error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Forbidden error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description I'm Ai */
+            418: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+        };
+    };
+    admin___kyunet___translation___update: {
+        requestBody: {
+            content: {
+                'application/json': {
+                    enabled?: boolean;
+                    /** @enum {string} */
+                    provider?: 'openai' | 'deepl';
+                    fallbackEnabled?: boolean;
+                    baseUrl?: string | null;
+                    apiKey?: string;
+                    model?: string | null;
+                    extraParams?: {
+                        [key: string]: unknown;
+                    };
+                    systemPrompt?: string | null;
+                    structuredOutput?: boolean;
+                    timeoutMs?: number;
+                    maxConcurrency?: number;
+                    /** @enum {string} */
+                    maxTokensParam?: 'max_completion_tokens' | 'max_tokens';
+                    maxInputLength?: number;
+                    batchMaxChars?: number;
+                    batchMaxItems?: number;
+                    heuristicGate?: boolean;
+                    cacheRetentionDays?: number;
+                    imageEnabled?: boolean;
+                    imageSystemPrompt?: string | null;
+                    imageSeparateConnection?: boolean;
+                    imageBaseUrl?: string | null;
+                    imageApiKey?: string;
+                    imageModel?: string | null;
+                    imageExtraParams?: {
+                        [key: string]: unknown;
+                    };
+                    imageStructuredOutput?: boolean;
+                    imageTimeoutMs?: number;
+                    imageMaxConcurrency?: number;
+                    /** @enum {string} */
+                    imageMaxTokensParam?: 'max_completion_tokens' | 'max_tokens';
+                };
+            };
+        };
+        responses: {
+            /** @description OK (without any results) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+            };
+            /** @description Client error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Authentication error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Forbidden error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description I'm Ai */
+            418: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+        };
+    };
     admin___meta: {
         responses: {
             /** @description OK (with results) */
@@ -11363,6 +11964,14 @@ export interface operations {
                     'application/json': {
                         cacheRemoteFiles: boolean;
                         cacheRemoteSensitiveFiles: boolean;
+                        enableRemoteVoiceCall: boolean;
+                        voiceCallMaxRecordingConversions: number;
+                        voiceCallMaxParticipants: number;
+                        /** @enum {string} */
+                        voiceCallLivekitSource: 'yaml' | 'custom' | 'disabled';
+                        voiceCallLivekitUrl: string | null;
+                        voiceCallLivekitApiKey: string | null;
+                        voiceCallLivekitApiSecretSet: boolean;
                         emailRequiredForSignup: boolean;
                         enableHcaptcha: boolean;
                         hcaptchaSiteKey: string | null;
@@ -11512,6 +12121,7 @@ export interface operations {
                         urlPreviewUserAgent: string | null;
                         urlPreviewSummaryProxyUrl: string | null;
                         urlPreviewSensitiveList: string[];
+                        trustedLinkUrlPatterns: string[];
                         /** @enum {string} */
                         federation: 'all' | 'specified' | 'none';
                         federationHosts: string[];
@@ -11525,15 +12135,6 @@ export interface operations {
                         proxyRemoteFiles: boolean;
                         signToActivityPubGet: boolean;
                         allowExternalApRedirect: boolean;
-                        enableRemoteVoiceCall: boolean;
-                        voiceCallMaxParticipants: number;
-                        voiceCallMaxRecordingConversions: number;
-                        /** @enum {string} */
-                        voiceCallLivekitSource: 'yaml' | 'custom' | 'disabled';
-                        voiceCallLivekitUrl: string | null;
-                        voiceCallLivekitApiKey: string | null;
-                        voiceCallLivekitApiSecretSet: boolean;
-                        voiceCallPreferRelay: boolean | null;
                         voiceCallCloudflareTurnKeyId: string | null;
                         voiceCallCloudflareTurnApiTokenSet: boolean;
                         enableRemoteNotesCleaning: boolean;
@@ -11544,7 +12145,6 @@ export interface operations {
                         enableReceivePrerelease: boolean;
                         skipVersion: boolean;
                         skipCherryPickVersion?: string | null;
-                        trustedLinkUrlPatterns: string[];
                         customSplashText: string[];
                         disableRegistrationWhenInactive: boolean;
                         disablePublicNoteWhenInactive: boolean;
@@ -31026,6 +31626,7 @@ export interface operations {
                     'application/json': {
                         autoDeleteNotesAfterDays: number | null;
                         autoDeleteKeepFavorites: boolean;
+                        autoDeleteKeepDriveFiles: boolean;
                     };
                 };
             };
@@ -34491,6 +35092,71 @@ export interface operations {
             };
         };
     };
+    'i___truncate-account-keep-drive': {
+        requestBody: {
+            content: {
+                'application/json': {
+                    password: string;
+                    token?: string | null;
+                    /** @default false */
+                    keepFavorites?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK (without any results) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+            };
+            /** @description Client error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Authentication error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Forbidden error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description I'm Ai */
+            418: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+        };
+    };
     i___unpin: {
         requestBody: {
             content: {
@@ -35720,6 +36386,181 @@ export interface operations {
             };
             /** @description I'm Ai */
             418: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+        };
+    };
+    kyunet___translate: {
+        requestBody: {
+            content: {
+                'application/json': {
+                    targetLang: string;
+                    /** @default false */
+                    force?: boolean;
+                    items: {
+                        /** @enum {string} */
+                        type: 'note' | 'user_name' | 'user_description' | 'user_field_name' | 'user_field_value';
+                        /** Format: misskey:id */
+                        id: string;
+                        index?: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK (with results) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': {
+                        items: {
+                            /** @enum {string} */
+                            status: 'ok' | 'unavailable' | 'failed';
+                            text: string | null;
+                            sourceLangs: string[];
+                        }[];
+                    };
+                };
+            };
+            /** @description Client error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Authentication error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Forbidden error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description I'm Ai */
+            418: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+        };
+    };
+    'kyunet___translate-image': {
+        requestBody: {
+            content: {
+                'application/json': {
+                    /** Format: misskey:id */
+                    fileId: string;
+                    /** Format: misskey:id */
+                    noteId: string;
+                    targetLang: string;
+                    /** @default false */
+                    force?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK (with results) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': {
+                        /** @enum {string} */
+                        status: 'ok' | 'unavailable' | 'failed';
+                        text: string | null;
+                        sourceLangs: string[];
+                    };
+                };
+            };
+            /** @description Client error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Authentication error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Forbidden error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description I'm Ai */
+            418: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Too many requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -37140,6 +37981,88 @@ export interface operations {
             };
             /** @description Too many requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+        };
+    };
+    'notes___edit-history': {
+        requestBody: {
+            content: {
+                'application/json': {
+                    /** Format: misskey:id */
+                    noteId: string;
+                    /** @default 10 */
+                    limit?: number;
+                    /** Format: misskey:id */
+                    sinceId?: string;
+                    /** Format: misskey:id */
+                    untilId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK (with results) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': {
+                        /** Format: id */
+                        id: string;
+                        version: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: id */
+                        editorId: string;
+                        editor?: components['schemas']['UserLite'];
+                        payload: Record<string, never>;
+                    }[];
+                };
+            };
+            /** @description Client error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Authentication error */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description Forbidden error */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['Error'];
+                };
+            };
+            /** @description I'm Ai */
+            418: {
                 headers: {
                     [name: string]: unknown;
                 };

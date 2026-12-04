@@ -41,6 +41,8 @@ import type {
 	AdminAvatarDecorationsCreateRequest,
 	AdminAvatarDecorationsCreateResponse,
 	AdminAvatarDecorationsDeleteRequest,
+	AdminAvatarDecorationsImportFromRemoteUserRequest,
+	AdminAvatarDecorationsImportFromRemoteUserResponse,
 	AdminAvatarDecorationsListRequest,
 	AdminAvatarDecorationsListResponse,
 	AdminAvatarDecorationsListRemoteRequest,
@@ -87,6 +89,14 @@ import type {
 	AdminInviteCreateResponse,
 	AdminInviteListRequest,
 	AdminInviteListResponse,
+	AdminKyunetTranslationClearCacheRequest,
+	AdminKyunetTranslationClearCacheResponse,
+	AdminKyunetTranslationShowResponse,
+	AdminKyunetTranslationTestRequest,
+	AdminKyunetTranslationTestResponse,
+	AdminKyunetTranslationTestImageRequest,
+	AdminKyunetTranslationTestImageResponse,
+	AdminKyunetTranslationUpdateRequest,
 	AdminMetaResponse,
 	AdminPromoCreateRequest,
 	AdminQueueClearRequest,
@@ -572,6 +582,7 @@ import type {
 	ISigninHistoryRequest,
 	ISigninHistoryResponse,
 	ITruncateAccountRequest,
+	ITruncateAccountKeepDriveRequest,
 	IUnpinRequest,
 	IUnpinResponse,
 	IUpdateRequest,
@@ -594,6 +605,10 @@ import type {
 	InviteLimitResponse,
 	InviteListRequest,
 	InviteListResponse,
+	KyunetTranslateRequest,
+	KyunetTranslateResponse,
+	KyunetTranslateImageRequest,
+	KyunetTranslateImageResponse,
 	MetaRequest,
 	MetaResponse,
 	MiauthGenTokenRequest,
@@ -625,6 +640,8 @@ import type {
 	NotesDraftsListResponse,
 	NotesDraftsUpdateRequest,
 	NotesDraftsUpdateResponse,
+	NotesEditHistoryRequest,
+	NotesEditHistoryResponse,
 	NotesEventsSearchRequest,
 	NotesEventsSearchResponse,
 	NotesFavoritesCreateRequest,
@@ -834,6 +851,7 @@ export type Endpoints = {
 	'admin/avatar-decorations/copy': { req: AdminAvatarDecorationsCopyRequest; res: AdminAvatarDecorationsCopyResponse };
 	'admin/avatar-decorations/create': { req: AdminAvatarDecorationsCreateRequest; res: AdminAvatarDecorationsCreateResponse };
 	'admin/avatar-decorations/delete': { req: AdminAvatarDecorationsDeleteRequest; res: EmptyResponse };
+	'admin/avatar-decorations/import-from-remote-user': { req: AdminAvatarDecorationsImportFromRemoteUserRequest; res: AdminAvatarDecorationsImportFromRemoteUserResponse };
 	'admin/avatar-decorations/list': { req: AdminAvatarDecorationsListRequest; res: AdminAvatarDecorationsListResponse };
 	'admin/avatar-decorations/list-remote': { req: AdminAvatarDecorationsListRemoteRequest; res: AdminAvatarDecorationsListRemoteResponse };
 	'admin/avatar-decorations/update': { req: AdminAvatarDecorationsUpdateRequest; res: EmptyResponse };
@@ -871,6 +889,11 @@ export type Endpoints = {
 	'admin/invite/create': { req: AdminInviteCreateRequest; res: AdminInviteCreateResponse };
 	'admin/invite/list': { req: AdminInviteListRequest; res: AdminInviteListResponse };
 	'admin/invite/revoke': { req: EmptyRequest; res: EmptyResponse };
+	'admin/kyunet/translation/clear-cache': { req: AdminKyunetTranslationClearCacheRequest; res: AdminKyunetTranslationClearCacheResponse };
+	'admin/kyunet/translation/show': { req: EmptyRequest; res: AdminKyunetTranslationShowResponse };
+	'admin/kyunet/translation/test': { req: AdminKyunetTranslationTestRequest; res: AdminKyunetTranslationTestResponse };
+	'admin/kyunet/translation/test-image': { req: AdminKyunetTranslationTestImageRequest; res: AdminKyunetTranslationTestImageResponse };
+	'admin/kyunet/translation/update': { req: AdminKyunetTranslationUpdateRequest; res: EmptyResponse };
 	'admin/meta': { req: EmptyRequest; res: AdminMetaResponse };
 	'admin/promo/create': { req: AdminPromoCreateRequest; res: EmptyResponse };
 	'admin/queue/clear': { req: AdminQueueClearRequest; res: EmptyResponse };
@@ -1183,6 +1206,7 @@ export type Endpoints = {
 	'i/revoke-token': { req: IRevokeTokenRequest; res: EmptyResponse };
 	'i/signin-history': { req: ISigninHistoryRequest; res: ISigninHistoryResponse };
 	'i/truncate-account': { req: ITruncateAccountRequest; res: EmptyResponse };
+	'i/truncate-account-keep-drive': { req: ITruncateAccountKeepDriveRequest; res: EmptyResponse };
 	'i/unpin': { req: IUnpinRequest; res: IUnpinResponse };
 	'i/update': { req: IUpdateRequest; res: IUpdateResponse };
 	'i/update-auto-delete-settings': { req: IUpdateAutoDeleteSettingsRequest; res: EmptyResponse };
@@ -1198,6 +1222,8 @@ export type Endpoints = {
 	'invite/delete': { req: InviteDeleteRequest; res: EmptyResponse };
 	'invite/limit': { req: EmptyRequest; res: InviteLimitResponse };
 	'invite/list': { req: InviteListRequest; res: InviteListResponse };
+	'kyunet/translate': { req: KyunetTranslateRequest; res: KyunetTranslateResponse };
+	'kyunet/translate-image': { req: KyunetTranslateImageRequest; res: KyunetTranslateImageResponse };
 	'meta': { req: MetaRequest; res: MetaResponse };
 	'miauth/gen-token': { req: MiauthGenTokenRequest; res: MiauthGenTokenResponse };
 	'mute/create': { req: MuteCreateRequest; res: EmptyResponse };
@@ -1216,6 +1242,7 @@ export type Endpoints = {
 	'notes/drafts/delete': { req: NotesDraftsDeleteRequest; res: EmptyResponse };
 	'notes/drafts/list': { req: NotesDraftsListRequest; res: NotesDraftsListResponse };
 	'notes/drafts/update': { req: NotesDraftsUpdateRequest; res: NotesDraftsUpdateResponse };
+	'notes/edit-history': { req: NotesEditHistoryRequest; res: NotesEditHistoryResponse };
 	'notes/events/search': { req: NotesEventsSearchRequest; res: NotesEventsSearchResponse };
 	'notes/favorites/create': { req: NotesFavoritesCreateRequest; res: EmptyResponse };
 	'notes/favorites/delete': { req: NotesFavoritesDeleteRequest; res: EmptyResponse };

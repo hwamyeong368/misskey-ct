@@ -28,6 +28,7 @@ type Events = {
 	isAtBottom: (value: boolean) => void;
 	hasRequireRefresh: (value: boolean) => void;
 	reloadTimeline: () => void;
+	streamReconnected: () => void;
 	reloadNotification: () => void;
 	themeChanging: () => void;
 };
