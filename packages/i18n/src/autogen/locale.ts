@@ -1300,26 +1300,6 @@ export interface Locale extends ILocale {
      */
     "avatarDecoUnmute": string;
     /**
-     * アバター装飾を選んでミュート
-     */
-    "avatarDecoMuteEach": string;
-    /**
-     * タップした装飾は、誰が付けていても表示されなくなります。もう一度タップすると解除します。
-     */
-    "avatarDecoMuteEachDescription": string;
-    /**
-     * ミュートしたアバター装飾
-     */
-    "mutedAvatarDecorations": string;
-    /**
-     * アバター装飾をこのサーバーに取り込む
-     */
-    "importAvatarDecoration": string;
-    /**
-     * 取り込みたい装飾をタップして名前を付けてください。画像はこのサーバーのドライブに保存されます。
-     */
-    "importAvatarDecorationDescription": string;
-    /**
      * リノートのミュートを解除
      */
     "renoteUnmute": string;
@@ -4912,6 +4892,10 @@ export interface Locale extends ILocale {
      * サーバーに接続できないためアップロードできません。ネットワークの状態を確認してから、もう一度お試しください。
      */
     "cannotUploadBecauseNetworkError": string;
+    /**
+     * アップロード先のフォルダが見つかりません。既定アップロード先の設定を確認してください。
+     */
+    "cannotUploadBecauseNoSuchFolder": string;
     /**
      * ベータ
      */
@@ -8847,13 +8831,29 @@ export interface Locale extends ILocale {
          */
         "allowExternalApRedirect_description": string;
         /**
-         * 他のサーバーの通話に参加できるようにする
+         * 他のサーバーの通話への参加を許可
          */
         "enableRemoteVoiceCall": string;
         /**
-         * 他のサーバーが持つルームの通話に、このサーバーのユーザーが参加できるようにします。通話機能自体が有効になっている必要があります。
+         * Cloudflare TURN
          */
-        "enableRemoteVoiceCall_description": string;
+        "voiceCallCloudflareTurn": string;
+        /**
+         * LiveKitがNATやファイアウォールの内側にあるときに使います。このサーバーが通話の参加者（他のサーバーのユーザーを含む）に短時間だけ有効なTURNの資格情報を渡します。TURNを経由した通信はCloudflareのアカウントに課金されます。
+         */
+        "voiceCallCloudflareTurnDescription": string;
+        /**
+         * TURNキーID
+         */
+        "voiceCallCloudflareTurnKeyId": string;
+        /**
+         * APIトークン
+         */
+        "voiceCallCloudflareTurnApiToken": string;
+        /**
+         * ここでキーを変更・削除しても、発行済みの資格情報は最大24時間有効なままです。すぐに使えなくするには、Cloudflareのダッシュボードでキーを無効化するかローテーションしてください。
+         */
+        "voiceCallCloudflareTurnKeyChangeDescription": string;
         /**
          * 非利用者に対するユーザー作成コンテンツの公開範囲
          */
@@ -9877,11 +9877,7 @@ export interface Locale extends ILocale {
          */
         "connectionFailed": string;
         /**
-         * この通話は{host}で開かれます。{host}にはあなたのIPアドレスが見えます。
-         */
-        "remoteHostNotice": ParameterizedString<"host">;
-        /**
-         * このルームのサーバーは通話に対応していません。
+         * このグループのサーバーは通話に対応していません。
          */
         "remoteHostUnsupported": string;
         /**
@@ -9941,7 +9937,7 @@ export interface Locale extends ILocale {
          */
         "enableAudio": string;
         /**
-         * ルームに戻る
+         * グループに戻る
          */
         "backToRoom": string;
         /**
@@ -10024,6 +10020,20 @@ export interface Locale extends ILocale {
          * 大きく表示
          */
         "focusScreen": string;
+        "_quality": {
+            /**
+             * くっきり (1080p 15fps)
+             */
+            "sharp": string;
+            /**
+             * なめらか (720p 30fps)
+             */
+            "smooth": string;
+            /**
+             * 高画質 (1080p 30fps)
+             */
+            "high": string;
+        };
         /**
          * 声の音量
          */
@@ -10101,36 +10111,6 @@ export interface Locale extends ILocale {
          */
         "recordingStopped": string;
         /**
-         * 通話の録画を許可
-         */
-        "allowRecording": string;
-        /**
-         * オンにすると、参加者が通話 (声と共有画面) を録画できます。録画が始まると全員に知らされます。
-         */
-        "allowRecordingDescription": string;
-        /**
-         * 録画の同時変換数
-         */
-        "recordingConversionsTitle": string;
-        /**
-         * 通話の録画を MP3/MP4 に変換する処理を同時にいくつまで行うかです。変換は重いので少なめにしてください。長い録画をつなぐのにも使うので、1 以上にしてください。
-         */
-        "recordingConversionsDescription": string;
-        "_quality": {
-            /**
-             * くっきり (1080p 15fps)
-             */
-            "sharp": string;
-            /**
-             * なめらか (720p 30fps)
-             */
-            "smooth": string;
-            /**
-             * 高画質 (1080p 30fps)
-             */
-            "high": string;
-        };
-        /**
          * {stopped}さんの録画が終了し、{started}さんが録画を開始しました
          */
         "recordingStoppedAndStarted": ParameterizedString<"stopped" | "started">;
@@ -10187,65 +10167,13 @@ export interface Locale extends ILocale {
          */
         "recordingRejected": string;
         /**
-         * 最大参加者数
+         * 通話の録画を許可
          */
-        "capacityTitle": string;
+        "allowRecording": string;
         /**
-         * ルームの所有者を含む最大人数 (1〜51人) です。変更は新しい通話から適用され、進行中の通話の定員は変わりません。
+         * オンにすると、参加者が通話 (声と共有画面) を録画できます。録画が始まると全員に知らされます。
          */
-        "capacityDescription": string;
-        /**
-         * LiveKit接続
-         */
-        "livekitTitle": string;
-        /**
-         * LiveKit接続の設定を変更できます。他の設定を選ばない場合はサーバー設定ファイル (YAML) を使います。保存済みのシークレットを削除するには、先に別の設定を選んでください。
-         */
-        "livekitDescription": string;
-        /**
-         * LiveKit設定
-         */
-        "livekitSource": string;
-        /**
-         * サーバー設定ファイルを使う (YAML)
-         */
-        "livekitSourceYaml": string;
-        /**
-         * 以下の設定を使う
-         */
-        "livekitSourceCustom": string;
-        /**
-         * 使用しない
-         */
-        "livekitSourceDisabled": string;
-        /**
-         * LiveKit URL
-         */
-        "livekitUrl": string;
-        /**
-         * APIキー
-         */
-        "livekitApiKey": string;
-        /**
-         * APIシークレット
-         */
-        "livekitApiSecret": string;
-        /**
-         * 設定済み
-         */
-        "livekitApiSecretSet": string;
-        /**
-         * 変更する場合のみ入力してください。空欄のままにすると保存済みのシークレットが維持されます。
-         */
-        "livekitSecretHelp": string;
-        /**
-         * APIシークレットが設定されています。
-         */
-        "livekitSecretSaved": string;
-        /**
-         * 保存済みのシークレットを削除
-         */
-        "deleteLivekitSecret": string;
+        "allowRecordingDescription": string;
     };
     "_role": {
         /**
@@ -10452,9 +10380,9 @@ export interface Locale extends ILocale {
              */
             "ltlAvailable": string;
             /**
-             * サーバーサイレンス無視
+             * バブルタイムラインの閲覧
              */
-            "ignoreServerSilence": string;
+            "btlAvailable": string;
             /**
              * パブリック投稿の許可
              */
@@ -10463,6 +10391,14 @@ export interface Locale extends ILocale {
              * ノートの編集
              */
             "canEditNote": string;
+            /**
+             * 音声通話への参加
+             */
+            "canVoiceCall": string;
+            /**
+             * 画面共有
+             */
+            "canScreenShare": string;
             /**
              * ノート内の最大メンション数
              */
@@ -10619,14 +10555,6 @@ export interface Locale extends ILocale {
              * ダイレクトメッセージを許可
              */
             "chatAvailability": string;
-            /**
-             * 音声通話への参加
-             */
-            "canVoiceCall": string;
-            /**
-             * 画面共有
-             */
-            "canScreenShare": string;
             /**
              * アップロード可能なファイル種別
              */
@@ -13184,6 +13112,10 @@ export interface Locale extends ILocale {
          * 読み込めなかった宛先を取り除く
          */
         "removeUnavailableDraftRecipients": string;
+        /**
+         * ノートを作成するにはログインが必要です。
+         */
+        "signinRequiredPlaceholder": string;
         /**
          * このノートに返信...
          */
@@ -16373,419 +16305,485 @@ export interface Locale extends ILocale {
          */
         "raw": string;
         /**
-         * MFM
+         * MFC
          */
         "mfm": string;
     };
-    "_kyunetTranslation": {
+    "_abuse": {
+        "_resolver": {
+            /**
+             * 一時間
+             */
+            "1hour": string;
+            /**
+             * 半日
+             */
+            "12hours": string;
+            /**
+             * 一日
+             */
+            "1day": string;
+            /**
+             * 一週間
+             */
+            "1week": string;
+            /**
+             * 一ヶ月
+             */
+            "1month": string;
+            /**
+             * 三ヶ月
+             */
+            "3months": string;
+            /**
+             * 六ヶ月
+             */
+            "6months": string;
+            /**
+             * 一年
+             */
+            "1year": string;
+            /**
+             * 無期限
+             */
+            "indefinitely": string;
+            /**
+             * この条件の有効期限
+             */
+            "expiresAt": string;
+            /**
+             * 通報先のパターン
+             */
+            "targetUserPattern": string;
+            /**
+             * 通報元のパターン
+             */
+            "reporterPattern": string;
+            /**
+             * 通報内容のパターン
+             */
+            "reportContentPattern": string;
+        };
         /**
-         * LLM翻訳
+         * 一覧
+         */
+        "list": string;
+        /**
+         * リソルバー
+         */
+        "resolver": string;
+    };
+    "_externalNavigationWarning": {
+        /**
+         * 外部サイトに移動します
          */
         "title": string;
         /**
-         * OpenAI互換のChat Completions APIでノートやユーザー名、プロフィールを翻訳します。
+         * {host}を離れて外部サイトに移動します
+         */
+        "description": ParameterizedString<"host">;
+        /**
+         * このデバイスで今後このドメインを信頼する
+         */
+        "trustThisDomain": string;
+        /**
+         * 外部サイトに移動する際の警告
+         */
+        "externalNavigationWarning": string;
+        /**
+         * 外部サイトに移動する際の警告を表示
+         */
+        "enableExternalNavigationWarning": string;
+        /**
+         * 信頼するドメインリスト
+         */
+        "trustedDomainList": string;
+        /**
+         * `http://`と`https://`を省略して入力してください。
+         */
+        "trustedDomainListDescription": string;
+        /**
+         * 改行で区切って設定します
+         */
+        "trustedDomainListDescription2": string;
+        /**
+         * 信頼するドメインリストのリセット
+         */
+        "deleteTrustedDomainList": string;
+    };
+    "_altWarning": {
+        /**
+         * ファイルに代替テキストが設定されていません。
+         */
+        "noAltWarning": string;
+        /**
+         * この設定は「設定 → アピアランス」で変更できます。
+         */
+        "noAltWarningDescription": string;
+    };
+    "_dice": {
+        /**
+         * サイコロを振る
+         */
+        "rollDice": string;
+        /**
+         * サイコロの数
+         */
+        "diceCount": string;
+        /**
+         * サイコロの面数
+         */
+        "diceFaces": string;
+    };
+    "_scheduledNoteDelete": {
+        /**
+         * 期限
+         */
+        "expiration": string;
+        /**
+         * 日時指定
+         */
+        "at": string;
+        /**
+         * 経過指定
+         */
+        "after": string;
+        /**
+         * 期日
+         */
+        "deadlineDate": string;
+        /**
+         * 時間
+         */
+        "deadlineTime": string;
+        /**
+         * 期間
+         */
+        "duration": string;
+    };
+    "_getQRCode": {
+        /**
+         * QRコードをスキャンする
+         */
+        "title": string;
+        /**
+         * 以下のQRコードをスキャンまたは共有できます。
+         */
+        "description": string;
+    };
+    "_searchSite": {
+        /**
+         * 検索エンジン
+         */
+        "title": string;
+        /**
+         * MFCの検索構文で検索できるサイトを変更します。
          */
         "description": string;
         /**
-         * LLM翻訳を有効にする
-         */
-        "enabled": string;
-        /**
-         * エンドポイントのベースURL
-         */
-        "baseUrl": string;
-        /**
-         * 例: https://api.openai.com/v1 や http://ollama.local:11434/v1 (末尾の /chat/completions は不要)
-         */
-        "baseUrlCaption": string;
-        /**
-         * 非公開のノートやプロフィールを含む原文がこのURLへ送信されます。信頼できる提供者にだけ接続してください。
-         */
-        "providerPrivacyWarning": string;
-        /**
-         * APIキー
-         */
-        "apiKey": string;
-        /**
-         * 設定済み
-         */
-        "apiKeySet": string;
-        /**
-         * 空のまま保存すると既存のキーを維持します。
-         */
-        "apiKeyCaption": string;
-        /**
-         * キーを削除
-         */
-        "deleteApiKey": string;
-        /**
-         * APIキーを削除しますか？
-         */
-        "deleteApiKeyConfirm": string;
-        /**
-         * モデル
-         */
-        "model": string;
-        /**
-         * 追加パラメーター (JSON)
-         */
-        "extraParams": string;
-        /**
-         * リクエストにそのまま追加されます。上の設定と重なるキーはこちらが優先されます。messages は指定できません。
-         */
-        "extraParamsOverrideNote": string;
-        /**
-         * 追加パラメーターがJSONとして解釈できません。
-         */
-        "extraParamsInvalidJson": string;
-        /**
-         * システムプロンプト
-         */
-        "systemPrompt": string;
-        /**
-         * LLMに渡す翻訳の指示。{targetLang} は翻訳先の言語コードに置き換わります。出力形式 (Output) の節を変えると翻訳が失敗することがあります。
-         */
-        "systemPromptCaption": ParameterizedString<"targetLang">;
-        /**
-         * 構造化出力 (response_format: json_schema) を使う
-         */
-        "structuredOutput": string;
-        /**
-         * LLMリクエストのタイムアウト (ミリ秒)
-         */
-        "timeoutMs": string;
-        /**
-         * 同時LLM呼び出し数の上限
-         */
-        "maxConcurrency": string;
-        /**
-         * 出力トークン上限のキー名
-         */
-        "maxTokensParam": string;
-        /**
-         * 1件あたりの原文の最大文字数
-         */
-        "maxInputLength": string;
-        /**
-         * 1回の呼び出しに含める原文の合計文字数の上限
-         */
-        "batchMaxChars": string;
-        /**
-         * 1回の呼び出しに含める件数の上限
-         */
-        "batchMaxItems": string;
-        /**
-         * まとめて送ると速く効率的です。1にすると1件ずつ独立して翻訳します。
-         */
-        "batchMaxItems_description": string;
-        /**
-         * 表示言語で書かれた文章は翻訳しない
-         */
-        "heuristicGate": string;
-        /**
-         * 文字の種類で判定します。例: 表示言語が韓国語なら、ハングルだけの文章は翻訳しません。
-         */
-        "heuristicGate_description": string;
-        /**
-         * キャッシュの保持日数 (0で無期限)
-         */
-        "cacheRetentionDays": string;
-        /**
-         * 保存しました
-         */
-        "saved": string;
-        /**
-         * テスト翻訳
-         */
-        "testTranslation": string;
-        /**
-         * 原文
-         */
-        "testText": string;
-        /**
-         * 翻訳先の言語
-         */
-        "targetLang": string;
-        /**
-         * 翻訳する
-         */
-        "runTest": string;
-        /**
-         * 所要時間
-         */
-        "latency": string;
-        /**
-         * 生のレスポンス
-         */
-        "rawResponse": string;
-        /**
-         * 結果
-         */
-        "result": string;
-        /**
-         * 翻訳の必要なし
-         */
-        "noTranslationNeeded": string;
-        /**
-         * 統計
-         */
-        "stats": string;
-        /**
-         * キャッシュ行数
-         */
-        "cacheRows": string;
-        /**
-         * 判定で省略した件数
-         */
-        "gateSkipped": string;
-        /**
-         * キャッシュ命中数
-         */
-        "cacheHits": string;
-        /**
-         * LLMへ送った件数
-         */
-        "llmItems": string;
-        /**
-         * LLM呼び出し回数
-         */
-        "llmCalls": string;
-        /**
-         * LLM失敗回数
-         */
-        "llmFailures": string;
-        /**
-         * 判定による節約率
-         */
-        "gateSavingRate": string;
-        /**
-         * キャッシュ命中率
-         */
-        "cacheHitRate": string;
-        /**
-         * キャッシュ
-         */
-        "cache": string;
-        /**
-         * すべて削除
-         */
-        "clearAll": string;
-        /**
-         * 翻訳キャッシュをすべて削除しますか？
-         */
-        "clearAllConfirm": string;
-        /**
-         * 指定日数より古いものを削除
-         */
-        "clearOlderThan": string;
-        /**
-         * モデル名で削除
-         */
-        "clearByModel": string;
-        /**
-         * ノートIDで削除
-         */
-        "clearByNoteId": string;
-        /**
-         * {n}件削除しました
-         */
-        "cleared": ParameterizedString<"n">;
-        /**
-         * 翻訳
-         */
-        "settingsFolder": string;
-        /**
-         * タイムラインのノートを自動で翻訳する
-         */
-        "autoNotes": string;
-        /**
-         * 他言語のノートを翻訳して原文の下に表示します。
-         */
-        "autoNotes_description": string;
-        /**
-         * ユーザー名の訳を併記する
-         */
-        "userNames": string;
-        /**
-         * 名前の後ろに訳を表示します。
-         */
-        "userNames_description": string;
-        /**
-         * プロフィールを自動で翻訳する
-         */
-        "profiles": string;
-        /**
-         * プロフィールページの自己紹介と追加情報を翻訳して表示します。
-         */
-        "profiles_description": string;
-        /**
-         * 翻訳に失敗しました。しばらくしてからもう一度お試しください。
-         */
-        "translationFailed": string;
+         * その他の検索エンジン
+         */
+        "otherSearchEngine": string;
+        /**
+         * その他の検索エンジンを使用します。
+         */
+        "otherDescription": string;
         /**
-         * 翻訳プロバイダー
+         * 検索クエリ
          */
-        "provider": string;
+        "query": string;
         /**
-         * OpenAI互換 (LLM)
+         * 検索エンジンが使用するクエリを入力します。(例: https://www.google.com/search?q=test の場合qを入れる)
          */
-        "providerOpenai": string;
+        "queryDescription": string;
+    };
+    "_keyboardShortCut": {
         /**
-         * DeepLのキーは、コントロールパネル → 外部サービス のDeepL設定のものを使用します。ノートに加えて名前とプロフィールもDeepLで翻訳されます。プロバイダーを切り替えるとキャッシュは別々に保存されます。
+         * キーボードショートカット
          */
-        "deeplKeyNote": string;
+        "title": string;
         /**
-         * DeepLの認証キーがまだ設定されていません。外部サービスの設定で入力してください。
+         * クライアント上で使えるキーボードショートカットの一覧です。
          */
-        "deeplKeyMissing": string;
+        "description": string;
         /**
-         * DeepL 今月の使用量
+         * ショートカット一覧
          */
-        "deeplUsage": string;
+        "list": string;
+        "_category": {
+            /**
+             * 一般
+             */
+            "general": string;
+            /**
+             * 投稿フォーム
+             */
+            "postForm": string;
+        };
+        "_general": {
+            /**
+             * 投稿フォームを開く
+             */
+            "openPostForm": string;
+            /**
+             * ダークモードを切り替える
+             */
+            "toggleDarkMode": string;
+            /**
+             * 検索ページに移動
+             */
+            "redirectToSearch": string;
+            /**
+             * キーボードショートカット一覧を見る
+             */
+            "viewKeyboardShortCutList": string;
+        };
+        "_postForm": {
+            /**
+             * 公開範囲を切り替える
+             */
+            "toggleVisibility": string;
+            /**
+             * 連合なしを切り替える
+             */
+            "toggleLocalOnly": string;
+            /**
+             * この機能は「設定 → CherryPick」から該当の機能を有効にすることで利用できます。
+             */
+            "featureWarn": string;
+            /**
+             * 投稿する
+             */
+            "sendPost": string;
+        };
+    };
+    "_weather": {
         /**
-         * {count} / {limit} 文字 ({percent}%)
+         * 湿度
          */
-        "deeplUsageValue": ParameterizedString<"count" | "limit" | "percent">;
+        "humidity": string;
         /**
-         * 失敗したらもう一方のプロバイダーで再試行
+         * 気圧
          */
-        "fallbackEnabled": string;
+        "pressure": string;
         /**
-         * 選んだプロバイダーで翻訳できなかった項目を、もう一方(OpenAI互換LLMまたはDeepL)で翻訳し直します。もう一方が設定済みのときだけ動きます。テキストがもう一方のサービスにも送られます。
+         * 降水量
          */
-        "fallbackEnabled_description": string;
+        "precipitation": string;
+    };
+    "_deliveryTargetControl": {
         /**
-         * プロフィールを翻訳
+         * 配送先制御
          */
-        "translateProfile": string;
+        "deliveryTargetControl": string;
         /**
-         * 翻訳を隠す
+         * 選択したサーバーのみに配送
          */
-        "hideTranslation": string;
+        "deliveryTargetInclude": string;
         /**
-         * もう一度翻訳
+         * 選択したサーバーを除外して配送
          */
-        "retryTranslation": string;
+        "deliveryTargetExclude": string;
         /**
-         * 翻訳中…
+         * リモートサーバーのフォロワーがいません
          */
-        "translating": string;
+        "noFollowersFromRemoteServers": string;
         /**
-         * 画像翻訳
+         * サーバー一覧の読み込みに失敗しました
          */
-        "imageSection": string;
+        "loadError": string;
         /**
-         * 画像翻訳を有効にする
+         * {count}人のフォロワー
          */
-        "imageEnabled": string;
+        "followersCount": ParameterizedString<"count">;
         /**
-         * ノートの画像メニューから、画像内の文字を翻訳できるようにします。
+         * {count}件見つかりました（全{total}件中）
          */
-        "imageEnabled_description": string;
+        "searchResults": ParameterizedString<"count" | "total">;
         /**
-         * 画像翻訳用システムプロンプト
+         * 一部のサーバーにのみ公開
          */
-        "imageSystemPrompt": string;
+        "deliveryTargetsInclude": string;
         /**
-         * 画像翻訳に別のモデルを使う
+         * 一部のサーバーに非公開
          */
-        "imageSeparateConnection": string;
+        "deliveryTargetsExclude": string;
         /**
-         * オフのときはテキスト翻訳の接続設定を使います。
+         * 配送先が選択されています
          */
-        "imageSeparateConnection_description": string;
+        "hasDeliveryTargets": string;
+    };
+    "_noteVisibilityLimit": {
         /**
-         * 画像でテスト
+         * ノートの公開範囲の制限
          */
-        "testImage": string;
+        "label": string;
         /**
-         * 画像ファイルを選んでください
+         * 制限なし
          */
-        "notAnImage": string;
+        "none": string;
         /**
-         * 画像を翻訳
+         * このアカウントで投稿できる公開範囲を自分で制限します。既存のノートには影響しません。
          */
-        "translateImage": string;
+        "description": string;
         /**
-         * 翻訳する文字がありません
+         * 設定 → プライバシー → ノートの公開範囲の制限で解除できます。
          */
-        "imageNoText": string;
+        "personalLocked": string;
         /**
-         * 画像の翻訳に失敗しました
+         * サーバーのロールのポリシーでロックされています。変更するにはサーバー管理者にお問い合わせください。
          */
-        "imageTranslationFailed": string;
+        "roleLocked": string;
         /**
-         * 画像 {n}
+         * ダイレクトノートへの返信はダイレクトでのみ投稿できます。
          */
-        "imageTab": ParameterizedString<"n">;
+        "replyLocked": string;
     };
     /**
      * 雪を降らせる
      */
     "snowEffect": string;
-    "_notificationRequests": {
+    "_voiceRelay": {
         /**
-         * 知らない人からの通知
+         * 通話インフラのレンタル
          */
         "title": string;
         /**
-         * 知らない人からの通知を分けて受け取る
+         * 通話設定
          */
-        "enable": string;
+        "settingsTitle": string;
         /**
-         * フォローもフォロワーでもない人からのメンション・返信・引用を「知らない人」タブにまとめます。プッシュ通知は届きません。
+         * 通話の参加定員
          */
-        "enableDescription": string;
+        "capacityTitle": string;
         /**
-         * フォローもフォロワーでもない人からのメンション・返信・引用です。「通知を受け取る」を押すと、その人の通知は次から通常の通知に届きます。
+         * 録画の同時変換数
+         */
+        "recordingConversionsTitle": string;
+        /**
+         * 通話の録画を同時にいくつまで変換するかです。
+         */
+        "recordingConversionsDescription": string;
+        /**
+         * ルームの所有者を含む人数です。変更は新しい通話から適用され、進行中の通話の定員は変わりません。レンタルしたインフラを使う通話では、通話ごとにこの人数分の枠を提供元の容量から予約します。
+         */
+        "capacityDescription": string;
+        /**
+         * LiveKit接続
+         */
+        "livekitTitle": string;
+        /**
+         * 接続と優先する提供方法の変更はサーバーの再起動後に適用されます。他の設定を選ばない場合は従来のサーバー設定ファイルを使います。保存済みのシークレットを削除するには、先に別の設定を選んでください。
+         */
+        "livekitDescription": string;
+        /**
+         * LiveKit設定
+         */
+        "livekitSource": string;
+        /**
+         * サーバー設定ファイルを使う
+         */
+        "sourceYaml": string;
+        /**
+         * 以下の設定を使う
+         */
+        "sourceCustom": string;
+        /**
+         * 自前のLiveKitサーバーを使わない
+         */
+        "sourceDisabled": string;
+        /**
+         * 内部LiveKit URL
+         */
+        "livekitUrl": string;
+        /**
+         * APIキー
+         */
+        "livekitKey": string;
+        /**
+         * APIシークレット
+         */
+        "livekitSecret": string;
+        /**
+         * 空欄のままなら保存済みのシークレットを維持します。削除するには削除を選んでください。
+         */
+        "secretHelp": string;
+        /**
+         * 保存済みのシークレットを削除
+         */
+        "deleteSecret": string;
+        /**
+         * シークレットが保存されています。
+         */
+        "secretSet": string;
+        /**
+         * 新しい通話で優先する提供方法
+         */
+        "preference": string;
+        /**
+         * サーバー設定ファイルを使う
+         */
+        "preferYaml": string;
+        /**
+         * 自前のLiveKitを優先
+         */
+        "preferLocal": string;
+        /**
+         * レンタルしたインフラを優先
+         */
+        "preferRelay": string;
+        /**
+         * LiveKitを直接運用せず、承認された提供サーバーから通話インフラを借りられます。
          */
         "description": string;
         /**
-         * 通知を受け取る
+         * 借りる
          */
-        "allow": string;
+        "consumer": string;
         /**
-         * すべて削除
+         * リレーアドレス
          */
-        "clear": string;
+        "origin": string;
         /**
-         * 知らない人からの通知をすべて削除しますか？
+         * シークレット
          */
-        "clearConfirm": string;
-    };
-    "_interactionPolicy": {
+        "keyRef": string;
         /**
-         * 返信できる人
+         * 編集時に空欄にすると、現在のシークレットを使い続けます。
          */
-        "replyPolicy": string;
+        "keyHelp": string;
         /**
-         * 引用できる人
+         * 承認を確認済み
          */
-        "quotePolicy": string;
+        "approved": string;
         /**
-         * 全員
+         * 接続確認が必要
          */
-        "everyone": string;
+        "unchecked": string;
         /**
-         * フォロワー
+         * 接続・承認を確認
          */
-        "followers": string;
+        "check": string;
         /**
-         * フォロー中のユーザー
+         * 予約 {reserved} / {max}枠・追加予約可能 {remaining}枠
          */
-        "following": string;
+        "capacity": ParameterizedString<"reserved" | "max" | "remaining">;
         /**
-         * メンションしたユーザー
+         * メディア提供サーバー: {host}
          */
-        "mentioned": string;
+        "mediaProvider": ParameterizedString<"host">;
         /**
-         * 自分のみ
+         * 借りている通話サーバーの定員に達しました。しばらくしてから再試行してください。
          */
-        "nobody": string;
+        "full": string;
         /**
-         * このノートは返信が制限されています
+         * 通話提供サーバーに接続できず、現在の参加状況を確認できません。
          */
-        "replyRestricted": string;
+        "unreachable": string;
+        /**
+         * 通話の貸し出し承認または認証情報が無効です。管理者に連絡してください。
+         */
+        "revoked": string;
     };
     "_driveDeletion": {
         /**
@@ -17316,69 +17314,5 @@ export interface Locale extends ILocale {
          * 残すルールでは自動整理を使えません。
          */
         "keepRunError": string;
-    };
-    "_externalNavigationWarning": {
-        /**
-         * 外部サイトに移動します
-         */
-        "title": string;
-        /**
-         * {host}を離れて外部サイトに移動します
-         */
-        "description": ParameterizedString<"host">;
-        /**
-         * このデバイスで今後このドメインを信頼する
-         */
-        "trustThisDomain": string;
-        /**
-         * 外部サイトに移動する際の警告
-         */
-        "externalNavigationWarning": string;
-        /**
-         * 外部サイトに移動する際の警告を表示
-         */
-        "enableExternalNavigationWarning": string;
-        /**
-         * 信頼するドメインリスト
-         */
-        "trustedDomainList": string;
-        /**
-         * `http://`と`https://`を省略して入力してください。
-         */
-        "trustedDomainListDescription": string;
-        /**
-         * 改行で区切って設定します
-         */
-        "trustedDomainListDescription2": string;
-        /**
-         * 信頼するドメインリストのリセット
-         */
-        "deleteTrustedDomainList": string;
-    };
-    "_scheduledNoteDelete": {
-        /**
-         * 期限
-         */
-        "expiration": string;
-        /**
-         * 日時指定
-         */
-        "at": string;
-        /**
-         * 経過指定
-         */
-        "after": string;
-        /**
-         * 期日
-         */
-        "deadlineDate": string;
-        /**
-         * 時間
-         */
-        "deadlineTime": string;
-        /**
-         * 期間
-         */
-        "duration": string;
     };
 }

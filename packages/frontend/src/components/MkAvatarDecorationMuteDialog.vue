@@ -55,14 +55,14 @@ const emit = defineEmits<{
 
 const dialogEl = ref<InstanceType<typeof MkModalWindow>>();
 const items = [...new Set(props.urls)];
-const muted = prefer.r.mutedAvatarDecorations;
+const muted = prefer.r.mutedAvatarDecorationUsers;
 
 function toggle(url: string) {
-	const list = prefer.s.mutedAvatarDecorations;
+	const list = prefer.s.mutedAvatarDecorationUsers;
 	if (list.includes(url)) {
-		prefer.commit('mutedAvatarDecorations', list.filter(x => x !== url));
+		prefer.commit('mutedAvatarDecorationUsers', list.filter(x => x !== url));
 	} else {
-		prefer.commit('mutedAvatarDecorations', list.concat(url));
+		prefer.commit('mutedAvatarDecorationUsers', list.concat(url));
 	}
 }
 </script>
