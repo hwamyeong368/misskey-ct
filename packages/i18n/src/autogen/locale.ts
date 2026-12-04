@@ -217,14 +217,6 @@ export interface Locale extends ILocale {
      */
     "copyLinkRenote": string;
     /**
-     * 公開範囲を変更
-     */
-    "changeVisibility": string;
-    /**
-     * このノートの公開範囲を変更しますか？
-     */
-    "changeVisibilityConfirm": string;
-    /**
      * 削除
      */
     "delete": string;
@@ -345,10 +337,6 @@ export interface Locale extends ILocale {
      */
     "download": string;
     /**
-     * ドラッグして順序を変更
-     */
-    "dragToReorder": string;
-    /**
      * ファイル「{name}」を削除しますか？このファイルを使用した一部のコンテンツも削除されます。
      */
     "driveFileDeleteConfirm": ParameterizedString<"name">;
@@ -452,18 +440,6 @@ export interface Locale extends ILocale {
      * デフォルトの公開範囲
      */
     "defaultNoteVisibility": string;
-    /**
-     * Bridgy Fed(bsky.brid.gy)にホーム公開範囲の投稿を伝える
-     */
-    "bridgeHomeVisibility": string;
-    /**
-     * デフォルトでは、Bridgy Fedはホーム公開範囲ノートをBlueskyに転送しないように実装されています。この設定を有効にすると、ホーム公開範囲ノートがBridgy Fedに転送されます。
-     */
-    "bridgeHomeVisibilityDescription1": string;
-    /**
-     * Bridgy Fedにホーム公開範囲ノートを転送する場合、フル公開範囲に切り替えられて転送されることに注意してください。
-     */
-    "bridgeHomeVisibilityDescription2": string;
     /**
      * フォロー
      */
@@ -628,34 +604,6 @@ export interface Locale extends ILocale {
      * リノートをミュート
      */
     "renoteMute": string;
-    /**
-     * アバター装飾をミュート
-     */
-    "avatarDecoMute": string;
-    /**
-     * アバター装飾のミュートを解除
-     */
-    "avatarDecoUnmute": string;
-    /**
-     * アバター装飾を選んでミュート
-     */
-    "avatarDecoMuteEach": string;
-    /**
-     * タップした装飾は、誰が付けていても表示されなくなります。もう一度タップすると解除します。
-     */
-    "avatarDecoMuteEachDescription": string;
-    /**
-     * ミュートしたアバター装飾
-     */
-    "mutedAvatarDecorations": string;
-    /**
-     * アバター装飾をこのサーバーに取り込む
-     */
-    "importAvatarDecoration": string;
-    /**
-     * 取り込みたい装飾をタップして名前を付けてください。画像はこのサーバーのドライブに保存されます。
-     */
-    "importAvatarDecorationDescription": string;
     /**
      * リノートのミュートを解除
      */
@@ -889,18 +837,6 @@ export interface Locale extends ILocale {
      */
     "selectUser": string;
     /**
-     * 選択中: {n}人
-     */
-    "selectedUsersCount": ParameterizedString<"n">;
-    /**
-     * 複数選択できます。検索し直しても選んだ人は残ります。
-     */
-    "canSelectMultipleUsers": string;
-    /**
-     * {x}さんを選択から外す
-     */
-    "removeFromSelection": ParameterizedString<"x">;
-    /**
      * 宛先
      */
     "recipient": string;
@@ -1072,10 +1008,6 @@ export interface Locale extends ILocale {
      * ミュートしたユーザー
      */
     "mutedUsers": string;
-    /**
-     * ミュートしたユーザーを匿名化
-     */
-    "deidentifyMutedUsers": string;
     /**
      * ブロックしたユーザー
      */
@@ -1512,6 +1444,10 @@ export interface Locale extends ILocale {
      * このフォルダは空でないため、削除できません。
      */
     "hasChildFilesOrFolders": string;
+    /**
+     * このフォルダは既定アップロード先に指定されています。削除すると、既定アップロード先は解除され、ファイルはルートにアップロードされます。
+     */
+    "uploadFolderDeletionConfirm": string;
     /**
      * URLをコピー
      */
@@ -2196,18 +2132,6 @@ export interface Locale extends ILocale {
      * ノートのアクションをホバー時のみ表示する
      */
     "showNoteActionsOnlyHover": string;
-    /**
-     * リモートのリアクションを区切って表示する
-     */
-    "separateRemoteReactions": string;
-    /**
-     * このサーバーにある絵文字のリアクションを先に、リモートのカスタム絵文字のリアクションを区切り線の後ろに表示します。
-     */
-    "separateRemoteReactions_description": string;
-    /**
-     * 同じ名前のローカル絵文字と画像が異なるため、リアクションできません
-     */
-    "remoteReactionImageMismatch": string;
     /**
      * ノートのリアクション数を表示する
      */
@@ -3221,10 +3145,6 @@ export interface Locale extends ILocale {
      */
     "alwaysMarkSensitive": string;
     /**
-     * ロールの設定により、常にオンになっています。
-     */
-    "alwaysMarkSensitiveLockedByRole": string;
-    /**
      * 添付画像のサムネイルをオリジナル画質にする
      */
     "loadRawImages": string;
@@ -3869,10 +3789,6 @@ export interface Locale extends ILocale {
      */
     "deleteAccountConfirm": string;
     /**
-     * ダイレクトとピン留めされたノート、関連ドライブのファイルを除くすべてのノートとドライブのファイルが削除されます。続行しますか？
-     */
-    "truncateAccountConfirm": string;
-    /**
      * パスワードが間違っています。
      */
     "incorrectPassword": string;
@@ -3920,10 +3836,6 @@ export interface Locale extends ILocale {
      * テーマカラー
      */
     "themeColor": string;
-    /**
-     * ファイルサイズ（フォルダーは新しい順）
-     */
-    "driveSortSize": string;
     /**
      * サイズ
      */
@@ -4073,10 +3985,6 @@ export interface Locale extends ILocale {
      */
     "deleteAccount": string;
     /**
-     * アカウント整理
-     */
-    "truncateAccount": string;
-    /**
      * ドキュメント
      */
     "document": string;
@@ -4173,9 +4081,9 @@ export interface Locale extends ILocale {
      */
     "cannotUploadBecauseUnallowedFileType": string;
     /**
-     * サーバーに接続できないためアップロードできません。ネットワークの状態を確認してから、もう一度お試しください。
+     * アップロード先のフォルダが見つかりません。既定アップロード先の設定を確認してください。
      */
-    "cannotUploadBecauseNetworkError": string;
+    "cannotUploadBecauseNoSuchFolder": string;
     /**
      * ベータ
      */
@@ -4188,14 +4096,6 @@ export interface Locale extends ILocale {
      * 利用可能な場合は、機械学習を利用して自動でメディアにセンシティブフラグを設定します。この機能をオフにしても、サーバーによっては自動で設定されることがあります。
      */
     "enableAutoSensitiveDescription": string;
-    /**
-     * ノートを削除するとき添付ファイルも一緒に削除
-     */
-    "autoDeleteNoteFiles": string;
-    /**
-     * そのノートでしか使っていない添付ファイルを、ドライブからも一緒に削除します。他のアプリで「削除して編集」をすると、添付ファイルが消えることがあります。
-     */
-    "autoDeleteNoteFilesDescription": string;
     /**
      * ユーザーのメールアドレスのバリデーションを、捨てアドかどうかや実際に通信可能かどうかなどを判定しより積極的に行います。オフにすると単に文字列として正しいかどうかのみチェックされます。
      */
@@ -5037,38 +4937,6 @@ export interface Locale extends ILocale {
      */
     "edited": string;
     /**
-     * CW
-     */
-    "cw": string;
-    /**
-     * 編集履歴
-     */
-    "editHistory": string;
-    /**
-     * 編集履歴はありません
-     */
-    "noEditHistory": string;
-    /**
-     * 編集履歴を表示
-     */
-    "viewEditHistory": string;
-    /**
-     * バージョン {n}
-     */
-    "editVersion": ParameterizedString<"n">;
-    /**
-     * {n}個のファイル
-     */
-    "nFiles": ParameterizedString<"n">;
-    /**
-     * 現在
-     */
-    "current": string;
-    /**
-     * 変更点
-     */
-    "changes": string;
-    /**
      * 通知の受信設定
      */
     "notificationRecieveConfig": string;
@@ -5189,25 +5057,9 @@ export interface Locale extends ILocale {
      */
     "flip": string;
     /**
-     * 大きさ
-     */
-    "scale": string;
-    /**
-     * 不透明度
-     */
-    "opacity": string;
-    /**
      * アイコンのデコレーションを表示
      */
     "showAvatarDecorations": string;
-    /**
-     * リモートユーザーのアイコンのデコレーションを表示
-     */
-    "showRemoteAvatarDecorations": string;
-    /**
-     * アイコンのデコレーションのアニメーションを止める
-     */
-    "disableAnimatedAvatarDecorations": string;
     /**
      * 離してリロード
      */
@@ -5256,10 +5108,6 @@ export interface Locale extends ILocale {
      * 季節に応じた画面の演出
      */
     "seasonalScreenEffect": string;
-    /**
-     * ねこ語を非表示
-     */
-    "hideCatSpeech": string;
     /**
      * デコる
      */
@@ -5781,42 +5629,6 @@ export interface Locale extends ILocale {
      */
     "createUserSpecifiedNote": string;
     /**
-     * ノート自動削除
-     */
-    "autoDeleteNotes": string;
-    /**
-     * 指定した期間が経過したノートを自動的に削除します。
-     */
-    "autoDeleteNotesDescription": string;
-    /**
-     * 自動削除期間
-     */
-    "autoDeleteNotesAfterDays": string;
-    /**
-     * この期間が経過したノートが自動的に削除されます。無効にするには空欄にしてください。
-     */
-    "autoDeleteNotesAfterDaysDescription": string;
-    /**
-     * お気に入りのノートを保護
-     */
-    "autoDeleteKeepFavorites": string;
-    /**
-     * お気に入りに追加したノートは自動削除されません。
-     */
-    "autoDeleteKeepFavoritesDescription": string;
-    /**
-     * ドライブのファイルを保持
-     */
-    "autoDeleteKeepDriveFiles": string;
-    /**
-     * ノートを削除する際、添付されたファイルはドライブに保持されます。
-     */
-    "autoDeleteKeepDriveFilesDescription": string;
-    /**
-     * この操作は取り消せません。削除されたノートは復元できません。
-     */
-    "autoDeleteNotesWarning": string;
-    /**
      * 投稿を予約
      */
     "schedulePost": string;
@@ -6111,180 +5923,14 @@ export interface Locale extends ILocale {
         "oldest": string;
     };
     "_chat": {
-        "_channels": {
-            /**
-             * チャンネル
-             */
-            "channels": string;
-            /**
-             * チャンネル形式に切り替える
-             */
-            "convert": string;
-            /**
-             * これまでの会話はすべて #general チャンネルに移動します。
-             */
-            "convertHistory": string;
-            /**
-             * 切り替え後は単一の会話に戻せません。
-             */
-            "convertPermanent": string;
-            /**
-             * チャンネルの管理
-             */
-            "manage": string;
-            /**
-             * チャンネルを作成
-             */
-            "create": string;
-            /**
-             * チャンネル名
-             */
-            "name": string;
-            /**
-             * チャンネル名は前後の空白を除いて1〜128文字で入力してください。
-             */
-            "nameLimit": string;
-            /**
-             * チャンネルは128個まで作成できます。
-             */
-            "limit": string;
-            /**
-             * #{name} チャンネルとすべてのメッセージを完全に削除しますか？添付ファイルの原本はドライブに残ります。
-             */
-            "deleteConfirm": ParameterizedString<"name">;
-            /**
-             * このチャンネルを削除すると、旧バージョンのサーバーやアプリとは会話できなくなります。
-             */
-            "legacyDeleteWarning": string;
-            /**
-             * 最後のチャンネルは削除できません。
-             */
-            "lastChannel": string;
-            /**
-             * 削除されたチャンネル
-             */
-            "deleted": string;
-            /**
-             * チャンネルが削除されたため、残っている先頭のチャンネルに移動します。
-             */
-            "deletedNotice": string;
-            /**
-             * すべてのチャンネル
-             */
-            "all": string;
-            /**
-             * 上へ移動
-             */
-            "moveUp": string;
-            /**
-             * 下へ移動
-             */
-            "moveDown": string;
-            /**
-             * チャンネル一覧
-             */
-            "openList": string;
-            /**
-             * セクション
-             */
-            "section": string;
-            /**
-             * セクションを作成
-             */
-            "createSection": string;
-            /**
-             * セクション名
-             */
-            "sectionName": string;
-            /**
-             * セクション名は前後の空白を除いて1〜128文字で入力してください。
-             */
-            "sectionNameLimit": string;
-            /**
-             * セクションは128個まで作成できます。
-             */
-            "sectionLimit": string;
-            /**
-             * {name} セクションを削除しますか？
-             */
-            "deleteSectionConfirm": ParameterizedString<"name">;
-            /**
-             * セクション内のチャンネルはセクションの外に移動します。
-             */
-            "deleteSectionChannelsNotice": string;
-            /**
-             * セクションへ移動
-             */
-            "moveSection": string;
-            /**
-             * セクションなし
-             */
-            "noSection": string;
-            /**
-             * このセクションにチャンネルを作成
-             */
-            "createChannelInSection": string;
-        };
-        /**
-         * すべて受け取る
-         */
-        "notificationAll": string;
-        /**
-         * メンションのみ
-         */
-        "notificationMentions": string;
-        /**
-         * 通知しない
-         */
-        "notificationNone": string;
-        /**
-         * グループの設定に従う
-         */
-        "notificationInherit": string;
-        /**
-         * グループ全体を既読にする
-         */
-        "readAllRoom": string;
-        /**
-         * 合計
-         */
-        "diceTotal": string;
-        /**
-         * ロールの内訳
-         */
-        "diceDetails": string;
-        /**
-         * ダイスの式を読み取れませんでした。記法を確認して修正してください。
-         */
-        "diceInvalid": string;
-        /**
-         * ロールが計算の上限を超えました。ダイスの数や繰り返しを減らしてください。
-         */
-        "diceLimit": string;
-        /**
-         * 今はダイスを振れません。少し待ってからもう一度送信してください。
-         */
-        "diceBusy": string;
         /**
          * メッセージ
          */
         "messages": string;
         /**
-         * メッセージに添付できるファイルは{max}個までです
-         */
-        "tooManyFiles": ParameterizedString<"max">;
-        /**
          * まだメッセージはありません
          */
         "noMessagesYet": string;
-        /**
-         * グループを開く
-         */
-        "openRoom": string;
-        /**
-         * まだメッセージはありません
-         */
-        "noMessagesInRoom": string;
         /**
          * 新しいメッセージ
          */
@@ -6355,9 +6001,9 @@ export interface Locale extends ILocale {
          */
         "join": string;
         /**
-         * 拒否
+         * 無視
          */
-        "reject": string;
+        "ignore": string;
         /**
          * グループから退出
          */
@@ -6366,10 +6012,6 @@ export interface Locale extends ILocale {
          * メンバー
          */
         "members": string;
-        /**
-         * グループオーナー
-         */
-        "roomOwner": string;
         /**
          * メッセージを検索
          */
@@ -6403,19 +6045,7 @@ export interface Locale extends ILocale {
          */
         "chatIsReadOnlyForThisAccountOrServer": string;
         /**
-         * このグループはアーカイブされているため、新たに書き込むことはできません。
-         */
-        "thisRoomIsArchived": string;
-        /**
-         * {name}をアーカイブしますか？
-         */
-        "archiveRoomConfirmTitle": ParameterizedString<"name">;
-        /**
-         * アーカイブすると、メンバー全員がメッセージの送信・編集・削除やリアクションをできなくなり、通話も終了します。これまでのメッセージは読むことができ、後からアーカイブを解除できます。
-         */
-        "archiveRoomConfirmDescription": string;
-        /**
-         * 相手のアカウントでダイレクトメッセージが使えない状態になっています。ダイレクトメッセージを送るとユーザー指定ノートで送信され、相手がユーザー指定ノートに返信すればここで見ることができます。
+         * 相手のアカウントでダイレクトメッセージが使えない状態になっています。
          */
         "chatNotAvailableInOtherAccount": string;
         /**
@@ -6483,276 +6113,6 @@ export interface Locale extends ILocale {
              * 誰も許可しない
              */
             "none": string;
-        };
-        /**
-         * 削除されたメッセージ
-         */
-        "deletedMessage": string;
-        /**
-         * 不明なユーザー
-         */
-        "unknownUser": string;
-        /**
-         * これ以上取得できません
-         */
-        "cannotFetchMoreHistory": string;
-        /**
-         * グループが削除されました
-         */
-        "roomDeleted": string;
-        /**
-         * グループから外す
-         */
-        "kickMember": string;
-        /**
-         * {name}さんを「{room}」から外しますか？このグループのメッセージは見られなくなり、再参加を許可するまで戻れません。
-         */
-        "kickMemberConfirm": ParameterizedString<"name" | "room">;
-        /**
-         * 「{name}」から退出しますか？このグループのメッセージは見られなくなり、戻るには再度招待が必要です。
-         */
-        "leaveRoomConfirm": ParameterizedString<"name">;
-        /**
-         * 「{name}」を削除しますか？すべてのメンバーからグループとメッセージが消え、元に戻せません。
-         */
-        "deleteRoomConfirm": ParameterizedString<"name">;
-        /**
-         * このメッセージが見つかりません。すでに削除された可能性があります。
-         */
-        "messageUnavailable": string;
-        /**
-         * 処理できませんでした。しばらくしてからもう一度お試しください。
-         */
-        "actionFailed": string;
-        /**
-         * このユーザーにはメッセージを送れません。
-         */
-        "cannotChatWithUser": string;
-        /**
-         * このユーザーは招待できません。
-         */
-        "cannotInviteUser": string;
-        /**
-         * このユーザーはすでにこのグループのメンバーです。
-         */
-        "alreadyMember": string;
-        /**
-         * このユーザーはすでに招待済みです。
-         */
-        "alreadyInvited": string;
-        /**
-         * このグループは満員です。
-         */
-        "roomIsFull": string;
-        /**
-         * 参加しました
-         */
-        "invitationJoined": string;
-        /**
-         * 拒否しました
-         */
-        "invitationRejected": string;
-        /**
-         * この招待はすでに処理されたか、取り消されました。
-         */
-        "invitationGone": string;
-        /**
-         * 招待した人:
-         */
-        "invitedBy": string;
-        /**
-         * {n}人を招待できませんでした
-         */
-        "inviteFailedUsers": ParameterizedString<"n">;
-        /**
-         * {n}人は招待しました。
-         */
-        "inviteSentUsers": ParameterizedString<"n">;
-        /**
-         * グループの情報と削除
-         */
-        "roomInfoAndDelete": string;
-        /**
-         * {n}人が参加しています。
-         */
-        "roomMembersJoined": ParameterizedString<"n">;
-        /**
-         * {n}人を招待しました。承認するとこのグループに参加します。状況はメンバータブで確認できます。
-         */
-        "roomInvitationsWaiting": ParameterizedString<"n">;
-        /**
-         * メンバーを見る
-         */
-        "viewMembers": string;
-        /**
-         * このメンバーはすでにグループにいません。
-         */
-        "memberAlreadyGone": string;
-        /**
-         * 外したユーザー
-         */
-        "bannedUsers": string;
-        /**
-         * 再参加を許可
-         */
-        "pardon": string;
-        /**
-         * {name}さんの再参加を許可しますか？再び招待したり、参加したりできるようになります。
-         */
-        "pardonConfirm": ParameterizedString<"name">;
-        /**
-         * グループのオーナーに外されたため、このグループには再参加できません。
-         */
-        "bannedFromRoom": string;
-        /**
-         * このグループから外したユーザーです。再参加を許可すると招待できます。
-         */
-        "cannotInviteBannedUser": string;
-        /**
-         * このユーザーはすでに再参加が許可されています。
-         */
-        "banAlreadyLifted": string;
-        /**
-         * メッセージを編集中
-         */
-        "editingMessage": string;
-        /**
-         * 返信
-         */
-        "reply": string;
-        /**
-         * {name}さんに返信中
-         */
-        "replyingTo": ParameterizedString<"name">;
-        /**
-         * 元のメッセージへ移動
-         */
-        "replyJump": string;
-        /**
-         * 添付ファイル
-         */
-        "replyAttachment": string;
-        /**
-         * 返信先のメッセージが見つかりません。返信を取り消して、もう一度送ってください。
-         */
-        "replyTargetNotFound": string;
-        /**
-         * 元のメッセージを見つけられませんでした。
-         */
-        "replyOriginalNotFound": string;
-        /**
-         * 元のメッセージ
-         */
-        "replyOriginalTitle": string;
-        /**
-         * このグループには参加していません。
-         */
-        "removedFromRoom": string;
-        /**
-         * このグループを開けません。削除されたか、参加していないグループです。
-         */
-        "roomUnavailable": string;
-        /**
-         * {x}さんに送信された招待をキャンセルしますか？
-         */
-        "invitationCancelAreYouSure": ParameterizedString<"x">;
-        /**
-         * {x}さんへの招待をキャンセル
-         */
-        "cancelInvitationTo": ParameterizedString<"x">;
-        "_inviteLink": {
-            /**
-             * 招待リンク
-             */
-            "title": string;
-            /**
-             * グループへの招待
-             */
-            "pageTitle": string;
-            /**
-             * リンクを知っている人は誰でも、承認なしでこのグループに参加できます。無効化するまで使い続けられます。
-             */
-            "description": string;
-            /**
-             * 発行した招待リンクはありません。
-             */
-            "none": string;
-            /**
-             * 招待リンクを発行
-             */
-            "create": string;
-            /**
-             * 招待リンクを無効化
-             */
-            "revoke": string;
-            /**
-             * 招待リンクを無効化しますか？このリンクからは参加できなくなります。
-             */
-            "revokeConfirm": string;
-            /**
-             * アーカイブされたグループは、アーカイブを解除すると招待リンクを発行・無効化できます。
-             */
-            "archivedNote": string;
-            /**
-             * 招待リンクはすでにあります。新しいリンクが必要な場合は、先に今のリンクを無効化してください。
-             */
-            "alreadyExists": string;
-            /**
-             * この招待リンクはすでに無効化されています。
-             */
-            "alreadyRevoked": string;
-            /**
-             * メンバー{n}人
-             */
-            "membersCount": ParameterizedString<"n">;
-            /**
-             * グループを開く
-             */
-            "openRoom": string;
-            /**
-             * 参加をリクエストしました。グループがあるサーバーの応答を待っています。
-             */
-            "pending": string;
-            /**
-             * 参加リクエスト中
-             */
-            "pendingButton": string;
-            /**
-             * このグループに招待されています。グループを開いて招待を承認してください。
-             */
-            "invited": string;
-            /**
-             * 招待リンクが見つかりません。無効化されたか、グループが削除された可能性があります。
-             */
-            "notFound": string;
-            /**
-             * 正しい招待リンクではありません。
-             */
-            "invalidLink": string;
-            /**
-             * 招待リンクが無効化されたか、グループが削除されたため参加できません。
-             */
-            "refusedRevoked": string;
-            /**
-             * アーカイブされたグループのため参加できません。
-             */
-            "refusedArchived": string;
-            /**
-             * グループオーナーにグループから外されたアカウントのため、このグループには再参加できません。
-             */
-            "refusedBanned": string;
-            /**
-             * グループオーナーがこのアカウントをブロックしているため参加できません。
-             */
-            "refusedBlocked": string;
-            /**
-             * グループがあるサーバーが参加を拒否しました。
-             */
-            "refusedUnknown": string;
-            /**
-             * このサーバーからはこのグループに参加できません。リンクを開いて、グループがあるサーバーで確認してください。
-             */
-            "remoteJoinUnavailable": string;
         };
     };
     "_emojiPalette": {
@@ -6934,6 +6294,14 @@ export interface Locale extends ILocale {
          * 環境によっては有効化できない場合があります。
          */
         "settingsPersistence_description2": string;
+        /**
+         * URLプレビューの埋め込みプレイヤーを自動再生
+         */
+        "autoplayEmbededPlayerOfUrlPreview": string;
+        /**
+         * URLプレビューを自動展開
+         */
+        "expandUrlPreviewAutomatically": string;
         "_chat": {
             /**
              * 送信者の名前を表示
@@ -7731,14 +7099,6 @@ export interface Locale extends ILocale {
          * 有効にすると、他のサーバーがこのサーバーを通して第三者のコンテンツを照会することが可能になりますが、コンテンツのなりすましが発生する可能性があります。
          */
         "allowExternalApRedirect_description": string;
-        /**
-         * 他のサーバーの通話に参加できるようにする
-         */
-        "enableRemoteVoiceCall": string;
-        /**
-         * 他のサーバーが持つルームの通話に、このサーバーのユーザーが参加できるようにします。通話機能自体が有効になっている必要があります。
-         */
-        "enableRemoteVoiceCall_description": string;
         /**
          * 非利用者に対するユーザー作成コンテンツの公開範囲
          */
@@ -8706,422 +8066,6 @@ export interface Locale extends ILocale {
             };
         };
     };
-    "_voiceCall": {
-        /**
-         * 参加者を表示
-         */
-        "showParticipants": string;
-        /**
-         * 参加者を隠す
-         */
-        "hideParticipants": string;
-        /**
-         * チャットを開く
-         */
-        "openChat": string;
-        /**
-         * チャットを閉じる
-         */
-        "closeChat": string;
-        /**
-         * ほか{n}人
-         */
-        "otherParticipants": ParameterizedString<"n">;
-        /**
-         * マイクオン
-         */
-        "micOn": string;
-        /**
-         * マイク入力を検出
-         */
-        "micInputDetected": string;
-        /**
-         * マイクオフ
-         */
-        "micMuted": string;
-        /**
-         * スピーカーオフ
-         */
-        "deafened": string;
-        /**
-         * マイクを使用できません。
-         */
-        "micUnavailable": string;
-        /**
-         * 通話サーバーに接続できませんでした。
-         */
-        "connectionFailed": string;
-        /**
-         * この通話は{host}で開かれます。{host}にはあなたのIPアドレスが見えます。
-         */
-        "remoteHostNotice": ParameterizedString<"host" | "host">;
-        /**
-         * このルームのサーバーは通話に対応していません。
-         */
-        "remoteHostUnsupported": string;
-        /**
-         * 別のタブで通話に参加しました。
-         */
-        "joinedFromAnotherTab": string;
-        /**
-         * 通話から外されました。
-         */
-        "removedFromCall": string;
-        /**
-         * 通話が終了しました。
-         */
-        "callEnded": string;
-        /**
-         * 通話に参加
-         */
-        "join": string;
-        /**
-         * 通話を開始
-         */
-        "start": string;
-        /**
-         * 通話から退出
-         */
-        "leave": string;
-        /**
-         * マイクをオフ
-         */
-        "mute": string;
-        /**
-         * マイクをオン
-         */
-        "unmute": string;
-        /**
-         * スピーカーをオフ
-         */
-        "deafen": string;
-        /**
-         * スピーカーをオン
-         */
-        "undeafen": string;
-        /**
-         * 通話中
-         */
-        "inCall": string;
-        /**
-         * 接続中…
-         */
-        "connecting": string;
-        /**
-         * 再接続中…
-         */
-        "reconnecting": string;
-        /**
-         * タップして音声を再生
-         */
-        "enableAudio": string;
-        /**
-         * ルームに戻る
-         */
-        "backToRoom": string;
-        /**
-         * 通話設定
-         */
-        "settings": string;
-        /**
-         * マイク
-         */
-        "inputDevice": string;
-        /**
-         * スピーカー
-         */
-        "outputDevice": string;
-        /**
-         * エコーキャンセル
-         */
-        "echoCancellation": string;
-        /**
-         * ノイズ抑制
-         */
-        "noiseSuppression": string;
-        /**
-         * 自動音量調整
-         */
-        "autoGainControl": string;
-        /**
-         * 画面を共有
-         */
-        "shareScreen": string;
-        /**
-         * 共有を停止
-         */
-        "stopSharing": string;
-        /**
-         * 共有を見る
-         */
-        "watchStream": string;
-        /**
-         * 視聴をやめる
-         */
-        "stopWatching": string;
-        /**
-         * 画面共有中
-         */
-        "sharingScreen": string;
-        /**
-         * 音声も共有
-         */
-        "shareAudio": string;
-        /**
-         * 共有画質
-         */
-        "screenShareQuality": string;
-        /**
-         * 画面共有を開始できませんでした。
-         */
-        "screenShareFailed": string;
-        /**
-         * 画面共有が許可されていません。ブラウザやOSの設定で画面の共有を許可してください。
-         */
-        "screenSharePermissionDenied": string;
-        /**
-         * 全画面
-         */
-        "fullscreen": string;
-        /**
-         * ピクチャーインピクチャー
-         */
-        "pictureInPicture": string;
-        /**
-         * {name}さんの共有画面を見る
-         */
-        "watchScreenOf": ParameterizedString<"name">;
-        /**
-         * {name}さんの共有画面
-         */
-        "screenShareOf": ParameterizedString<"name">;
-        /**
-         * 大きく表示
-         */
-        "focusScreen": string;
-        /**
-         * 声の音量
-         */
-        "voiceVolume": string;
-        /**
-         * 共有画面の音量
-         */
-        "screenShareVolume": string;
-        /**
-         * 強制ミュート
-         */
-        "forceMute": string;
-        /**
-         * 通話から外す
-         */
-        "kick": string;
-        /**
-         * {name}さんを通話から外しますか？
-         */
-        "kickConfirm": ParameterizedString<"name">;
-        /**
-         * {n}人が通話中
-         */
-        "inCallCount": ParameterizedString<"n">;
-        /**
-         * チャットを左に移動
-         */
-        "moveChatLeft": string;
-        /**
-         * チャットを右に移動
-         */
-        "moveChatRight": string;
-        /**
-         * 録画ファイルをドライブに保存しました
-         */
-        "recordingSaved": string;
-        /**
-         * 通話録画
-         */
-        "recordingFolderName": string;
-        /**
-         * 録画ファイルをドライブの「{folder}」フォルダーに保存しました
-         */
-        "recordingSavedToFolder": ParameterizedString<"folder">;
-        /**
-         * 録画ファイルをこの端末に保存できませんでした
-         */
-        "recordingDownloadFailed": string;
-        /**
-         * 録画を開始
-         */
-        "startRecording": string;
-        /**
-         * 録画を停止
-         */
-        "stopRecording": string;
-        /**
-         * 録画中
-         */
-        "recording": string;
-        /**
-         * この通話は録画されています
-         */
-        "recordingInProgress": string;
-        /**
-         * この通話は録画されています。参加すると、あなたの声や共有した画面も録画に残ります。参加しますか？
-         */
-        "recordingJoinNotice": string;
-        /**
-         * {name}さんが録画を開始しました
-         */
-        "recordingStartedBy": ParameterizedString<"name">;
-        /**
-         * 録画が終了しました
-         */
-        "recordingStopped": string;
-        /**
-         * 通話の録画を許可
-         */
-        "allowRecording": string;
-        /**
-         * オンにすると、参加者が通話 (声と共有画面) を録画できます。録画が始まると全員に知らされます。
-         */
-        "allowRecordingDescription": string;
-        /**
-         * 録画の同時変換数
-         */
-        "recordingConversionsTitle": string;
-        /**
-         * 通話の録画を MP3/MP4 に変換する処理を同時にいくつまで行うかです。変換は重いので少なめにしてください。長い録画をつなぐのにも使うので、1 以上にしてください。
-         */
-        "recordingConversionsDescription": string;
-        "_quality": {
-            /**
-             * くっきり (1080p 15fps)
-             */
-            "sharp": string;
-            /**
-             * なめらか (720p 30fps)
-             */
-            "smooth": string;
-            /**
-             * 高画質 (1080p 30fps)
-             */
-            "high": string;
-        };
-        /**
-         * {stopped}さんの録画が終了し、{started}さんが録画を開始しました
-         */
-        "recordingStoppedAndStarted": ParameterizedString<"stopped" | "started">;
-        /**
-         * 録画ファイルを {n} 個ドライブに保存できませんでした。どうしますか？
-         */
-        "recordingSaveFailed": ParameterizedString<"n">;
-        /**
-         * 録画ファイルを {n} 個変換できませんでした。どうしますか？
-         */
-        "recordingConversionFailed": ParameterizedString<"n">;
-        /**
-         * 録画の一部を保存できませんでした。どうしますか？
-         */
-        "recordingMixedFailure": string;
-        /**
-         * 変換後のファイルがファイルサイズの上限を超えています。
-         */
-        "recordingConversionTooLarge": string;
-        /**
-         * 変換後のファイルを保存するドライブの空き容量がありません。
-         */
-        "recordingConversionNoFreeSpace": string;
-        /**
-         * この端末に保存
-         */
-        "recordingSaveToDevice": string;
-        /**
-         * 破棄
-         */
-        "recordingDiscard": string;
-        /**
-         * 保存できなかった録画を破棄しますか？元に戻せません。
-         */
-        "recordingDiscardConfirm": string;
-        /**
-         * 保存できなかった録画を破棄しますか？ドライブにアップロード済みの元のファイルも削除されます。元に戻せません。
-         */
-        "recordingDiscardConfirmUploaded": string;
-        /**
-         * 元のファイルを {n} 個削除できませんでした。もう一度破棄してください。
-         */
-        "recordingDiscardDeleteFailed": ParameterizedString<"n">;
-        /**
-         * 録画 {n} 件を破棄できませんでした。もう一度破棄してください。
-         */
-        "recordingDiscardFailed": ParameterizedString<"n">;
-        /**
-         * サーバーが録画を受け付けなかったため、録画を開始できませんでした
-         */
-        "recordingStartRejected": string;
-        /**
-         * サーバーが録画を受け付けなかったため、録画を停止しました
-         */
-        "recordingRejected": string;
-        /**
-         * 最大参加者数
-         */
-        "capacityTitle": string;
-        /**
-         * ルームの所有者を含む最大人数 (1〜51人) です。変更は新しい通話から適用され、進行中の通話の定員は変わりません。
-         */
-        "capacityDescription": string;
-        /**
-         * LiveKit接続
-         */
-        "livekitTitle": string;
-        /**
-         * LiveKit接続の設定を変更できます。他の設定を選ばない場合はサーバー設定ファイル (YAML) を使います。保存済みのシークレットを削除するには、先に別の設定を選んでください。
-         */
-        "livekitDescription": string;
-        /**
-         * LiveKit設定
-         */
-        "livekitSource": string;
-        /**
-         * サーバー設定ファイルを使う (YAML)
-         */
-        "livekitSourceYaml": string;
-        /**
-         * 以下の設定を使う
-         */
-        "livekitSourceCustom": string;
-        /**
-         * 使用しない
-         */
-        "livekitSourceDisabled": string;
-        /**
-         * LiveKit URL
-         */
-        "livekitUrl": string;
-        /**
-         * APIキー
-         */
-        "livekitApiKey": string;
-        /**
-         * APIシークレット
-         */
-        "livekitApiSecret": string;
-        /**
-         * 設定済み
-         */
-        "livekitApiSecretSet": string;
-        /**
-         * 変更する場合のみ入力してください。空欄のままにすると保存済みのシークレットが維持されます。
-         */
-        "livekitSecretHelp": string;
-        /**
-         * APIシークレットが設定されています。
-         */
-        "livekitSecretSaved": string;
-        /**
-         * 保存済みのシークレットを削除
-         */
-        "deleteLivekitSecret": string;
-    };
     "_role": {
         /**
          * ロールの作成
@@ -9253,52 +8197,6 @@ export interface Locale extends ILocale {
          * オンにすると、管理者に加えてモデレーターもこのロールへユーザーをアサイン/アサイン解除できるようになります。オフにすると管理者のみが行えます。
          */
         "descriptionOfCanEditMembersByModerator": string;
-        "_tierFix": {
-            /**
-             * 重複するロールがあります
-             */
-            "overlapTitle": string;
-            /**
-             * 今の条件では複数のロールが同時に付与されます。重複しないように次のとおり条件を修正しますか？
-             */
-            "overlapText": string;
-            /**
-             * 条件を修正
-             */
-            "fixConditions": string;
-            /**
-             * そのまま保存
-             */
-            "saveAsIs": string;
-            /**
-             * {min}以上
-             */
-            "rangeFrom": ParameterizedString<"min">;
-            /**
-             * {min}〜{max}
-             */
-            "range": ParameterizedString<"min" | "max">;
-            /**
-             * 権限が下がります
-             */
-            "loweredTitle": string;
-            /**
-             * より難しい条件なのに、既存のロールより権限が下がります。下がる部分だけコピーしますか？
-             */
-            "loweredText": string;
-            /**
-             * 下がる部分だけコピー
-             */
-            "copyLowered": string;
-            /**
-             * コピーしない
-             */
-            "doNotCopy": string;
-            /**
-             * 無制限
-             */
-            "unlimited": string;
-        };
         /**
          * 優先度
          */
@@ -9327,17 +8225,9 @@ export interface Locale extends ILocale {
              */
             "ltlAvailable": string;
             /**
-             * サーバーサイレンス無視
-             */
-            "ignoreServerSilence": string;
-            /**
              * パブリック投稿の許可
              */
             "canPublicNote": string;
-            /**
-             * ノートの編集
-             */
-            "canEditNote": string;
             /**
              * ノート内の最大メンション数
              */
@@ -9478,14 +8368,6 @@ export interface Locale extends ILocale {
              * ダイレクトメッセージを許可
              */
             "chatAvailability": string;
-            /**
-             * 音声通話への参加
-             */
-            "canVoiceCall": string;
-            /**
-             * 画面共有
-             */
-            "canScreenShare": string;
             /**
              * アップロード可能なファイル種別
              */
@@ -9733,40 +8615,6 @@ export interface Locale extends ILocale {
         "started": string;
         /**
          * 削除が進行中
-         */
-        "inProgress": string;
-    };
-    "_accountTruncate": {
-        /**
-         * アカウントの整理
-         */
-        "accountTruncate": string;
-        /**
-         * アカウントの整理は負荷のかかる処理であるため、作成したコンテンツの数やアップロードしたファイルの数が多いと完了までに時間がかかることがあります。(ドライブ保持オプション選択時はドライブのファイルは削除されずに保持されます。)
-         */
-        "mayTakeTime": string;
-        /**
-         * アカウント整理をリクエスト
-         */
-        "requestAccountTruncate": string;
-        /**
-         * アカウント整理(ドライブ保持)
-         */
-        "requestAccountTruncateKeepDrive": string;
-        /**
-         * ノートを整理する際、ドライブにアップロードしたファイルは削除されずに保持されます。
-         */
-        "keepDriveDescription": string;
-        /**
-         * お気に入りに登録したノートは整理されずに保護されます。
-         */
-        "keepFavoritesDescription": string;
-        /**
-         * 整理処理が開始されました。
-         */
-        "started": string;
-        /**
-         * 整理が進行中
          */
         "inProgress": string;
     };
@@ -10051,10 +8899,6 @@ export interface Locale extends ILocale {
          * 控えめに警告
          */
         "quiet": string;
-        /**
-         * 警告なし
-         */
-        "none": string;
     };
     "_channel": {
         /**
@@ -11554,22 +10398,6 @@ export interface Locale extends ILocale {
          */
         "uploaderTip": string;
         /**
-         * アカウントを切り替えるには、添付したドライブのファイルを先に取り外してください。
-         */
-        "detachFilesToChangeAccount": string;
-        /**
-         * 投稿するアカウントのドライブからファイルを選ぶか、添付ファイルを所有しているアカウントに切り替えてください。
-         */
-        "attachmentAccountMismatch": string;
-        /**
-         * 下書きの宛先を{count}件読み込めませんでした。投稿や保存の前に取り除いてください。
-         */
-        "unavailableDraftRecipients": ParameterizedString<"count">;
-        /**
-         * 読み込めなかった宛先を取り除く
-         */
-        "removeUnavailableDraftRecipients": string;
-        /**
          * このノートに返信...
          */
         "replyPlaceholder": string;
@@ -12321,14 +11149,6 @@ export interface Locale extends ILocale {
              */
             "scheduledNotePostFailed": string;
             /**
-             * ノート整理の中断
-             */
-            "noteCleanupProtectionFailed": string;
-            /**
-             * ノート整理の完了
-             */
-            "noteCleanupCompleted": string;
-            /**
              * フォロー申請を受け取った
              */
             "receiveFollowRequest": string;
@@ -12795,10 +11615,6 @@ export interface Locale extends ILocale {
          * ノートを削除
          */
         "deleteNote": string;
-        /**
-         * ノートを更新
-         */
-        "updateNote": string;
         /**
          * 全体のお知らせを作成
          */
@@ -14664,1029 +13480,5 @@ export interface Locale extends ILocale {
          * MFM
          */
         "mfm": string;
-    };
-    "_kyunetTranslation": {
-        /**
-         * LLM翻訳
-         */
-        "title": string;
-        /**
-         * OpenAI互換のChat Completions APIでノートやユーザー名、プロフィールを翻訳します。
-         */
-        "description": string;
-        /**
-         * LLM翻訳を有効にする
-         */
-        "enabled": string;
-        /**
-         * エンドポイントのベースURL
-         */
-        "baseUrl": string;
-        /**
-         * 例: https://api.openai.com/v1 や http://ollama.local:11434/v1 (末尾の /chat/completions は不要)
-         */
-        "baseUrlCaption": string;
-        /**
-         * 非公開のノートやプロフィールを含む原文がこのURLへ送信されます。信頼できる提供者にだけ接続してください。
-         */
-        "providerPrivacyWarning": string;
-        /**
-         * APIキー
-         */
-        "apiKey": string;
-        /**
-         * 設定済み
-         */
-        "apiKeySet": string;
-        /**
-         * 空のまま保存すると既存のキーを維持します。
-         */
-        "apiKeyCaption": string;
-        /**
-         * キーを削除
-         */
-        "deleteApiKey": string;
-        /**
-         * APIキーを削除しますか？
-         */
-        "deleteApiKeyConfirm": string;
-        /**
-         * モデル
-         */
-        "model": string;
-        /**
-         * 追加パラメーター (JSON)
-         */
-        "extraParams": string;
-        /**
-         * リクエストにそのまま追加されます。上の設定と重なるキーはこちらが優先されます。messages は指定できません。
-         */
-        "extraParamsOverrideNote": string;
-        /**
-         * 追加パラメーターがJSONとして解釈できません。
-         */
-        "extraParamsInvalidJson": string;
-        /**
-         * システムプロンプト
-         */
-        "systemPrompt": string;
-        /**
-         * LLMに渡す翻訳の指示。{targetLang} は翻訳先の言語コードに置き換わります。出力形式 (Output) の節を変えると翻訳が失敗することがあります。
-         */
-        "systemPromptCaption": ParameterizedString<"targetLang">;
-        /**
-         * 構造化出力 (response_format: json_schema) を使う
-         */
-        "structuredOutput": string;
-        /**
-         * LLMリクエストのタイムアウト (ミリ秒)
-         */
-        "timeoutMs": string;
-        /**
-         * 同時LLM呼び出し数の上限
-         */
-        "maxConcurrency": string;
-        /**
-         * 出力トークン上限のキー名
-         */
-        "maxTokensParam": string;
-        /**
-         * 1件あたりの原文の最大文字数
-         */
-        "maxInputLength": string;
-        /**
-         * 1回の呼び出しに含める原文の合計文字数の上限
-         */
-        "batchMaxChars": string;
-        /**
-         * 1回の呼び出しに含める件数の上限
-         */
-        "batchMaxItems": string;
-        /**
-         * まとめて送ると速く効率的です。1にすると1件ずつ独立して翻訳します。
-         */
-        "batchMaxItems_description": string;
-        /**
-         * 表示言語で書かれた文章は翻訳しない
-         */
-        "heuristicGate": string;
-        /**
-         * 文字の種類で判定します。例: 表示言語が韓国語なら、ハングルだけの文章は翻訳しません。
-         */
-        "heuristicGate_description": string;
-        /**
-         * キャッシュの保持日数 (0で無期限)
-         */
-        "cacheRetentionDays": string;
-        /**
-         * 保存しました
-         */
-        "saved": string;
-        /**
-         * テスト翻訳
-         */
-        "testTranslation": string;
-        /**
-         * 原文
-         */
-        "testText": string;
-        /**
-         * 翻訳先の言語
-         */
-        "targetLang": string;
-        /**
-         * 翻訳する
-         */
-        "runTest": string;
-        /**
-         * 所要時間
-         */
-        "latency": string;
-        /**
-         * 生のレスポンス
-         */
-        "rawResponse": string;
-        /**
-         * 結果
-         */
-        "result": string;
-        /**
-         * 翻訳の必要なし
-         */
-        "noTranslationNeeded": string;
-        /**
-         * 統計
-         */
-        "stats": string;
-        /**
-         * キャッシュ行数
-         */
-        "cacheRows": string;
-        /**
-         * 判定で省略した件数
-         */
-        "gateSkipped": string;
-        /**
-         * キャッシュ命中数
-         */
-        "cacheHits": string;
-        /**
-         * LLMへ送った件数
-         */
-        "llmItems": string;
-        /**
-         * LLM呼び出し回数
-         */
-        "llmCalls": string;
-        /**
-         * LLM失敗回数
-         */
-        "llmFailures": string;
-        /**
-         * 判定による節約率
-         */
-        "gateSavingRate": string;
-        /**
-         * キャッシュ命中率
-         */
-        "cacheHitRate": string;
-        /**
-         * キャッシュ
-         */
-        "cache": string;
-        /**
-         * すべて削除
-         */
-        "clearAll": string;
-        /**
-         * 翻訳キャッシュをすべて削除しますか？
-         */
-        "clearAllConfirm": string;
-        /**
-         * 指定日数より古いものを削除
-         */
-        "clearOlderThan": string;
-        /**
-         * モデル名で削除
-         */
-        "clearByModel": string;
-        /**
-         * ノートIDで削除
-         */
-        "clearByNoteId": string;
-        /**
-         * {n}件削除しました
-         */
-        "cleared": ParameterizedString<"n">;
-        /**
-         * 翻訳
-         */
-        "settingsFolder": string;
-        /**
-         * タイムラインのノートを自動で翻訳する
-         */
-        "autoNotes": string;
-        /**
-         * 他言語のノートを翻訳して原文の下に表示します。
-         */
-        "autoNotes_description": string;
-        /**
-         * ユーザー名の訳を併記する
-         */
-        "userNames": string;
-        /**
-         * 名前の後ろに訳を表示します。
-         */
-        "userNames_description": string;
-        /**
-         * プロフィールを自動で翻訳する
-         */
-        "profiles": string;
-        /**
-         * プロフィールページの自己紹介と追加情報を翻訳して表示します。
-         */
-        "profiles_description": string;
-        /**
-         * 翻訳に失敗しました。しばらくしてからもう一度お試しください。
-         */
-        "translationFailed": string;
-        /**
-         * 翻訳プロバイダー
-         */
-        "provider": string;
-        /**
-         * OpenAI互換 (LLM)
-         */
-        "providerOpenai": string;
-        /**
-         * DeepLのキーは、コントロールパネル → 外部サービス のDeepL設定のものを使用します。ノートに加えて名前とプロフィールもDeepLで翻訳されます。プロバイダーを切り替えるとキャッシュは別々に保存されます。
-         */
-        "deeplKeyNote": string;
-        /**
-         * DeepLの認証キーがまだ設定されていません。外部サービスの設定で入力してください。
-         */
-        "deeplKeyMissing": string;
-        /**
-         * DeepL 今月の使用量
-         */
-        "deeplUsage": string;
-        /**
-         * {count} / {limit} 文字 ({percent}%)
-         */
-        "deeplUsageValue": ParameterizedString<"count" | "limit" | "percent">;
-        /**
-         * 失敗したらもう一方のプロバイダーで再試行
-         */
-        "fallbackEnabled": string;
-        /**
-         * 選んだプロバイダーで翻訳できなかった項目を、もう一方(OpenAI互換LLMまたはDeepL)で翻訳し直します。もう一方が設定済みのときだけ動きます。テキストがもう一方のサービスにも送られます。
-         */
-        "fallbackEnabled_description": string;
-        /**
-         * プロフィールを翻訳
-         */
-        "translateProfile": string;
-        /**
-         * 翻訳を隠す
-         */
-        "hideTranslation": string;
-        /**
-         * もう一度翻訳
-         */
-        "retryTranslation": string;
-        /**
-         * 翻訳中…
-         */
-        "translating": string;
-        /**
-         * 画像翻訳
-         */
-        "imageSection": string;
-        /**
-         * 画像翻訳を有効にする
-         */
-        "imageEnabled": string;
-        /**
-         * ノートの画像メニューから、画像内の文字を翻訳できるようにします。
-         */
-        "imageEnabled_description": string;
-        /**
-         * 画像翻訳用システムプロンプト
-         */
-        "imageSystemPrompt": string;
-        /**
-         * 画像翻訳に別のモデルを使う
-         */
-        "imageSeparateConnection": string;
-        /**
-         * オフのときはテキスト翻訳の接続設定を使います。
-         */
-        "imageSeparateConnection_description": string;
-        /**
-         * 画像でテスト
-         */
-        "testImage": string;
-        /**
-         * 画像ファイルを選んでください
-         */
-        "notAnImage": string;
-        /**
-         * 画像を翻訳
-         */
-        "translateImage": string;
-        /**
-         * 翻訳する文字がありません
-         */
-        "imageNoText": string;
-        /**
-         * 画像の翻訳に失敗しました
-         */
-        "imageTranslationFailed": string;
-        /**
-         * 画像 {n}
-         */
-        "imageTab": ParameterizedString<"n">;
-    };
-    /**
-     * 雪を降らせる
-     */
-    "snowEffect": string;
-    "_notificationRequests": {
-        /**
-         * 知らない人からの通知
-         */
-        "title": string;
-        /**
-         * 知らない人からの通知を分けて受け取る
-         */
-        "enable": string;
-        /**
-         * フォローもフォロワーでもない人からのメンション・返信・引用を「知らない人」タブにまとめます。プッシュ通知は届きません。
-         */
-        "enableDescription": string;
-        /**
-         * フォローもフォロワーでもない人からのメンション・返信・引用です。「通知を受け取る」を押すと、その人の通知は次から通常の通知に届きます。
-         */
-        "description": string;
-        /**
-         * 通知を受け取る
-         */
-        "allow": string;
-        /**
-         * すべて削除
-         */
-        "clear": string;
-        /**
-         * 知らない人からの通知をすべて削除しますか？
-         */
-        "clearConfirm": string;
-    };
-    "_interactionPolicy": {
-        /**
-         * 返信できる人
-         */
-        "replyPolicy": string;
-        /**
-         * 引用できる人
-         */
-        "quotePolicy": string;
-        /**
-         * 全員
-         */
-        "everyone": string;
-        /**
-         * フォロワー
-         */
-        "followers": string;
-        /**
-         * フォロー中のユーザー
-         */
-        "following": string;
-        /**
-         * メンションしたユーザー
-         */
-        "mentioned": string;
-        /**
-         * 自分のみ
-         */
-        "nobody": string;
-        /**
-         * このノートは返信が制限されています
-         */
-        "replyRestricted": string;
-    };
-    "_driveDeletion": {
-        /**
-         * 選択したファイル: {count}個
-         */
-        "selectedCount": ParameterizedString<"count">;
-        /**
-         * 選択した{count}個のファイルを削除しますか？削除すると元に戻せません。
-         */
-        "filesConfirm": ParameterizedString<"count">;
-        /**
-         * フォルダー「{name}」とすべてのサブフォルダー（ファイル合計{count}個）を削除しますか？削除すると元に戻せません。
-         */
-        "folderConfirm": ParameterizedString<"name" | "count">;
-        /**
-         * 投稿・添付・アイコン・バナーなどで使用中のファイルも削除され、表示できなくなる場合があります。
-         */
-        "scope": string;
-        /**
-         * 削除したファイル: {count}個。
-         */
-        "deletedFiles": ParameterizedString<"count">;
-        /**
-         * 削除したフォルダー: {count}個。
-         */
-        "deletedFolders": ParameterizedString<"count">;
-        /**
-         * 既に存在しないかアクセスできないファイル: {count}個。
-         */
-        "missingFiles": ParameterizedString<"count">;
-        /**
-         * 既に存在しないかアクセスできないフォルダー: {count}個。
-         */
-        "missingFolders": ParameterizedString<"count">;
-        /**
-         * 削除に失敗したファイル: {count}個。
-         */
-        "failedFiles": ParameterizedString<"count">;
-        /**
-         * 残ったファイル: {count}個。
-         */
-        "remainingFiles": ParameterizedString<"count">;
-        /**
-         * 残ったフォルダー: {count}個。
-         */
-        "remainingFolders": ParameterizedString<"count">;
-        /**
-         * 削除した項目はありません。
-         */
-        "noItemsDeleted": string;
-        /**
-         * 残った項目を確認して、もう一度削除してください。
-         */
-        "retry": string;
-        /**
-         * 削除が中断されました。残ったファイルとフォルダーを確認してください。
-         */
-        "interrupted": string;
-        /**
-         * 一度に削除できるのはファイル10,000個、フォルダー1,000個までです。分けて削除してください。
-         */
-        "tooMany": string;
-        /**
-         * 削除の確認の有効期限が切れました。再試行してください。
-         */
-        "expired": string;
-        /**
-         * 別の削除を実行中です。しばらくお待ちください。
-         */
-        "busy": string;
-        /**
-         * 削除するフォルダーが見つかりません。リストを再読み込みしてください。
-         */
-        "folderUnavailable": string;
-        /**
-         * 選択が正しくありません。削除するファイルかフォルダーを選び直してください。
-         */
-        "invalidSelection": string;
-        /**
-         * 削除を開始できませんでした。もう一度お試しください。
-         */
-        "prepareFailed": string;
-        /**
-         * 移動したファイル: {moved}個。失敗: {failed}個。失敗したファイルをもう一度移動してください。
-         */
-        "moveResult": ParameterizedString<"moved" | "failed">;
-    };
-    "_noteCleanup": {
-        "_defaultNames": {
-            /**
-             * ピン留めした自分のノート
-             */
-            "pinned": string;
-            /**
-             * お気に入りに登録した自分のノート
-             */
-            "favorite": string;
-            /**
-             * 自分のクリップに追加した自分のノート
-             */
-            "clip": string;
-            /**
-             * リアクションした自分のノート
-             */
-            "selfReaction": string;
-            /**
-             * 保存期間を過ぎた自分のノート
-             */
-            "age": string;
-        };
-        /**
-         * ノート整理
-         */
-        "title": string;
-        /**
-         * 削除したノートの添付ファイルをドライブに残す
-         */
-        "keepDriveFiles": string;
-        /**
-         * {link}の「{option}」がオンのため、削除したノートでしか使っていない添付ファイルも一緒に削除されます。
-         */
-        "keepDriveFilesOverridden": ParameterizedString<"link" | "option">;
-        /**
-         * ノート整理で削除されるノートにのみ適用されます。自分で削除するノートの添付ファイルも一緒に削除するには、{link}で「{option}」をオンにしてください。
-         */
-        "keepDriveFilesScope": ParameterizedString<"link" | "option">;
-        /**
-         * ドライブ設定
-         */
-        "driveSettingsLink": string;
-        /**
-         * 残す
-         */
-        "keep": string;
-        /**
-         * 削除する
-         */
-        "delete": string;
-        /**
-         * ルール名
-         */
-        "name": string;
-        /**
-         * ルールの役割
-         */
-        "action": string;
-        /**
-         * ルールを作成
-         */
-        "newRule": string;
-        /**
-         * 削除ルール
-         */
-        "deleteRules": string;
-        /**
-         * 残すルール
-         */
-        "keepRules": string;
-        /**
-         * 自動
-         */
-        "automaticShort": string;
-        /**
-         * 条件
-         */
-        "condition": string;
-        /**
-         * 条件を追加
-         */
-        "addCondition": string;
-        /**
-         * 削除されるノート
-         */
-        "notesToDelete": string;
-        /**
-         * すべて満たす
-         */
-        "all": string;
-        /**
-         * いずれかを満たす
-         */
-        "any": string;
-        /**
-         * キーワード
-         */
-        "keyword": string;
-        /**
-         * 作成からの経過期間
-         */
-        "age": string;
-        /**
-         * 受け取った反応数
-         */
-        "count": string;
-        /**
-         * ノートの状態
-         */
-        "flag": string;
-        /**
-         * 公開範囲
-         */
-        "visibility": string;
-        /**
-         * チャンネル
-         */
-        "channel": string;
-        /**
-         * 自分のクリップ
-         */
-        "clip": string;
-        /**
-         * ハッシュタグ
-         */
-        "hashtag": string;
-        /**
-         * 詳細設定
-         */
-        "advanced": string;
-        /**
-         * 正規表現を使う
-         */
-        "useRegex": string;
-        /**
-         * 正規表現のフラグ
-         */
-        "flags": string;
-        /**
-         * 改行で区切って複数指定できます。
-         */
-        "keywordHelp": string;
-        /**
-         * キーワードの検索範囲
-         */
-        "targets": string;
-        /**
-         * 本文
-         */
-        "text": string;
-        /**
-         * CW
-         */
-        "cw": string;
-        /**
-         * アンケート
-         */
-        "poll": string;
-        /**
-         * 添付の説明
-         */
-        "fileComment": string;
-        /**
-         * ファイル名
-         */
-        "fileName": string;
-        /**
-         * 比較
-         */
-        "operator": string;
-        /**
-         * 以上
-         */
-        "gte": string;
-        /**
-         * 超過
-         */
-        "gt": string;
-        /**
-         * 以下
-         */
-        "lte": string;
-        /**
-         * 未満
-         */
-        "lt": string;
-        /**
-         * 数値
-         */
-        "amount": string;
-        /**
-         * 期間の単位
-         */
-        "unit": string;
-        /**
-         * 秒
-         */
-        "seconds": string;
-        /**
-         * 分
-         */
-        "minutes": string;
-        /**
-         * 時間
-         */
-        "hours": string;
-        /**
-         * 日
-         */
-        "days": string;
-        /**
-         * 受け取ったリアクション数
-         */
-        "reactions": string;
-        /**
-         * 受け取ったリノート数
-         */
-        "renotes": string;
-        /**
-         * 自分が固定したノート
-         */
-        "pinned": string;
-        /**
-         * 自分がお気に入りにした自分のノート
-         */
-        "favorite": string;
-        /**
-         * 自分がリアクションした自分のノート
-         */
-        "selfReaction": string;
-        /**
-         * 自分がリノートした元の自分のノート
-         */
-        "selfRenote": string;
-        /**
-         * 返信
-         */
-        "reply": string;
-        /**
-         * 引用
-         */
-        "quote": string;
-        /**
-         * 添付ファイルあり
-         */
-        "files": string;
-        /**
-         * ローカルのみ
-         */
-        "localOnly": string;
-        /**
-         * 該当する
-         */
-        "yes": string;
-        /**
-         * 該当しない
-         */
-        "no": string;
-        /**
-         * 自分のすべてのクリップ（公開・非公開）
-         */
-        "allClips": string;
-        /**
-         * 指定した自分のクリップ
-         */
-        "selectedClips": string;
-        /**
-         * 名前で検索
-         */
-        "searchReferences": string;
-        /**
-         * この選択項目を確認できません。削除するか、別の対象を選んでください。
-         */
-        "missingReference": string;
-        /**
-         * 参照一覧を取得できませんでした。再試行してください。
-         */
-        "referenceError": string;
-        /**
-         * 参照をさらに読み込む
-         */
-        "moreReferences": string;
-        /**
-         * 複製
-         */
-        "duplicate": string;
-        /**
-         * 上へ移動
-         */
-        "up": string;
-        /**
-         * 下へ移動
-         */
-        "down": string;
-        /**
-         * 別のグループへ移動
-         */
-        "move": string;
-        /**
-         * 先頭
-         */
-        "root": string;
-        /**
-         * 未完成の条件があります。値・検索範囲・参照を入力してください。
-         */
-        "incomplete": string;
-        /**
-         * 条件の数または深さの上限を超えています。
-         */
-        "limitError": string;
-        /**
-         * 引き続き自動で整理する
-         */
-        "automatic": string;
-        /**
-         * 今すぐ整理
-         */
-        "request": string;
-        /**
-         * 整理を開始しました。
-         */
-        "queued": string;
-        /**
-         * 今回は新しい処理を登録しませんでした。
-         */
-        "notQueued": string;
-        /**
-         * 削除されるノートを今すぐ削除しますか？
-         */
-        "requestConfirm": string;
-        /**
-         * 整理を続けますか？
-         */
-        "automaticConfirmTitle": string;
-        /**
-         * 既に書いたノートも削除されます。今後も条件に合うノートを削除し続けます。
-         */
-        "automaticConfirm": string;
-        /**
-         * オンにする
-         */
-        "enable": string;
-        /**
-         * オフにする
-         */
-        "disable": string;
-        /**
-         * 「{name}」ルールをオンにしますか？
-         */
-        "enableConfirm": ParameterizedString<"name">;
-        /**
-         * 「{name}」ルールをオフにしますか？
-         */
-        "disableConfirm": ParameterizedString<"name">;
-        /**
-         * このルールに合うノートは削除しません。
-         */
-        "enableKeep": string;
-        /**
-         * このルールで保護していたノートも削除されることがあります。
-         */
-        "disableKeep": string;
-        /**
-         * このルールに合うノートを再び削除できるようになります。
-         */
-        "enableDelete": string;
-        /**
-         * このルールではノートを削除しなくなります。
-         */
-        "disableDelete": string;
-        /**
-         * このルールを削除しますか？
-         */
-        "removeRule": string;
-        /**
-         * 強調された条件を確認し、設定を修正してください。
-         */
-        "ruleError": string;
-        /**
-         * 処理を確認できませんでした。再試行してください。
-         */
-        "requestError": string;
-        /**
-         * ノート整理を中断しました
-         */
-        "notification": string;
-        /**
-         * 保護の判定に問題があり、削除を中断しました。
-         */
-        "notificationBody": string;
-        /**
-         * ノート整理が完了しました
-         */
-        "completedNotification": string;
-        /**
-         * ノート{n}件を整理しました。
-         */
-        "completedNotificationBody": ParameterizedString<"n">;
-        /**
-         * 条件の位置を変更しました。
-         */
-        "moved": string;
-        /**
-         * ノート整理が混み合っています。しばらくしてから再試行してください。
-         */
-        "busyError": string;
-        /**
-         * 今ノートを整理しています。整理が終わってから再度操作できます。
-         */
-        "inProgressError": string;
-        /**
-         * 選択したクリップを利用できません。別のクリップを選ぶか、この条件を修正してください。
-         */
-        "missingClipError": string;
-        /**
-         * 選択したチャンネルを利用できません。別のチャンネルを選ぶか、この条件を修正してください。
-         */
-        "missingChannelError": string;
-        /**
-         * 許可された長さでルール名を入力してください。
-         */
-        "nameError": string;
-        /**
-         * ルール数が上限に達しています。使わないルールを削除してから追加してください。
-         */
-        "ruleLimitError": string;
-        /**
-         * 自動整理は確認してからオンにできます。
-         */
-        "previewRequiredError": string;
-        /**
-         * オン・オフの切り替えには確認が必要です。
-         */
-        "confirmationError": string;
-        /**
-         * 選択したルールを利用できません。再読み込みしてルールを選び直してください。
-         */
-        "selectionError": string;
-        /**
-         * 残すルールでは自動整理を使えません。
-         */
-        "keepRunError": string;
-    };
-    /**
-     * 外部サイトへのリンク警告 除外リスト
-     */
-    "trustedLinkUrlPatterns": string;
-    /**
-     * スペースで区切るとAND指定になり、改行で区切るとOR指定になります。スラッシュで囲むと正規表現になります。ドメイン名だけ書くと後方一致になります。
-     */
-    "trustedLinkUrlPatternsDescription": string;
-    /**
-     * 開く
-     */
-    "open": string;
-    "_externalNavigationWarning": {
-        /**
-         * 外部サイトに移動します
-         */
-        "title": string;
-        /**
-         * {host}を離れて外部サイトに移動します
-         */
-        "description": ParameterizedString<"host">;
-        /**
-         * このデバイスで今後このドメインを信頼する
-         */
-        "trustThisDomain": string;
-        /**
-         * 外部サイトに移動する際の警告
-         */
-        "externalNavigationWarning": string;
-        /**
-         * 外部サイトに移動する際の警告を表示
-         */
-        "enableExternalNavigationWarning": string;
-        /**
-         * 信頼するドメインリスト
-         */
-        "trustedDomainList": string;
-        /**
-         * `http://`と`https://`を省略して入力してください。
-         */
-        "trustedDomainListDescription": string;
-        /**
-         * 改行で区切って設定します
-         */
-        "trustedDomainListDescription2": string;
-        /**
-         * 信頼するドメインリストのリセット
-         */
-        "deleteTrustedDomainList": string;
-    };
-    /**
-     * ノートの削除を予約
-     */
-    "scheduledNoteDelete": string;
-    /**
-     * {x}に削除が予約されています
-     */
-    "scheduledToDeleteOnX": ParameterizedString<"x">;
-    "_scheduledNoteDelete": {
-        /**
-         * 期限
-         */
-        "expiration": string;
-        /**
-         * 日時指定
-         */
-        "at": string;
-        /**
-         * 経過指定
-         */
-        "after": string;
-        /**
-         * 期日
-         */
-        "deadlineDate": string;
-        /**
-         * 時間
-         */
-        "deadlineTime": string;
-        /**
-         * 期間
-         */
-        "duration": string;
     };
 }

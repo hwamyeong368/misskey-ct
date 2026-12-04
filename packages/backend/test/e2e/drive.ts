@@ -6,6 +6,7 @@
 process.env.NODE_ENV = 'test';
 
 import * as assert from 'assert';
+<<<<<<< ours
 import { spawnSync } from 'node:child_process';
 import { describe, beforeAll, afterAll, test } from 'vitest';
 import { api, createAppToken, initTestDb, makeStreamCatcher, post, relativeFetch, signup, uploadFile, waitFire } from '../utils.js';
@@ -13,6 +14,13 @@ import { IdService } from '@/core/IdService.js';
 import { loadConfig } from '@/config.js';
 import { MiDriveFolder } from '@/models/DriveFolder.js';
 import { MiDriveFile } from '@/models/DriveFile.js';
+||||||| base
+import { describe, beforeAll, test } from 'vitest';
+import { api, makeStreamCatcher, post, signup, uploadFile } from '../utils.js';
+=======
+import { describe, beforeAll, test } from 'vitest';
+import { api, castAsError, makeStreamCatcher, post, signup, uploadFile } from '../utils.js';
+>>>>>>> theirs
 import type * as misskey from 'misskey-js';
 
 // このファイルで最初に signup する alice が root (モデレーター権限あり) になる
@@ -67,6 +75,7 @@ describe('Drive', () => {
 		assert.strictEqual(res.body.type, 'image/jpeg');
 	});
 
+<<<<<<< ours
 	test.skipIf(!hasVideoTools)('generates a WebP thumbnail for an uploaded WebM video', async () => {
 		const video = await uploadFile(alice, { path: 'recording-vfr.webm' });
 
@@ -78,6 +87,21 @@ describe('Drive', () => {
 		assert.strictEqual(thumbnail.headers.get('content-type'), 'image/webp');
 	});
 
+||||||| base
+=======
+	test('存在しないフォルダを指定するとエラーになる', async () => {
+		const existing = await uploadFile(alice);
+		assert.strictEqual(existing.status, 200);
+
+		for (const force of [true, false]) {
+			const res = await uploadFile(alice, { folderId: '0000000000000000', force });
+
+			assert.strictEqual(res.status, 400);
+			assert.strictEqual(castAsError(res.body as any).error.id, 'b9adda75-abe9-4c6d-bf12-b5575833960d');
+		}
+	});
+
+>>>>>>> theirs
 	test('添付ノート一覧を取得できる', async () => {
 		const ids = (await Promise.all([uploadFile(alice), uploadFile(alice), uploadFile(alice)])).map(elm => elm.body!.id);
 
