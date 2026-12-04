@@ -550,12 +550,3 @@ export * as 'notes/edit-history' from './endpoints/notes/edit-history.js';
 export * as 'kyunet/translate' from './endpoints/kyunet/translate.js';
 // kyunet: feat/llm-translation - feat/image-translation
 export * as 'kyunet/translate-image' from './endpoints/kyunet/translate-image.js';
-export * as 'users/translate' from './endpoints/users/translate.js';
-export * as 'chat/rooms/invitations/cancel' from './endpoints/chat/rooms/invitations/cancel.js';
-export * as 'chat/rooms/invitations/create' from './endpoints/chat/rooms/invitations/create.js';
-export * as 'chat/rooms/invitations/ignore' from './endpoints/chat/rooms/invitations/ignore.js';
-export * as 'chat/rooms/invitations/inbox' from './endpoints/chat/rooms/invitations/inbox.js';
-export * as 'chat/rooms/invitations/outbox' from './endpoints/chat/rooms/invitations/outbox.js';
-export * as 'chat/rooms/invitations/reject' from './endpoints/chat/rooms/invitations/reject.js';
-export * as 'chat/rooms/voice/mute' from './endpoints/chat/rooms/voice/mute.js';
-export * as 'chat/rooms/voice/states' from './endpoints/chat/rooms/voice/states.js';

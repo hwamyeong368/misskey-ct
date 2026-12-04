@@ -811,7 +811,6 @@ export class MiMeta {
 	})
 	public urlPreviewSensitiveList: string[];
 
-
 	@Column('varchar', {
 		length: 128,
 		default: 'none',

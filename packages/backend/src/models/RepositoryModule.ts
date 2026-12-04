@@ -180,7 +180,6 @@ const $noteQuoteAuthorizationsRepository: Provider = {
 	inject: [DI.db],
 };
 
-
 const $pollsRepository: Provider = {
 	provide: DI.pollsRepository,
 	useFactory: (db: DataSource) => db.getRepository(MiPoll).extend(miRepository as MiRepository<MiPoll>),
@@ -680,7 +679,6 @@ const $noteHistoryRepository: Provider = {
 };
 
 // kyunet: fork-only LLM translation repositories
-
 
 @Module({
 	imports: [],
