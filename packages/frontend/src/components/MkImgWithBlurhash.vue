@@ -124,6 +124,7 @@ watch(() => props.src, () => {
 	top: 0;
 	left: 0;
 }
+
 .root {
 	position: relative;
 	width: 100%;

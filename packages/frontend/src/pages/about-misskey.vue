@@ -11,8 +11,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 				<div v-panel class="about">
 					<div ref="containerEl" class="container" :class="{ playing: easterEggEngine != null }">
 						<img src="/client-assets/about-icon.png" alt="" class="icon" draggable="false" @load="iconLoaded" @click="gravity"/>
-						<div class="misskey">Misskey</div>
-						<div class="version">v{{ version }}</div>
+						<div class="cherrypick">CherryPick</div>
+						<div class="version" @click="whatIsNewCherryPick">v{{ version }} <span class="commit-hash" @click.stop="openCommitPage('chalkpe/cherrypick', gitHash)">({{ gitHash.substring(0, 8) }})</span></div>
+						<div class="version" style="font-size: 11px;" @click="whatIsNewMisskey">v{{ basedMisskeyVersion }} (Based on Misskey)</div>
 						<span v-for="emoji in easterEggEmojis" :key="emoji.id" class="emoji" :data-physics-x="emoji.left" :data-physics-y="emoji.top" :class="{ _physics_circle_: !emoji.emoji.startsWith(':') }">
 							<MkCustomEmoji v-if="emoji.emoji[0] === ':'" class="emoji" :name="emoji.emoji" :normal="true" :noStyle="true" :fallbackToImage="true"/>
 							<MkEmoji v-else class="emoji unicode" :emoji="emoji.emoji" :normal="true" :noStyle="true"/>
@@ -24,13 +25,45 @@ SPDX-License-Identifier: AGPL-3.0-only
 					{{ i18n.ts._aboutMisskey.about }}<br><a href="https://misskey-hub.net/docs/about-misskey/" target="_blank" class="_link">{{ i18n.ts.learnMore }}</a>
 				</div>
 				<div v-if="$i != null" style="text-align: center;">
-					<MkButton primary rounded inline @click="iLoveMisskey">I <Mfm text="$[jelly ❤]"/> #Misskey</MkButton>
+					<MkButton primary rounded inline @click="iLoveCherryPick">I <Mfm text="$[jelly ❤]"/> #CherryPick</MkButton>
 				</div>
+				<FormSection v-if="isKokonect">
+					<template #label>_KOKONECT_</template>
+					<div class="_gaps_s">
+						<FormLink to="https://status.kokonect.link" external>
+							<template #icon><i class="ti ti-activity"></i></template>
+							{{ i18n.ts._aboutMisskey._kokonect.serverStatus }}
+							<template #suffix>Server Status</template>
+						</FormLink>
+					</div>
+				</FormSection>
 				<FormSection>
+					<template #label>CherryPick</template>
+					<div class="_gaps_s">
+						<FormLink v-if="instance.repositoryUrl" :to="sourceCodeUrl(instance.repositoryUrl, gitHash) ?? undefined" external>
+							<template #icon><i class="ti ti-code"></i></template>
+							{{ i18n.ts._aboutMisskey.source }}
+						</FormLink>
+						<FormLink to="https://github.com/kokonect-link/cherrypick" external>
+							<template #icon><i class="ti ti-code"></i></template>
+							{{ i18n.ts._aboutMisskey.source }} ({{ i18n.ts._aboutMisskey.original }})
+							<template #suffix>GitHub</template>
+						</FormLink>
+						<!--
+						<FormLink to="https://crowdin.com/project/misskey" external>
+							<template #icon><i class="ti ti-language-hiragana"></i></template>
+							{{ i18n.ts._aboutMisskey.translation }}
+							<template #suffix>Crowdin</template>
+						</FormLink>
+						-->
+					</div>
+				</FormSection>
+				<FormSection>
+					<template #label>Misskey</template>
 					<div class="_gaps_s">
 						<FormLink to="https://github.com/misskey-dev/misskey" external>
 							<template #icon><i class="ti ti-code"></i></template>
-							{{ i18n.ts._aboutMisskey.source }} ({{ i18n.ts._aboutMisskey.original }})
+							{{ i18n.ts._aboutMisskey.source }}
 							<template #suffix>GitHub</template>
 						</FormLink>
 						<FormLink to="https://crowdin.com/project/misskey" external>
@@ -45,7 +78,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 						</FormLink>
 					</div>
 				</FormSection>
-				<FormSection v-if="instance.repositoryUrl !== 'https://github.com/misskey-dev/misskey'">
+				<FormSection v-if="instance.repositoryUrl !== 'https://github.com/chalkpe/cherrypick'">
 					<div class="_gaps_s">
 						<MkInfo>
 							{{ i18n.tsx._aboutMisskey.thisIsModifiedVersion({ name: instance.name ?? host }) }}
@@ -54,7 +87,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 							<template #icon><i class="ti ti-code"></i></template>
 							{{ i18n.ts._aboutMisskey.source }}
 						</FormLink>
-						<FormLink v-if="instance.providesTarball" :to="`/tarball/misskey-${version}.tar.gz`" external>
+						<FormLink v-if="instance.providesTarball" :to="`/tarball/cherrypick-${version}.tar.gz`" external>
 							<template #icon><i class="ti ti-download"></i></template>
 							{{ i18n.ts._aboutMisskey.source }}
 							<template #suffix>Tarball</template>
@@ -67,34 +100,66 @@ SPDX-License-Identifier: AGPL-3.0-only
 				<FormSection>
 					<template #label>{{ i18n.ts._aboutMisskey.projectMembers }}</template>
 					<div :class="$style.contributors">
+						<a href="https://github.com/noridev" target="_blank" :class="$style.contributor">
+							<img src="https://avatars.githubusercontent.com/u/11006910?v=4" :class="$style.contributorAvatar">
+							<span :class="$style.contributorUsername">@noridev
+								<span :class="$style.contributorClient">
+									<span :class="$style.cherry">Cherry</span><span :class="$style.pick">Pick</span>
+								</span>
+							</span>
+						</a>
 						<a href="https://github.com/syuilo" target="_blank" :class="$style.contributor">
 							<img src="https://avatars.githubusercontent.com/u/4439005?v=4" :class="$style.contributorAvatar">
-							<span :class="$style.contributorUsername">@syuilo</span>
+							<span :class="$style.contributorUsername">@syuilo
+								<span :class="$style.contributorClient">
+									<span :class="$style.misskey">Misskey</span>
+								</span>
+							</span>
 						</a>
 						<a href="https://github.com/acid-chicken" target="_blank" :class="$style.contributor">
 							<img src="https://avatars.githubusercontent.com/u/20679825?v=4" :class="$style.contributorAvatar">
-							<span :class="$style.contributorUsername">@acid-chicken</span>
+							<span :class="$style.contributorUsername">@acid-chicken
+								<span :class="$style.contributorClient">
+									<span :class="$style.misskey">Misskey</span>
+								</span>
+							</span>
 						</a>
 						<a href="https://github.com/kakkokari-gtyih" target="_blank" :class="$style.contributor">
 							<img src="https://avatars.githubusercontent.com/u/67428053?v=4" :class="$style.contributorAvatar">
-							<span :class="$style.contributorUsername">@kakkokari-gtyih</span>
+							<span :class="$style.contributorUsername">@kakkokari-gtyih
+								<span :class="$style.contributorClient">
+									<span :class="$style.misskey">Misskey</span>
+								</span>
+							</span>
 						</a>
 						<a href="https://github.com/tai-cha" target="_blank" :class="$style.contributor">
 							<img src="https://avatars.githubusercontent.com/u/40626578?v=4" :class="$style.contributorAvatar">
-							<span :class="$style.contributorUsername">@tai-cha</span>
+							<span :class="$style.contributorUsername">@tai-cha
+								<span :class="$style.contributorClient">
+									<span :class="$style.misskey">Misskey</span>
+								</span>
+							</span>
 						</a>
 						<a href="https://github.com/samunohito" target="_blank" :class="$style.contributor">
 							<img src="https://avatars.githubusercontent.com/u/46447427?v=4" :class="$style.contributorAvatar">
-							<span :class="$style.contributorUsername">@samunohito</span>
+							<span :class="$style.contributorUsername">@samunohito
+								<span :class="$style.contributorClient">
+									<span :class="$style.misskey">Misskey</span>
+								</span>
+							</span>
 						</a>
 						<a href="https://github.com/anatawa12" target="_blank" :class="$style.contributor">
 							<img src="https://avatars.githubusercontent.com/u/22656849?v=4" :class="$style.contributorAvatar">
-							<span :class="$style.contributorUsername">@anatawa12</span>
+							<span :class="$style.contributorUsername">@anatawa12
+								<span :class="$style.contributorClient">
+									<span :class="$style.misskey">Misskey</span>
+								</span>
+							</span>
 						</a>
 					</div>
 				</FormSection>
 				<FormSection>
-					<template #label>Special thanks</template>
+					<template #label>Special thanks (Misskey)</template>
 					<div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(130px, 1fr));grid-gap:24px;align-items:center;">
 						<div>
 							<a style="display: inline-block;" class="masknetwork" title="Mask Network" href="https://mask.io/" target="_blank"><img style="width: 100%;" src="https://assets.misskey-hub.net/sponsors/masknetwork.png" alt="Mask Network"></a>
@@ -118,14 +183,28 @@ SPDX-License-Identifier: AGPL-3.0-only
 				</FormSection>
 				<FormSection>
 					<template #label><Mfm text="$[jelly ❤]"/> {{ i18n.ts._aboutMisskey.patrons }}</template>
+					<p style="font-weight: bold;">
+						<span style="color: var(--CP-cherry);">Cherry</span>
+						<span style="color: var(--CP-pick);">Pick</span>
+					</p>
 					<div :class="$style.patronsWithIcon">
-						<div v-for="patron in patronsWithIcon" :class="$style.patronWithIcon">
+						<div v-for="patron in patronsWithIconWithCherryPick" :class="$style.patronWithIcon">
 							<img :src="patron.icon" :class="$style.patronIcon">
 							<span :class="$style.patronName">{{ patron.name }}</span>
 						</div>
 					</div>
 					<div style="margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); grid-gap: 12px;">
-						<div v-for="patron in patrons" :key="patron">{{ patron }}</div>
+						<div v-for="patron in patronsWithCherryPick" :key="patron">{{ patron }}</div>
+					</div>
+					<p style="font-weight: bold; padding-top: 20px; color: var(--CP-misskey);"><b>Misskey</b></p>
+					<div :class="$style.patronsWithIcon">
+						<div v-for="patron in patronsWithIconWithMisskey" :class="$style.patronWithIcon">
+							<img :src="patron.icon" :class="$style.patronIcon">
+							<span :class="$style.patronName">{{ patron.name }}</span>
+						</div>
+					</div>
+					<div style="margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); grid-gap: 12px;">
+						<div v-for="patron in patronsWithMisskey" :key="patron">{{ patron }}</div>
 					</div>
 					<p>{{ i18n.ts._aboutMisskey.morePatrons }}</p>
 				</FormSection>
@@ -136,8 +215,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { nextTick, onBeforeUnmount, ref, useTemplateRef, computed } from 'vue';
-import { host, version } from '@@/js/config.js';
+import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, computed } from 'vue';
+import { host, version, basedMisskeyVersion, gitHash } from '@@/js/config.js';
 import { DEFAULT_EMOJIS } from '@@/js/const.js';
 import FormLink from '@/components/form/link.vue';
 import FormSection from '@/components/form/section.vue';
@@ -151,8 +230,21 @@ import { definePage } from '@/page.js';
 import { claimAchievement, claimedAchievements } from '@/utility/achievements.js';
 import { $i } from '@/i.js';
 import { prefer } from '@/preferences.js';
+import { openCommitPage } from '@/utility/fetch-releases.js';
+import { sourceCodeUrl } from '@/utility/source-code-url.js';
 
-const patronsWithIcon = [{
+const patronsWithIconWithCherryPick = [{
+	name: 'Etone Sabasappugawa',
+	icon: 'https://s3.kokonect.link/cherrypick/patreons/b3bd97949b664c81857cc7286552c65e.png',
+}, {
+	name: 'Kitty',
+	icon: 'https://s3.kokonect.link/cherrypick/patreons/5f8e4bac9cf34984bc59875f6d8d5c1d.gif',
+}, {
+	name: 'Buachi',
+	icon: 'https://s3.kokonect.link/cherrypick/patreons/cropped_%E7%84%A1%E9%A1%8C3_20250119014817.png-web.webp%20(1).png',
+}];
+
+const patronsWithIconWithMisskey = [{
 	name: 'カイヤン',
 	icon: 'https://assets.misskey-hub.net/patrons/a2820716883e408cb87773e377ce7c8d.jpg',
 }, {
@@ -304,7 +396,11 @@ const patronsWithIcon = [{
 	icon: 'https://assets.misskey-hub.net/patrons/962ff1d2f3d040ed8973b62bbff84391.jpg',
 }];
 
-const patrons = [
+const patronsWithCherryPick = [
+	'',
+];
+
+const patronsWithMisskey = [
 	'まっちゃとーにゅ',
 	'mametsuko',
 	'noellabo',
@@ -420,6 +516,8 @@ const patrons = [
 	'忍猫',
 ];
 
+let isKokonect = false;
+
 const thereIsTreasure = ref($i && !claimedAchievements.includes('foundTreasure'));
 
 let easterEggReady = false;
@@ -431,6 +529,14 @@ const easterEggEmojis = ref<{
 }[]>([]);
 const easterEggEngine = ref<{ stop: () => void } | null>(null);
 const containerEl = useTemplateRef('containerEl');
+
+const whatIsNewCherryPick = () => {
+	window.open(`https://github.com/chalkpe/cherrypick/blob/develop/CHANGELOG_CHERRYPICK.md#${basedMisskeyVersion.replace(/\./g, '')}`, '_blank');
+};
+
+const whatIsNewMisskey = () => {
+	window.open(`https://github.com/misskey-dev/misskey/blob/develop/CHANGELOG.md#${basedMisskeyVersion.replace(/\./g, '')}`, '_blank');
+};
 
 function iconLoaded() {
 	if (containerEl.value == null) return;
@@ -462,9 +568,9 @@ function gravity() {
 	easterEggEngine.value = physics(containerEl.value);
 }
 
-function iLoveMisskey() {
+function iLoveCherryPick() {
 	os.post({
-		initialText: 'I $[jelly ❤] #Misskey',
+		initialText: 'I $[jelly ❤] #CherryPick',
 		instant: true,
 	});
 }
@@ -473,6 +579,18 @@ function getTreasure() {
 	thereIsTreasure.value = false;
 	claimAchievement('foundTreasure');
 }
+
+onMounted(() => {
+	const kokonectHosts = [
+		'kokonect.link',
+		'beta.kokonect.link',
+		'universe.noridev.moe',
+	];
+
+	if (kokonectHosts.includes(window.location.host)) {
+		isKokonect = true;
+	}
+});
 
 onBeforeUnmount(() => {
 	if (easterEggEngine.value) {
@@ -538,7 +656,7 @@ definePage(() => ({
 				z-index: 1;
 			}
 
-			> .misskey {
+			> .cherrypick {
 				margin: 0.75em auto 0 auto;
 				width: max-content;
 				position: relative;
@@ -551,6 +669,23 @@ definePage(() => ({
 				opacity: 0.5;
 				position: relative;
 				z-index: 1;
+
+        &:hover {
+          text-decoration: underline;
+          color: var(--MI_THEME-link);
+        }
+
+				.commit-hash {
+					font-size: 11px;
+					opacity: 0.7;
+					cursor: pointer;
+
+					&:hover {
+						opacity: 1;
+						text-decoration: underline;
+						color: var(--MI_THEME-link);
+					}
+				}
 			}
 
 			> .emoji {
@@ -607,6 +742,24 @@ definePage(() => ({
 
 .contributorUsername {
 	margin-left: 12px;
+}
+
+.contributorClient {
+	display: block;
+	font-size: 11px;
+	font-weight: bold;
+
+	> .misskey {
+		color: #86b300;
+	}
+
+	> .cherry {
+		color: var(--CP-cherry);
+	}
+
+	> .pick {
+		color: var(--CP-pick);
+	}
 }
 
 .patronsWithIcon {

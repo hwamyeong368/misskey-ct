@@ -8,7 +8,7 @@ on:
       - develop
     paths:
       - packages/backend/**
-      - packages/misskey-js/**
+      - packages/cherrypick-js/**
       - packages-private/diagnostics-shared/**
       - packages-private/diagnostics-backend/**
       - .github/workflows/backend-diagnostics.inspect.yml
@@ -26,7 +26,7 @@ jobs:
         ports:
           - 54312:5432
         env:
-          POSTGRES_DB: test-misskey
+          POSTGRES_DB: test-cherrypick
           POSTGRES_HOST_AUTH_METHOD: trust
       redis:
         image: redis:8
@@ -38,7 +38,7 @@ jobs:
     # base はその第1親を使う。両者を同じ merge commit から決めることで、
     # チェックアウトの間に base ブランチや merge ref が動いても比較対象がずれない
     - name: Checkout base
-      uses: actions/checkout@v7.0.1
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         fetch-depth: 2
         path: base
@@ -47,16 +47,16 @@ jobs:
       working-directory: base
       run: git checkout --detach HEAD^1
     - name: Checkout head
-      uses: actions/checkout@v7.0.1
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         path: head
         submodules: true
     - name: Setup pnpm
-      uses: pnpm/action-setup@v6.1.1
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       with:
         package_json_file: head/package.json
     - name: Use Node.js
-      uses: actions/setup-node@v7.1.0
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version-file: 'head/.node-version'
         cache: 'pnpm'
@@ -71,7 +71,8 @@ jobs:
       run: git diff --exit-code pnpm-lock.yaml
     - name: Configure base
       working-directory: base
-      run: cp .github/misskey/test.yml .config/default.yml
+      run: |
+        cp .github/cherrypick/test.yml .config/default.yml
     - name: Build base
       working-directory: base
       run: pnpm build
@@ -83,7 +84,8 @@ jobs:
       run: git diff --exit-code pnpm-lock.yaml
     - name: Configure head
       working-directory: head
-      run: cp .github/misskey/test.yml .config/default.yml
+      run: |
+        cp .github/cherrypick/test.yml .config/default.yml
     - name: Build head
       working-directory: head
       run: pnpm build
@@ -101,21 +103,21 @@ jobs:
         "$GITHUB_WORKSPACE/base" "$GITHUB_WORKSPACE/head"
         "$GITHUB_WORKSPACE/memory-base.json" "$GITHUB_WORKSPACE/memory-head.json"
     - name: Upload base heap snapshot
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
       with:
         path: base-heap-snapshot.heapsnapshot
         archive: false
         if-no-files-found: error
         retention-days: 7
     - name: Upload head heap snapshot
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
       with:
         path: head-heap-snapshot.heapsnapshot
         archive: false
         if-no-files-found: error
         retention-days: 7
     - name: Upload Artifact
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
       with:
         name: memory-artifact-results
         path: |
@@ -131,7 +133,7 @@ jobs:
           PR_NUMBER: ${{ github.event.number }}
         run: |
           echo "$PR_NUMBER" > ./pr_number
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: memory-artifact-pr-number
           path: pr_number

@@ -12,6 +12,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		-->
 		<button v-if="showDeckNav" class="_buttonPrimary" :class="$style.deckNav" @click="goToDeck">{{ i18n.ts.goToDeck }}</button>
 
+		<!-- モバイルでは通話バーがここ (ページの上) に入る -->
 		<XVoiceCallBarSlot kind="top"/>
 
 		<div style="flex: 1; min-height: 0;">
@@ -33,6 +34,7 @@ import { provideMetadataReceiver, provideReactiveMetadata } from '@/page.js';
 import { i18n } from '@/i18n.js';
 import { mainRouter } from '@/router.js';
 import { DI } from '@/di.js';
+import { haptic } from '@/utility/haptic.js';
 
 const isRoot = computed(() => mainRouter.currentRoute.value.name === 'index');
 
@@ -55,6 +57,8 @@ provideMetadataReceiver((metadataGetter) => {
 provideReactiveMetadata(pageMetadata);
 
 function goToDeck() {
+	haptic();
+
 	window.location.href = '/';
 }
 </script>

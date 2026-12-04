@@ -48,6 +48,8 @@ class NoteStream extends ReadableStream<Record<string, unknown>> {
 				id: note.id,
 				text: note.text,
 				createdAt: idService.parse(note.id).date.toISOString(),
+				updatedAt: note.updatedAt?.toISOString(),
+				updatedAtHistory: note.updatedAtHistory?.map(x => x.toISOString()),
 				fileIds: note.fileIds,
 				files: files,
 				replyId: note.replyId,
@@ -58,6 +60,7 @@ class NoteStream extends ReadableStream<Record<string, unknown>> {
 				visibleUserIds: note.visibleUserIds,
 				localOnly: note.localOnly,
 				reactionAcceptance: note.reactionAcceptance,
+				disableRightClick: note.disableRightClick,
 			};
 		};
 

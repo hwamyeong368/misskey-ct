@@ -4,7 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<XColumn :menu="menu" :column="column" :isStacked="isStacked" :refresher="async () => { await timeline?.reloadTimeline() }">
+<XColumn :menu="menu" :column="column" :isStacked="isStacked" :refresher="reloadTimeline">
 	<template #header>
 		<i v-if="column.tl != null" :class="basicTimelineIconClass(column.tl)"></i>
 		<span style="margin-left: 8px;">{{ column.name || (column.tl ? i18n.ts._timelines[column.tl] : null) || i18n.ts._deck._columns.tl }}</span>
@@ -20,12 +20,13 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<MkStreamingNotesTimeline
 		v-else-if="column.tl"
 		ref="timeline"
-		:key="column.tl + withRenotes + withReplies + onlyFiles"
+		:key="column.tl + withRenotes + withReplies + onlyFiles + onlyCats"
 		:src="column.tl"
 		:withRenotes="withRenotes"
 		:withReplies="withReplies"
 		:withSensitive="withSensitive"
 		:onlyFiles="onlyFiles"
+		:onlyCats="onlyCats"
 		:sound="true"
 		:customSound="soundSetting"
 	/>
@@ -52,11 +53,16 @@ const props = defineProps<{
 
 const timeline = useTemplateRef('timeline');
 
+async function reloadTimeline() {
+	await timeline.value?.reloadTimeline();
+}
+
 const soundSetting = ref<SoundStore>(props.column.soundSetting ?? { type: null, volume: 1 });
 const withRenotes = ref(props.column.withRenotes ?? true);
 const withReplies = ref(props.column.withReplies ?? false);
 const withSensitive = ref(props.column.withSensitive ?? true);
 const onlyFiles = ref(props.column.onlyFiles ?? false);
+const onlyCats = ref(props.column.onlyCats ?? false);
 
 watch(withRenotes, v => {
 	updateColumn(props.column.id, {
@@ -82,6 +88,12 @@ watch(onlyFiles, v => {
 	});
 });
 
+watch(onlyCats, v => {
+	updateColumn(props.column.id, {
+		onlyCats: v,
+	});
+});
+
 watch(soundSetting, v => {
 	updateColumn(props.column.id, { soundSetting: v });
 });
@@ -103,6 +115,10 @@ async function setType() {
 			value: 'social', label: i18n.ts._timelines.social,
 		}, {
 			value: 'global', label: i18n.ts._timelines.global,
+		}, {
+			value: 'media', label: i18n.ts._timelines.media,
+		}, {
+			value: 'bubble', label: i18n.ts._timelines.bubble,
 		}],
 		default: props.column.tl,
 	});
@@ -153,6 +169,10 @@ const menu = computed<MenuItem[]>(() => {
 		type: 'switch',
 		text: i18n.ts.withSensitive,
 		ref: withSensitive,
+	}, {
+		type: 'switch',
+		text: i18n.ts.showCatOnly,
+		ref: onlyCats,
 	});
 
 	return menuItems;

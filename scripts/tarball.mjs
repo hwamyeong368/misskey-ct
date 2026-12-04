@@ -32,5 +32,5 @@ export async function buildTarball() {
 
 	await mkdirPromise;
 
-	pack.pipe(createWriteStream(resolve(cwd, 'built', 'tarball', `misskey-${meta.version}.tar.gz`)));
+	pack.pipe(createWriteStream(resolve(cwd, 'built', 'tarball', `cherrypick-${meta.version}.tar.gz`)));
 }

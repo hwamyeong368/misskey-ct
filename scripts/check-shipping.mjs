@@ -32,7 +32,7 @@ const LINT_TARGETS = [
 	{ root: 'packages/frontend-embed', pattern: /^packages\/frontend-embed\/src\/.*\.(ts|vue)$/ },
 	{ root: 'packages/icons-subsetter', pattern: /^packages\/icons-subsetter\/src\/.*\.ts$/ },
 	{ root: 'packages/sw', pattern: /^packages\/sw\/src\/.*\.ts$/ },
-	...['frontend-shared', 'frontend-builder', 'i18n', 'misskey-js', 'misskey-bubble-game', 'misskey-reversi'].map((name) => ({
+	...['frontend-shared', 'frontend-builder', 'i18n', 'cherrypick-js', 'misskey-bubble-game', 'misskey-reversi'].map((name) => ({
 		root: `packages/${name}`,
 		pattern: new RegExp(`^packages/${name}/.*\\.(js|jsx|ts|tsx)$`),
 	})),
@@ -185,22 +185,24 @@ function runSpdx(base, repoRoot) {
 }
 
 /**
- * ja-JP.yml 以外の locale YAML 変更がないかを検査する。
+ * ja-JP.yml を変更したときに ko-KR.yml と en-US.yml も揃っているかを検査する。
+ * この fork は Crowdin を使わないので、他言語ファイルを自動で埋めるものは無い。
  *
  * @param {string[]} changedFiles
  * @returns {0 | 1}
  */
 function runLocaleSafety(changedFiles) {
-	const badLocales = changedFiles.filter((file) => (
-		file.startsWith('locales/') &&
-		file.endsWith('.yml') &&
-		file !== 'locales/ja-JP.yml'
-	));
-	if (badLocales.length === 0) {
+	const changed = new Set(changedFiles);
+	if (!changed.has('locales/ja-JP.yml')) {
 		console.log('Locale safety: PASS');
 		return 0;
 	}
-	for (const file of badLocales) console.error(`forbidden locale change: ${file}`);
+	const missing = ['locales/ko-KR.yml', 'locales/en-US.yml'].filter((file) => !changed.has(file));
+	if (missing.length === 0) {
+		console.log('Locale safety: PASS');
+		return 0;
+	}
+	for (const file of missing) console.error(`locales/ja-JP.yml changed but ${file} did not: add or change the same keys there in the same commit`);
 	return 1;
 }
 

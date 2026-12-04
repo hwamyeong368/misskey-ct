@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <button
+	v-if="(!disableIfFollowing || !isFollowing) && ($i != null && $i.id != user.id) && (!userDetails.isBlocked && !userDetails.isBlocking)"
 	class="_button"
 	:class="[$style.root, { [$style.wait]: wait, [$style.active]: isFollowing || hasPendingFollowRequestFromYou, [$style.full]: full, [$style.large]: large }]"
 	:disabled="wait"
@@ -32,11 +33,20 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<span v-if="full" :class="$style.text">{{ i18n.ts.processing }}</span><MkLoading :em="true" :colored="false"/>
 	</template>
 </button>
+<div v-else-if="disableIfFollowing && isFollowing"><i class="ti ti-circle-check"></i><span style="padding-left: 3px;">{{ i18n.ts.alreadyFollowed }}</span></div>
+<button
+	v-else-if="$i && $i.id == user.id"
+	class="_button"
+	:class="[$style.root, $style.active, { [$style.full]: full, [$style.large]: large }]"
+	@click="editProfile"
+>
+	<span v-if="full" :class="$style.text">{{ i18n.ts.editProfile }}</span><i class="ti ti-pencil"></i>
+</button>
 </template>
 
 <script lang="ts" setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue';
-import * as Misskey from 'misskey-js';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import * as Misskey from 'cherrypick-js';
 import { host } from '@@/js/config.js';
 import * as os from '@/os.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
@@ -48,26 +58,38 @@ import { pleaseLogin } from '@/utility/please-login.js';
 import { $i } from '@/i.js';
 import { prefer } from '@/preferences.js';
 import { haptic } from '@/utility/haptic.js';
+import { userName } from '@/filters/user.js';
+import { useRouter } from '@/router.js';
+
+const router = useRouter();
 
 const props = withDefaults(defineProps<{
-	user: Misskey.entities.UserDetailed,
+	user: Misskey.entities.UserDetailed | Misskey.entities.UserLite,
 	full?: boolean,
 	large?: boolean,
+
+	// CherryPick
+	disableIfFollowing?: boolean,
 }>(), {
 	full: false,
 	large: false,
+
+	// CherryPick
+	disableIfFollowing: false,
 });
 
 const emit = defineEmits<{
 	(_: 'update:user', value: Misskey.entities.UserDetailed): void
 }>();
 
-const isFollowing = ref(props.user.isFollowing);
-const hasPendingFollowRequestFromYou = ref(props.user.hasPendingFollowRequestFromYou);
+// A computed, not a snapshot, so the template keeps tracking the user when the parent replaces it (e.g. after blocking)
+const userDetails = computed(() => props.user as Partial<Misskey.entities.UserDetailed>);
+const isFollowing = ref(userDetails.value.isFollowing ?? false);
+const hasPendingFollowRequestFromYou = ref(userDetails.value.hasPendingFollowRequestFromYou ?? false);
 const wait = ref(false);
 const connection = useStream().useChannel('main');
 
-if (props.user.isFollowing == null && $i) {
+if (userDetails.value.isFollowing == null && $i) {
 	misskeyApi('users/show', {
 		userId: props.user.id,
 	})
@@ -76,8 +98,8 @@ if (props.user.isFollowing == null && $i) {
 
 function onFollowChange(user: Misskey.entities.UserDetailed) {
 	if (user.id === props.user.id) {
-		isFollowing.value = user.isFollowing;
-		hasPendingFollowRequestFromYou.value = user.hasPendingFollowRequestFromYou;
+		isFollowing.value = user.isFollowing ?? false;
+		hasPendingFollowRequestFromYou.value = user.hasPendingFollowRequestFromYou ?? false;
 	}
 }
 
@@ -98,7 +120,7 @@ async function onClick() {
 		if (isFollowing.value) {
 			const { canceled } = await os.confirm({
 				type: 'warning',
-				text: i18n.tsx.unfollowConfirm({ name: mfmPlain(props.user.name || props.user.username) }),
+				text: i18n.tsx.unfollowConfirm({ name: mfmPlain(userName(props.user)) }),
 			});
 
 			if (canceled) {
@@ -143,10 +165,12 @@ async function onClick() {
 				userId: props.user.id,
 				withReplies: prefer.s.defaultFollowWithReplies,
 			});
-			emit('update:user', {
-				...props.user,
-				withReplies: prefer.s.defaultFollowWithReplies,
-			});
+			if ('isFollowing' in props.user) {
+				emit('update:user', {
+					...props.user,
+					withReplies: prefer.s.defaultFollowWithReplies,
+				} as Misskey.entities.UserDetailed);
+			}
 			hasPendingFollowRequestFromYou.value = true;
 
 			if ($i == null) {
@@ -174,6 +198,10 @@ async function onClick() {
 	} finally {
 		wait.value = false;
 	}
+}
+
+function editProfile() {
+	router.push('/settings/profile');
 }
 
 onMounted(() => {

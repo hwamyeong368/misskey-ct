@@ -24,7 +24,7 @@ const iconUrl = (name: BadgeNames): string => `/static-assets/tabler-badges/${na
 /* How to add a new badge:
  * 1. Find the icon and download png from https://tabler-icons.io/
  * 2. vips resize ~/Downloads/icon-name.png vipswork.png 0.4; vips scRGB2BW vipswork.png ~/icon-name.png"[compression=9,strip]"; rm vipswork.png;
- * 3. mv ~/icon-name.png ~/misskey/packages/backend/assets/tabler-badges/
+ * 3. mv ~/icon-name.png ~/cherrypick/packages/backend/assets/tabler-badges/
  * 4. Add 'icon-name' to BadgeNames
  * 5. Add `badge: iconUrl('icon-name'),`
  */
@@ -56,19 +56,29 @@ async function composeNotification(data: PushNotificationDataMap[keyof PushNotif
 				case 'follow': {
 					// users/showの型定義をswos.apiへ当てはめるのが困難なのでapiFetch.requestを直接使用
 					const account = await getAccountFromId(data.userId);
-					if (!account) return null;
-					const userDetail = await cli.request('users/show', { userId: data.body.userId }, account.token);
+
+					let actions = [
+						{
+							action: 'follow',
+							title: i18n.ts._notification._actions.followBack,
+						},
+					];
+
+					if (account) {
+						try {
+							const userDetail = await cli.request('users/show', { userId: data.body.userId }, account.token);
+							if (userDetail.isFollowing) {
+								actions = [];
+							}
+						} catch { }
+					}
+
 					return [i18n.ts._notification.youWereFollowed, {
-						body: getUserName(data.body.user),
+						body: `${getUserName(data.body.user)} (@${data.body.user.username}${data.body.user.host != null ? '@' + data.body.user.host : ''})`,
 						icon: data.body.user.avatarUrl ?? undefined,
 						badge: iconUrl('user-plus'),
 						data,
-						actions: userDetail.isFollowing ? [] : [
-							{
-								action: 'follow',
-								title: i18n.ts._notification._actions.followBack,
-							},
-						],
+						actions,
 					}];
 				}
 
@@ -144,6 +154,7 @@ async function composeNotification(data: PushNotificationDataMap[keyof PushNotif
 				case 'reaction': {
 					let reaction = data.body.reaction;
 					let badge: string | undefined;
+					const reaction1 = data.body.reaction;
 
 					if (reaction.startsWith(':')) {
 						// カスタム絵文字の場合
@@ -162,8 +173,8 @@ async function composeNotification(data: PushNotificationDataMap[keyof PushNotif
 					}
 
 					const tag = `reaction:${data.body.note.id}`;
-					return [`${reaction} ${getUserName(data.body.user)}`, {
-						body: data.body.note.text ?? '',
+					return [i18n.tsx._notification.youGotReact({ name: getUserName(data.body.user) }), {
+						body: (reaction1.startsWith(':') ? `:${ reaction }:` : `${ reaction }` + '\n' + data.body.note.text),
 						icon: data.body.user.avatarUrl ?? undefined,
 						tag,
 						badge,
@@ -179,7 +190,7 @@ async function composeNotification(data: PushNotificationDataMap[keyof PushNotif
 
 				case 'receiveFollowRequest':
 					return [i18n.ts._notification.youReceivedFollowRequest, {
-						body: getUserName(data.body.user),
+						body: `${getUserName(data.body.user)} (@${data.body.user.username}${data.body.user.host != null ? '@' + data.body.user.host : ''})`,
 						icon: data.body.user.avatarUrl ?? undefined,
 						badge: iconUrl('user-plus'),
 						data,
@@ -197,10 +208,27 @@ async function composeNotification(data: PushNotificationDataMap[keyof PushNotif
 
 				case 'followRequestAccepted':
 					return [i18n.ts._notification.yourFollowRequestAccepted, {
-						body: getUserName(data.body.user),
+						body: `${getUserName(data.body.user)} (@${data.body.user.username}${data.body.user.host != null ? '@' + data.body.user.host : ''})`,
 						icon: data.body.user.avatarUrl ?? undefined,
 						badge: iconUrl('circle-check'),
 						data,
+					}];
+
+				case 'groupInvited':
+					return [i18n.tsx._notification.youWereInvitedToGroup({ userName: getUserName(data.body.user) }), {
+						body: data.body.invitation.group.name,
+						badge: iconUrl('users'),
+						data,
+						actions: [
+							{
+								action: 'accept',
+								title: i18n.ts.accept,
+							},
+							{
+								action: 'reject',
+								title: i18n.ts.reject,
+							},
+						],
 					}];
 
 				case 'chatRoomInvitationReceived':
@@ -231,6 +259,7 @@ async function composeNotification(data: PushNotificationDataMap[keyof PushNotif
 
 				case 'login':
 					return [i18n.ts._notification.login, {
+						body: i18n.tsx._notification.loginDescription({ ip: data.body.ip, text: i18n.ts.regenerateLoginToken }),
 						badge: iconUrl('login-2'),
 						data,
 					}];
@@ -314,7 +343,8 @@ async function composeNotification(data: PushNotificationDataMap[keyof PushNotif
 					renotify: true,
 				}];
 			} else {
-				return [`${getUserName(data.body.fromUser)}: ${data.body.text}`, {
+				return [`${getUserName(data.body.fromUser)}`, {
+					body: `${data.body.text}`,
 					icon: data.body.fromUser.avatarUrl ?? undefined,
 					badge: iconUrl('messages'),
 					tag: `chat:user:${data.body.fromUserId}`,
@@ -332,7 +362,7 @@ export async function createEmptyNotification(): Promise<void> {
 	await globalThis.registration.showNotification(
 		(new URL(origin)).host,
 		{
-			body: `Misskey v${_VERSION_}`,
+			body: `CherryPick v${_VERSION_}`,
 			silent: true,
 			badge: iconUrl('null'),
 			tag: 'read_notification',

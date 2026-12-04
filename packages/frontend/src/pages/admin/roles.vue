@@ -13,8 +13,13 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<MkButton primary rounded @click="updateBaseRole">{{ i18n.ts.save }}</MkButton>
 				</template>
 				<div class="_gaps_s">
-					<MkInput v-model="baseRoleQ" type="search">
+					<MkInput ref="baseRoleQEl" v-model="baseRoleQ" type="search">
 						<template #prefix><i class="ti ti-search"></i></template>
+						<template v-if="baseRoleQ != ''" #suffix>
+							<button type="button" :class="$style.deleteBtn" tabindex="-1" @click="baseRoleQ = ''; baseRoleQEl?.focus();">
+								<i class="ti ti-x"></i>
+							</button>
+						</template>
 					</MkInput>
 
 					<XPolicyEditor
@@ -24,7 +29,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 					/>
 				</div>
 			</MkFolder>
-			<MkButton primary rounded @click="create"><i class="ti ti-plus"></i> {{ i18n.ts._role.new }}</MkButton>
 			<div class="_gaps_s">
 				<MkFoldableSection>
 					<template #header>{{ i18n.ts._role.manualRoles }}</template>
@@ -45,7 +49,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, useTemplateRef } from 'vue';
 import MkInput from '@/components/MkInput.vue';
 import MkFolder from '@/components/MkFolder.vue';
 import MkButton from '@/components/MkButton.vue';
@@ -62,6 +66,7 @@ import { deepClone } from '@/utility/clone.js';
 
 const router = useRouter();
 const baseRoleQ = ref('');
+const baseRoleQEl = useTemplateRef('baseRoleQEl');
 
 const roles = await misskeyApi('admin/roles/list');
 
@@ -69,7 +74,7 @@ const policies = reactive(deepClone(instance.policies));
 
 async function updateBaseRole() {
 	await os.apiWithDialog('admin/roles/update-default-policies', {
-		//@ts-expect-error misskey-js側の型定義が不十分
+		//@ts-expect-error cherrypick-js側の型定義が不十分
 		policies,
 	});
 	fetchInstance(true);
@@ -79,7 +84,11 @@ function create() {
 	router.push('/admin/roles/new');
 }
 
-const headerActions = computed(() => []);
+const headerActions = computed(() => [{
+	icon: 'ti ti-plus',
+	text: i18n.ts._role.new,
+	handler: create,
+}]);
 
 const headerTabs = computed(() => []);
 
@@ -90,5 +99,16 @@ definePage(() => ({
 </script>
 
 <style lang="scss" module>
-
+.deleteBtn {
+	position: relative;
+	z-index: 2;
+	margin: 0 auto;
+	border: none;
+	background: none;
+	color: inherit;
+	font-size: 0.8em;
+	cursor: pointer;
+	pointer-events: auto;
+	-webkit-tap-highlight-color: transparent;
+}
 </style>

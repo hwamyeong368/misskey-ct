@@ -8,7 +8,7 @@ import * as yaml from 'js-yaml';
 import fs from "node:fs";
 
 export function isConcurrentIndexMigrationEnabled() {
-	return process.env.MISSKEY_MIGRATION_CREATE_INDEX_CONCURRENTLY === '1';
+	return process.env.CHERRYPICK_MIGRATION_CREATE_INDEX_CONCURRENTLY === '1';
 }
 
 let loadedConfigCache = undefined;

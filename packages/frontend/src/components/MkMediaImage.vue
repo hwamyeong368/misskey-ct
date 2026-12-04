@@ -4,11 +4,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<!-- kyunet: feat/llm-translation - feat/image-translation -->
-<div :class="[hide ? $style.hidden : $style.visible, (image.isSensitive && prefer.s.highlightSensitiveMedia) && $style.sensitive, kyunetSelected && $style.kyunetSelected]" @click="onClick" @contextmenu.stop="onContextmenu">
+<div :role="hide && controls ? 'button' : undefined" :tabindex="hide && controls ? 0 : undefined" :class="[hide ? $style.hidden : $style.visible, (image.isSensitive && prefer.s.highlightSensitiveMedia) && $style.sensitive]" @keydown.enter.self.stop="controls && hide && reveal()" @keydown.space.self.prevent.stop="controls && hide && reveal()" @click="onClick" @dblclick="onDblClick" @mouseenter="setInteraction(true)" @mouseleave="setInteraction(false)" @touchstart="setInteraction(true)" @touchend="setInteraction(false)" @touchcancel="setInteraction(false)" @contextmenu.stop="onContextmenu">
 	<component
-		:is="disableImageLink ? 'div' : 'a'"
-		v-bind="disableImageLink ? {
+		:is="(disableImageLink || hide) ? 'div' : 'a'"
+		v-bind="(disableImageLink || hide) ? {
 			title: image.name,
 			class: $style.imageContainer,
 		} : {
@@ -52,13 +51,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<div :class="$style.hiddenTextWrapper">
 				<b v-if="image.isSensitive" style="display: block;"><i class="ti ti-eye-exclamation"></i> {{ i18n.ts.sensitive }}{{ prefer.s.dataSaver.media ? ` (${i18n.ts.image}${image.size ? ' ' + bytes(image.size) : ''})` : '' }}</b>
 				<b v-else style="display: block;"><i class="ti ti-photo"></i> {{ prefer.s.dataSaver.media && image.size ? bytes(image.size) : i18n.ts.image }}</b>
-				<span v-if="controls" style="display: block;">{{ i18n.ts.clickToShow }}</span>
+				<span v-if="controls" style="display: block;">{{ clickToShowMessage }}</span>
 			</div>
 		</div>
 	</template>
 	<template v-else-if="controls">
 		<div :class="$style.indicators">
-			<div v-if="['image/gif', 'image/apng'].includes(image.type)" :class="$style.indicator">GIF</div>
+			<div v-if="['image/gif'].includes(image.type)" :class="$style.indicator">GIF</div>
+			<div v-if="['image/apng'].includes(image.type)" :class="$style.indicator">APNG</div>
 			<div v-if="image.comment" :class="$style.indicator">ALT</div>
 			<div v-if="image.isSensitive" :class="$style.indicator" style="color: var(--MI_THEME-warn);" :title="i18n.ts.sensitive"><i class="ti ti-eye-exclamation"></i></div>
 		</div>
@@ -69,9 +69,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-// kyunet: feat/llm-translation - feat/image-translation
-import { watch, ref, computed, inject } from 'vue';
-import * as Misskey from 'misskey-js';
+import { watch, ref, computed, onMounted, onUnmounted } from 'vue';
+import MkRippleEffect from '@/components/MkRippleEffect.vue';
+import * as Misskey from 'cherrypick-js';
 import type { MediaComponentExposes } from '@/types/media-component.js';
 import { getStaticImageUrl } from '@/utility/media-proxy.js';
 import bytes from '@/filters/bytes.js';
@@ -81,9 +81,6 @@ import * as os from '@/os.js';
 import { prefer } from '@/preferences.js';
 import { shouldHideFileByDefault, canRevealFile } from '@/utility/sensitive-file.js';
 import { getFileMenu } from '@/utility/get-file-menu.js';
-// kyunet: feat/llm-translation - feat/image-translation
-import { KYUNET_IMAGE_TRANSLATION_KEY } from '@/composables/use-kyunet-image-translation.js';
-import type { MenuItem } from '@/types/menu.js';
 
 const props = withDefaults(defineProps<{
 	image: Misskey.entities.DriveFile;
@@ -104,30 +101,75 @@ const emit = defineEmits<{
 
 const hide = ref(true);
 
+const playAnimation = ref(true);
+if (prefer.s.showingAnimatedImages === 'interaction') playAnimation.value = false;
+let playAnimationTimer: number | undefined;
 const url = computed(() => (props.raw || prefer.s.loadRawImages)
 	? props.image.url
-	: prefer.s.disableShowingAnimatedImages
+	: (prefer.s.disableShowingAnimatedImages || prefer.s.dataSaver.media) || (['interaction', 'inactive'].includes(<string>prefer.s.showingAnimatedImages) && !playAnimation.value)
 		? getStaticImageUrl(props.image.url)
 		: props.image.thumbnailUrl!,
 );
 
+const clickToShowMessage = computed(() => prefer.s.nsfwOpenBehavior === 'click'
+	? i18n.ts.clickToShow
+	// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+	: prefer.s.nsfwOpenBehavior === 'doubleClick'
+		? i18n.ts.doubleClickToShow
+		: '',
+);
+
+async function reveal() {
+	if (await canRevealFile(props.image)) hide.value = false;
+}
+
 async function onClick(ev: PointerEvent) {
-	if (!props.controls) {
+	if (!props.controls || !hide.value) {
 		emit('mediaClick', ev);
 		return;
 	}
 
-	if (hide.value) {
-		ev.stopPropagation();
-		if (!(await canRevealFile(props.image))) {
-			return;
-		}
-
-		hide.value = false;
-	} else {
-		emit('mediaClick', ev);
+	ev.stopPropagation();
+	if (prefer.s.nsfwOpenBehavior === 'doubleClick') {
+		const { dispose } = os.popup(MkRippleEffect, { x: ev.clientX, y: ev.clientY }, {
+			end: () => dispose(),
+		});
+		return;
 	}
+	await reveal();
 }
+
+async function onDblClick(ev: MouseEvent) {
+	if (!props.controls || !hide.value || prefer.s.nsfwOpenBehavior !== 'doubleClick') return;
+	ev.stopPropagation();
+	await reveal();
+}
+
+function setInteraction(active: boolean) {
+	if (prefer.s.showingAnimatedImages === 'interaction') playAnimation.value = active;
+}
+
+function resetTimer() {
+	playAnimation.value = true;
+	window.clearTimeout(playAnimationTimer);
+	playAnimationTimer = window.setTimeout(() => playAnimation.value = false, 5000);
+}
+
+onMounted(() => {
+	if (prefer.s.showingAnimatedImages === 'inactive') {
+		resetTimer();
+		window.addEventListener('mousemove', resetTimer);
+		window.addEventListener('touchstart', resetTimer);
+		window.addEventListener('touchend', resetTimer);
+	}
+});
+
+onUnmounted(() => {
+	window.clearTimeout(playAnimationTimer);
+	window.removeEventListener('mousemove', resetTimer);
+	window.removeEventListener('touchstart', resetTimer);
+	window.removeEventListener('touchend', resetTimer);
+});
 
 // Plugin:register_note_view_interruptor を使って書き換えられる可能性があるためwatchする
 watch(() => props.image, (newImage) => {
@@ -137,25 +179,12 @@ watch(() => props.image, (newImage) => {
 	immediate: true,
 });
 
-// kyunet: feat/llm-translation - feat/image-translation
-const kyunetImageTranslation = inject(KYUNET_IMAGE_TRANSLATION_KEY, null);
-const kyunetSelected = computed(() => kyunetImageTranslation?.selectedFileId.value === props.image.id);
-
-// the translation item goes on top of the upstream file menu
-function menuItems(): MenuItem[] {
-	const items = getFileMenu(props.image, (newHide) => { hide.value = newHide; });
-	if (kyunetImageTranslation == null || !kyunetImageTranslation.canOpen(props.image.id)) return items;
-	return [{ text: i18n.ts._kyunetTranslation.translateImage, icon: 'ti ti-language', action: () => kyunetImageTranslation.open(props.image.id) }, { type: 'divider' }, ...items];
-}
-
 function showMenu(ev: PointerEvent) {
-	// kyunet: feat/llm-translation - feat/image-translation
-	os.popupMenu(menuItems(), (ev.currentTarget ?? ev.target ?? undefined) as HTMLElement | undefined);
+	os.popupMenu(getFileMenu(props.image, (newHide) => { hide.value = newHide; }), (ev.currentTarget ?? ev.target ?? undefined) as HTMLElement | undefined);
 }
 
 function onContextmenu(ev: PointerEvent) {
-	// kyunet: feat/llm-translation - feat/image-translation
-	os.contextMenu(menuItems(), ev);
+	os.contextMenu(getFileMenu(props.image, (newHide) => { hide.value = newHide; }), ev);
 }
 
 defineExpose<MediaComponentExposes>({
@@ -166,6 +195,7 @@ defineExpose<MediaComponentExposes>({
 <style lang="scss" module>
 .hidden {
 	position: relative;
+	-webkit-tap-highlight-color: transparent;
 }
 
 .sensitive {
@@ -182,12 +212,6 @@ defineExpose<MediaComponentExposes>({
 		border-radius: inherit;
 		box-shadow: inset 0 0 0 4px var(--MI_THEME-warn);
 	}
-}
-
-// kyunet: feat/llm-translation - feat/image-translation
-.kyunetSelected {
-	outline: 2px solid var(--MI_THEME-accent);
-	outline-offset: -2px;
 }
 
 .hiddenText {
@@ -212,6 +236,7 @@ defineExpose<MediaComponentExposes>({
 
 .visible {
 	position: relative;
+	-webkit-tap-highlight-color: transparent;
 	//box-shadow: 0 0 0 1px var(--MI_THEME-divider) inset;
 	background: var(--MI_THEME-bg);
 	background-size: 16px 16px;

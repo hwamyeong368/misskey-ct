@@ -11,7 +11,7 @@ import { ReversiGameEntityService } from '@/core/entities/ReversiGameEntityServi
 import { isJsonObject } from '@/misc/json-value.js';
 import type { JsonObject, JsonValue } from '@/misc/json-value.js';
 import Channel, { type ChannelRequest } from '../channel.js';
-import { reversiUpdateKeys } from 'misskey-js';
+import { reversiUpdateKeys } from 'cherrypick-js';
 import { REQUEST } from '@nestjs/core';
 
 @Injectable({ scope: Scope.TRANSIENT })
@@ -63,6 +63,9 @@ export class ReversiGameChannel extends Channel {
 				this.putStone(body.pos, body.id);
 				break;
 			case 'claimTimeIsUp': this.claimTimeIsUp(); break;
+			case 'reaction':
+				if (typeof body !== 'string') return;
+				this.sendReaction(body); break;
 		}
 	}
 
@@ -99,6 +102,13 @@ export class ReversiGameChannel extends Channel {
 		if (this.user == null) return;
 
 		this.reversiService.checkTimeout(this.gameId!);
+	}
+
+	@bindThis
+	private async sendReaction(reaction: string) {
+		if (this.user == null) return;
+
+		this.reversiService.sendReaction(this.gameId!, this.user, reaction);
 	}
 
 	@bindThis

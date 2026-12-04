@@ -6,7 +6,8 @@ import { visualizer } from 'rollup-plugin-visualizer';
 import type { PluginOption, UserConfig } from 'vite';
 import { defineConfig } from 'vite';
 import { load as loadYaml } from 'js-yaml';
-import { promises as fsp } from 'fs';
+import { promises as fsp, readFileSync } from 'fs';
+import { execaSync } from 'execa';
 
 import locales from 'i18n';
 import meta from '../../package.json';
@@ -22,13 +23,26 @@ import { Features } from 'lightningcss';
 const url = process.env.NODE_ENV === 'development' ? (loadYaml(await fsp.readFile('../../.config/default.yml', 'utf-8')) as any).url : null;
 const host = url ? (new URL(url)).hostname : undefined;
 
+// Get local git commit hash
+function getGitHash(): string {
+	try {
+		const result = execaSync('git', ['rev-parse', 'HEAD'], { cwd: path.resolve(__dirname, '../..') });
+		return result.stdout.trim();
+	} catch (error) {
+		console.warn('Failed to get git hash:', error);
+		return 'unknown';
+	}
+}
+
+const gitHash = getGitHash();
+
 const extensions = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.json', '.json5', '.svg', '.sass', '.scss', '.css', '.vue'];
 
 function getBundleVisualizerPlugin(): PluginOption[] {
 	if (process.env.FRONTEND_BUNDLE_VISUALIZER !== 'true') return [];
 
 	const visualizerOptions = {
-		title: 'Misskey frontend bundle visualizer',
+		title: 'CherryPick frontend bundle visualizer',
 		gzipSize: true,
 		brotliSize: true,
 		projectRoot: path.resolve(__dirname, '../..'),
@@ -81,6 +95,17 @@ const externalPackages = [
 			return match
 				? `https://esm.sh/shiki@${packageInfo.dependencies.shiki}/${match['subPkg']}`
 				: id;
+		},
+	},
+	// tinyld가 특수 UTF-8 문자를 사용하므로 Vite 빌드 과정에서 제외하고 CDN을 통해 로드함.
+	// https://github.com/komodojp/tinyld/issues/29#issuecomment-2165835459
+	{
+		name: 'tinyld',
+		match: /^tinyld$/,
+		path(): string {
+			// package.jsonの範囲指定ではなく、ロックファイルでインストールされた正確なバージョンを使う
+			const { version } = JSON.parse(readFileSync(path.resolve(__dirname, 'node_modules/tinyld/package.json'), 'utf-8')) as { version: string };
+			return `https://cdn.jsdelivr.net/npm/tinyld@${version}/dist/tinyld.normal.node.mjs`;
 		},
 	},
 ];
@@ -190,10 +215,12 @@ export function getConfig(): UserConfig {
 
 		define: {
 			_VERSION_: JSON.stringify(meta.version),
+			_BASEDMISSKEYVERSION_: JSON.stringify(meta.basedMisskeyVersion),
+			_GIT_HASH_: JSON.stringify(gitHash),
 			_LANGS_: JSON.stringify(Object.entries(locales).map(([k, v]) => [k, v._lang_])),
 			_ENV_: JSON.stringify(process.env.NODE_ENV),
 			_DEV_: process.env.NODE_ENV !== 'production',
-			_PERF_PREFIX_: JSON.stringify('Misskey:'),
+			_PERF_PREFIX_: JSON.stringify('CherryPick:'),
 			__VUE_OPTIONS_API__: false,
 			__VUE_PROD_DEVTOOLS__: false,
 		},
@@ -203,6 +230,14 @@ export function getConfig(): UserConfig {
 				'chrome130',
 				'firefox132',
 				'safari18.2',
+			],
+			// iOS Safari を CSS の対象に含めないと、lightningcss が -webkit-text-size-adjust を
+			// 不要なものとして削り、iOS で横向きにしたときに本文が自動で拡大されてしまう
+			cssTarget: [
+				'chrome130',
+				'firefox132',
+				'safari18.2',
+				'ios18.2',
 			],
 			manifest: 'manifest.json',
 			rolldownOptions: {
@@ -250,7 +285,7 @@ export function getConfig(): UserConfig {
 
 			// https://vitejs.dev/guide/dep-pre-bundling.html#monorepos-and-linked-dependencies
 			commonjsOptions: {
-				include: [/misskey-js/, /misskey-reversi/, /misskey-bubble-game/, /node_modules/],
+				include: [/cherrypick-js/, /misskey-reversi/, /misskey-bubble-game/, /node_modules/],
 			},
 		},
 

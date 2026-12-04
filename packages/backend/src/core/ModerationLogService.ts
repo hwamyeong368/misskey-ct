@@ -11,8 +11,8 @@ import { IdService } from '@/core/IdService.js';
 import { bindThis } from '@/decorators.js';
 import type { ModerationLogPayloads } from '@/types.js';
 import { moderationLogTypes } from '@/types.js';
-import { redactSystemWebhookLog } from '@/misc/redact-system-webhook-log.js';
 import { redactServerSettingsLog } from '@/misc/redact-server-settings-log.js';
+import { redactSystemWebhookLog } from '@/misc/redact-system-webhook-log.js';
 
 @Injectable()
 export class ModerationLogService {
@@ -26,11 +26,10 @@ export class ModerationLogService {
 
 	@bindThis
 	public async log<T extends typeof moderationLogTypes[number]>(moderator: { id: MiUser['id'] }, type: T, info?: ModerationLogPayloads[T]) {
-		const stored = info == null
-			? {}
-			: type === 'updateServerSettings'
-				? redactServerSettingsLog(info as { before?: unknown; after?: unknown })
-				: redactSystemWebhookLog(type, info);
+		// サーバー設定の変更前後には外部サービスの認証情報が含まれるので、値を伏せてから残す
+		const stored = info == null ? {} : type === 'updateServerSettings'
+			? redactServerSettingsLog(info as ModerationLogPayloads['updateServerSettings'])
+			: redactSystemWebhookLog(type, info);
 
 		await this.moderationLogsRepository.insert({
 			id: this.idService.gen(),

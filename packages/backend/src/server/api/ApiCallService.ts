@@ -6,6 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as stream from 'node:stream/promises';
+import * as dns from 'node:dns';
 import { Inject, Injectable } from '@nestjs/common';
 import { DI } from '@/di-symbols.js';
 import { getIpHash } from '@/misc/get-ip-hash.js';
@@ -18,6 +19,7 @@ import { bindThis } from '@/decorators.js';
 import { RoleService } from '@/core/RoleService.js';
 import { TelemetryService } from '@/core/telemetry/TelemetryService.js';
 import type { Config } from '@/config.js';
+import type { FlashToken } from '@/misc/flash-token.js';
 import { ApiError } from './error.js';
 import { RateLimiterService } from './RateLimiterService.js';
 import { ApiLoggerService } from './ApiLoggerService.js';
@@ -31,7 +33,8 @@ const accessDenied = {
 	message: 'Access denied.',
 	code: 'ACCESS_DENIED',
 	id: '56f35758-7dd5-468b-8439-5d6fb8ec9b8e',
-};
+	kind: 'permission',
+} as const;
 
 /**
  * multipartのpartを一時ファイルへ書き出す。
@@ -109,7 +112,7 @@ export class ApiCallService implements OnApplicationShutdown {
 	#sendApiError(reply: FastifyReply, err: ApiError): void {
 		let statusCode = err.httpStatusCode;
 		if (err.httpStatusCode === 401) {
-			reply.header('WWW-Authenticate', 'Bearer realm="Misskey"');
+			reply.header('WWW-Authenticate', 'Bearer realm="CherryPick"');
 		} else if (err.code === 'RATE_LIMIT_EXCEEDED') {
 			const info: unknown = err.info;
 			const unixEpochInSeconds = Date.now();
@@ -121,12 +124,12 @@ export class ApiCallService implements OnApplicationShutdown {
 				this.logger.warn(`rate limit information has unexpected type ${typeof(err.info?.reset)}`);
 			}
 		} else if (err.kind === 'client') {
-			reply.header('WWW-Authenticate', `Bearer realm="Misskey", error="invalid_request", error_description="${err.message}"`);
+			reply.header('WWW-Authenticate', `Bearer realm="CherryPick", error="invalid_request", error_description="${err.message}"`);
 			statusCode = statusCode ?? 400;
 		} else if (err.kind === 'permission') {
 			// (ROLE_PERMISSION_DENIEDは関係ない)
 			if (err.code === 'PERMISSION_DENIED') {
-				reply.header('WWW-Authenticate', `Bearer realm="Misskey", error="insufficient_scope", error_description="${err.message}"`);
+				reply.header('WWW-Authenticate', `Bearer realm="CherryPick", error="insufficient_scope", error_description="${err.message}"`);
 			}
 			statusCode = statusCode ?? 403;
 		} else if (!statusCode) {
@@ -138,7 +141,7 @@ export class ApiCallService implements OnApplicationShutdown {
 	#sendAuthenticationError(reply: FastifyReply, err: unknown): void {
 		if (err instanceof AuthenticationError) {
 			const message = 'Authentication failed. Please ensure your token is correct.';
-			reply.header('WWW-Authenticate', `Bearer realm="Misskey", error="invalid_token", error_description="${message}"`);
+			reply.header('WWW-Authenticate', `Bearer realm="CherryPick", error="invalid_token", error_description="${message}"`);
 			this.send(reply, 401, new ApiError({
 				message: 'Authentication failed. Please ensure your token is correct.',
 				code: 'AUTHENTICATION_FAILED',
@@ -209,8 +212,8 @@ export class ApiCallService implements OnApplicationShutdown {
 			return Promise.resolve();
 		}
 
-		return this.telemetryService.startSpan('API: ' + endpoint.name, () => this.authenticateService.authenticate(token).then(([user, app]) => {
-			const call = this.call(endpoint, user, app, body, null, request).then((res) => {
+		return this.telemetryService.startSpan('API: ' + endpoint.name, () => this.authenticateService.authenticate(token).then(([user, app, flashToken]) => {
+			const call = this.call(endpoint, user, app, flashToken, body, null, request).then((res) => {
 				if (request.method === 'GET' && endpoint.meta.cacheSec && !token && !user) {
 					reply.header('Cache-Control', `public, max-age=${endpoint.meta.cacheSec}`);
 				}
@@ -279,8 +282,8 @@ export class ApiCallService implements OnApplicationShutdown {
 				return;
 			}
 
-			return await this.telemetryService.startSpan('API: ' + endpoint.name, () => this.authenticateService.authenticate(token).then(([user, app]) => {
-				const call = this.call(endpoint, user, app, fields, {
+			return await this.telemetryService.startSpan('API: ' + endpoint.name, () => this.authenticateService.authenticate(token).then(([user, app, flashToken]) => {
+				const call = this.call(endpoint, user, app, flashToken, fields, {
 					name: multipartData.filename,
 					path: path,
 				}, request).then((res) => {
@@ -325,7 +328,7 @@ export class ApiCallService implements OnApplicationShutdown {
 	}
 
 	@bindThis
-	private logIp(request: FastifyRequest, user: MiLocalUser) {
+	private async logIp(request: FastifyRequest, user: MiLocalUser) {
 		if (!this.meta.enableIpLogging) return;
 		const ip = request.ip;
 		const ips = this.userIpHistories.get(user.id);
@@ -336,11 +339,22 @@ export class ApiCallService implements OnApplicationShutdown {
 				ips.add(ip);
 			}
 
+			let hostNames: string[] | undefined = undefined;
+
 			try {
-				this.userIpsRepository.createQueryBuilder().insert().values({
+				const names = await dns.promises.reverse(ip);
+				hostNames = names.map(x =>
+					x.length < 512 ? x : x.substring(0, 512));
+			} catch (e) {
+				console.log(e);
+			}
+
+			try {
+				await this.userIpsRepository.createQueryBuilder().insert().values({
 					createdAt: new Date(),
 					userId: user.id,
 					ip: ip,
+					dnsNames: hostNames,
 				}).orIgnore(true).execute();
 			} catch {
 			}
@@ -352,6 +366,7 @@ export class ApiCallService implements OnApplicationShutdown {
 		ep: IEndpoint & { exec: any },
 		user: MiLocalUser | null | undefined,
 		token: MiAccessToken | null | undefined,
+		flashToken: FlashToken | null | undefined,
 		data: any,
 		file: {
 			name: string;
@@ -359,7 +374,7 @@ export class ApiCallService implements OnApplicationShutdown {
 		} | null,
 		request: FastifyRequest<{ Body: Record<string, unknown> | undefined, Querystring: Record<string, unknown> }>,
 	) {
-		const isSecure = user != null && token == null;
+		const isSecure = user != null && token == null && flashToken == null;
 
 		if (ep.meta.secure && !isSecure) {
 			throw new ApiError(accessDenied);
@@ -449,7 +464,7 @@ export class ApiCallService implements OnApplicationShutdown {
 			}
 		}
 
-		// 未ログイン時は既定ポリシーで判定
+		// Endpoints that allow anonymous access are checked against the default policies when not signed in
 		if (ep.meta.requiredRolePolicy != null && (user == null || this.meta.rootUserId !== user.id)) {
 			const myRoles = user != null ? await this.roleService.getUserRoles(user.id) : [];
 			const policies = await this.roleService.getUserPolicies(user?.id ?? null);
@@ -470,6 +485,14 @@ export class ApiCallService implements OnApplicationShutdown {
 				code: 'PERMISSION_DENIED',
 				kind: 'permission',
 				id: '1370e5b7-d4eb-4566-bb1d-7748ee6a1838',
+			});
+		}
+
+		if (flashToken && ep.meta.kind && !flashToken.permissions.some(p => p === ep.meta.kind)) {
+			throw new ApiError({
+				message: 'Your flash does not have the necessary permissions to use this endpoint.',
+				code: 'PERMISSION_DENIED',
+				id: '11924d17-113a-4ab0-954a-c567ee8a6ce5',
 			});
 		}
 
@@ -496,7 +519,7 @@ export class ApiCallService implements OnApplicationShutdown {
 
 		// The API span starts in handleRequest/handleMultipartRequest so it also covers
 		// authentication, rate limiting, and parameter validation.
-		return await ep.exec(data, user, token, file, request.ip, request.headers)
+		return await ep.exec(data, user, token, flashToken, file, request.ip, request.headers)
 			.catch((err: Error) => this.#onExecError(ep, data, err, user?.id));
 	}
 

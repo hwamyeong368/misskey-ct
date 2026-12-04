@@ -31,17 +31,17 @@ SPDX-License-Identifier: AGPL-3.0-only
 	</MkDraggable>
 	<p
 		:class="[$style.remain, {
-			[$style.exceeded]: props.modelValue.length > 16,
+			[$style.exceeded]: props.modelValue.length > props.max,
 		}]"
 	>
-		{{ props.modelValue.length }}/16
+		{{ props.modelValue.length }}/{{ props.max }}
 	</p>
 </div>
 </template>
 
 <script lang="ts" setup>
 import { inject } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import type { MenuItem } from '@/types/menu';
 import { copyToClipboard } from '@/utility/copy-to-clipboard';
 import MkDriveFileThumbnail from '@/components/MkDriveFileThumbnail.vue';
@@ -56,11 +56,12 @@ import { globalEvents } from '@/events.js';
 import type { Content } from '@/components/MkLightbox.item.vue';
 import { isPreviewable, getType } from '@/utility/lightbox.js';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
 	modelValue: Misskey.entities.DriveFile[];
 	detachMediaFn?: (id: string) => void;
 	getAccountToken?: () => string | null | undefined;
-}>();
+	max?: number;
+}>(), { max: 16 });
 
 const mock = inject(DI.mock, false);
 

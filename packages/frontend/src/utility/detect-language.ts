@@ -5,7 +5,7 @@
 
 import { detect } from 'tinyld';
 import * as mfm from 'mfc-js';
-import type { Note } from 'misskey-js/entities.js';
+import type { Note } from 'cherrypick-js/entities.js';
 
 export default function detectLanguage(text: string): string {
 	const nodes = mfm.parse(text);

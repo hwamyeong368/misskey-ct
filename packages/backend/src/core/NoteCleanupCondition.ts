@@ -4,7 +4,7 @@
  */
 import RE2 from 're2';
 
-import type { entities } from 'misskey-js';
+import type { entities } from 'cherrypick-js';
 
 export type CleanupOperator = entities.NoteCleanupOperator;
 export type CleanupTarget = entities.NoteCleanupTarget;

@@ -43,7 +43,7 @@ vi.mock('@/preferences.js', async () => {
 		animation: false, enableHighQualityImagePlaceholders: false,
 		dataSaver: { media: false, avatar: false, urlPreview: false, code: false },
 		showAvatarDecorations: true, showRemoteAvatarDecorations: true,
-		mutedAvatarDecorationUsers: [], mutedAvatarDecorations: [], deidentifyMutedUsers: true,
+		mutedAvatarDecorationUsers: [], deidentifyMutedUsers: true,
 	}) };
 });
 vi.mock('@/os.js', async importOriginal => ({ ...await importOriginal<typeof import('@/os.js')>(), alert: mocks.alert }));

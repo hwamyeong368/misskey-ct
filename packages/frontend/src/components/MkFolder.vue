@@ -7,10 +7,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 <div ref="rootEl" :class="$style.root" role="group" :aria-expanded="opened">
 	<MkStickyContainer>
 		<template #header>
-			<button :class="[$style.header, { [$style.opened]: opened }]" class="_button" role="button" data-testid="folder-header" @click="toggle">
+			<button :class="[$style.header, { [$style.opened]: opened, [$style.inactive]: inactive || isArchived }]" class="_button" role="button" :aria-expanded="accessible ? opened : undefined" :aria-labelledby="accessible ? labelId : undefined" data-testid="folder-header" @click="toggle">
 				<div :class="$style.headerIcon"><slot name="icon"></slot></div>
 				<div :class="$style.headerText">
-					<div :class="$style.headerTextMain">
+					<div :id="accessible ? labelId : undefined" :class="$style.headerTextMain">
 						<MkCondensedLine :minScale="2 / 3"><slot name="label"></slot></MkCondensedLine>
 					</div>
 					<div :class="$style.headerTextSub">
@@ -20,6 +20,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 				<div :class="$style.headerRight">
 					<span :class="$style.headerRightText"><slot name="suffix"></slot></span>
 					<i v-if="asPage" class="ti ti-chevron-right icon"></i>
+					<i v-else-if="isArchived" class="ti ti-archive icon" style="margin-right: 0.5em;"></i>
 					<i v-else-if="opened" class="ti ti-chevron-up icon"></i>
 					<i v-else class="ti ti-chevron-down icon"></i>
 				</div>
@@ -96,13 +97,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { nextTick, onMounted, ref, useTemplateRef, watch } from 'vue';
+import { nextTick, onMounted, ref, useId, useTemplateRef, watch } from 'vue';
 import { prefer } from '@/preferences.js';
 import { getBgColor } from '@/utility/get-bg-color.js';
 import { pageFolderTeleportCount, popup } from '@/os.js';
 import { themeManager } from '@/theme.js';
 import MkFolderPage from '@/components/MkFolderPage.vue';
 import { deviceKind } from '@/utility/device-kind.js';
+import { haptic } from '@/utility/haptic.js';
 
 const props = withDefaults(defineProps<{
 	defaultOpen?: boolean;
@@ -111,6 +113,10 @@ const props = withDefaults(defineProps<{
 	spacerMin?: number;
 	spacerMax?: number;
 	canPage?: boolean;
+	inactive?: boolean;
+	isArchived?: boolean;
+	/** 조작 버튼에 제목과 펼침 상태를 연결합니다. */
+	accessible?: boolean;
 }>(), {
 	defaultOpen: false,
 	maxHeight: null,
@@ -118,6 +124,9 @@ const props = withDefaults(defineProps<{
 	spacerMin: 14,
 	spacerMax: 22,
 	canPage: true,
+	inactive: false,
+	isArchived: false,
+	accessible: false,
 });
 
 const emit = defineEmits<{
@@ -126,6 +135,7 @@ const emit = defineEmits<{
 }>();
 
 const rootEl = useTemplateRef('rootEl');
+const labelId = useId();
 const asPage = props.canPage && deviceKind === 'smartphone' && prefer.s['experimental.enableFolderPageView'];
 const bgSame = ref(false);
 const opened = ref(asPage ? false : props.defaultOpen);
@@ -171,6 +181,8 @@ let pageId = pageFolderTeleportCount.value;
 pageFolderTeleportCount.value += 1000;
 
 async function toggle(ev: PointerEvent) {
+	haptic();
+
 	if (asPage && !opened.value) {
 		pageId++;
 		const { dispose } = await popup(MkFolderPage, {
@@ -264,6 +276,10 @@ watch(opened, (isOpened) => {
 	&.opened {
 		border-radius: 6px 6px 0 0;
 	}
+
+  &.inactive {
+    opacity: 0.6;
+  }
 }
 
 .headerUpper {

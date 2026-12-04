@@ -17,7 +17,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<MkLoading v-if="loading"/>
 
 			<template v-else>
-				<MkFolder v-for="announcement in announcements" :key="announcement.id ?? announcement._id" :defaultOpen="announcement.id == null">
+				<MkFolder v-for="announcement in announcements" :key="announcement.id ?? announcement._id" :defaultOpen="announcement.id == null" :isArchived="!!announcement.id && !announcement.isActive">
 					<template #label>{{ announcement.title }}</template>
 					<template #icon>
 						<i v-if="announcement.icon === 'info'" class="ti ti-info-circle"></i>
@@ -92,7 +92,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 				</MkFolder>
 				<MkLoading v-if="loadingMore"/>
 				<MkButton @click="more()">
-					<i class="ti ti-reload"></i>{{ i18n.ts.more }}
+					<i class="ti ti-reload"></i> {{ i18n.ts.more }}
 				</MkButton>
 			</template>
 		</div>
@@ -102,7 +102,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { ref, computed, watch } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import type { ApiWithDialogCustomErrors } from '@/os.js';
 import MkButton from '@/components/MkButton.vue';
 import MkInput from '@/components/MkInput.vue';

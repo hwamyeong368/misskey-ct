@@ -4,7 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<time :title="absolute" :class="{ [$style.old1]: colored && (ago > 60 * 60 * 24 * 90), [$style.old2]: colored && (ago > 60 * 60 * 24 * 180) }">
+<time v-tooltip="mode === 'detail' ? absolute : mode === 'relative' ? absolute : relative" :class="{ [$style.old1]: colored && (ago > 60 * 60 * 24 * 90), [$style.old2]: colored && (ago > 60 * 60 * 24 * 180) }">
 	<template v-if="invalid">{{ i18n.ts._ago.invalid }}</template>
 	<template v-else-if="mode === 'relative'">{{ relative }}</template>
 	<template v-else-if="mode === 'absolute'">{{ absolute }}</template>
@@ -15,10 +15,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 <script lang="ts" setup>
 import isChromatic from 'chromatic/isChromatic';
 import { computed } from 'vue';
-import { i18n } from '@/i18n.js';
 import { dateTimeFormat } from '@@/js/intl-const.js';
 import { parseTime, formatRelativeTime } from '@@/js/relative-time.js';
 import { useLowresTime } from '@@/js/use-lowres-time.js';
+import { i18n } from '@/i18n.js';
+import { prefer } from '@/preferences.js';
 
 const props = withDefaults(defineProps<{
 	time: Date | string | number | null;
@@ -50,6 +51,20 @@ const ago = computed(() => (now.value - _time.value) / 1000/*ms*/);
 const relative = computed<string>(() => {
 	if (props.mode === 'absolute') return ''; // absoluteではrelativeを使わないので計算しない
 	if (invalid.value) return i18n.ts._ago.invalid;
+
+	if (prefer.s.enableMarkByDate) {
+		return (
+			ago.value >= 86400 ? i18n.tsx._ago.daysAgo({ n: Math.round(ago.value / 86400).toString() }) :
+			ago.value >= 3600 ? i18n.tsx._ago.hoursAgo({ n: Math.round(ago.value / 3600).toString() }) :
+			ago.value >= 60 ? i18n.tsx._ago.minutesAgo({ n: (~~(ago.value / 60)).toString() }) :
+			ago.value >= 10 ? i18n.tsx._ago.secondsAgo({ n: (~~(ago.value % 60)).toString() }) :
+			ago.value >= -3 ? i18n.ts._ago.justNow :
+			ago.value < -86400 ? i18n.tsx._timeIn.days({ n: Math.round(-ago.value / 86400).toString() }) :
+			ago.value < -3600 ? i18n.tsx._timeIn.hours({ n: Math.round(-ago.value / 3600).toString() }) :
+			ago.value < -60 ? i18n.tsx._timeIn.minutes({ n: (~~(-ago.value / 60)).toString() }) :
+			i18n.tsx._timeIn.seconds({ n: (~~(-ago.value % 60)).toString() })
+		);
+	}
 
 	return formatRelativeTime(ago.value, relativeTimeLocale);
 });

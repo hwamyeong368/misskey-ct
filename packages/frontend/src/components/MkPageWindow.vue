@@ -44,6 +44,7 @@ import { createRouter, mainRouter } from '@/router.js';
 import { analytics } from '@/analytics.js';
 import { DI } from '@/di.js';
 import { prefer } from '@/preferences.js';
+import * as os from '@/os.js';
 
 const props = defineProps<{
 	initialPath: string;
@@ -157,7 +158,7 @@ const contextmenu = computed(() => ([{
 	icon: 'ti ti-link',
 	text: i18n.ts.copyLink,
 	action: () => {
-		copyToClipboard(url + windowRouter.getCurrentFullPath());
+		copyToClipboard(url + windowRouter.getCurrentFullPath(), 'link');
 	},
 }]));
 

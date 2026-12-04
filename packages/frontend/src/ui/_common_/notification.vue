@@ -11,8 +11,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import XNotification from '@/components/MkNotification.vue';
+import { prefer } from '@/preferences.js';
 
 defineProps<{
 	notification: Misskey.entities.Notification;
@@ -25,5 +26,9 @@ defineProps<{
 	border-radius: 8px;
 	overflow: clip;
 	contain: content;
+}
+
+.reduceBlurEffect {
+	background: var(--MI_THEME-panel) !important;
 }
 </style>

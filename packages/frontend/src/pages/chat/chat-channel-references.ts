@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import * as mfm from 'mfm-js';
-import type { ChatRoomChannel } from 'misskey-js/entities.js';
+import * as mfm from 'mfc-js';
+import type { ChatRoomChannel } from 'cherrypick-js/entities.js';
 
 export type ChatChannelRef = { channelId: string; start: number; length: number };
 

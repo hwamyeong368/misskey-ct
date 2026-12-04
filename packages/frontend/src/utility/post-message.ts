@@ -4,7 +4,7 @@
  */
 
 export const postMessageEventTypes = [
-	'misskey:shareForm:shareCompleted',
+	'cherrypick:shareForm:shareCompleted',
 ] as const;
 
 export type PostMessageEventType = typeof postMessageEventTypes[number];

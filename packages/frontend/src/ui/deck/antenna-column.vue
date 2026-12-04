@@ -4,7 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<XColumn :menu="menu" :column="column" :isStacked="isStacked" :refresher="async () => { await timeline?.reloadTimeline() }">
+<XColumn :menu="menu" :column="column" :isStacked="isStacked" :refresher="reloadTimeline">
 	<template #header>
 		<i class="ti ti-antenna"></i><span style="margin-left: 8px;">{{ column.name || column.timelineNameCache || i18n.ts._deck._columns.antenna }}</span>
 	</template>
@@ -16,8 +16,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 <script lang="ts" setup>
 import { onMounted, ref, useTemplateRef, watch, defineAsyncComponent, provide } from 'vue';
 import XColumn from './column.vue';
-import type * as Misskey from 'misskey-js';
-import type { entities as MisskeyEntities } from 'misskey-js';
+import type * as Misskey from 'cherrypick-js';
+import type { entities as MisskeyEntities } from 'cherrypick-js';
 import type { Column } from '@/deck.js';
 import type { MenuItem } from '@/types/menu.js';
 import type { SoundStore } from '@/preferences/def.js';
@@ -44,6 +44,10 @@ watch(() => props.column.antennaId, async (antennaId) => {
 	if (antennaId == null) return;
 	antenna.value = await misskeyApi('antennas/show', { antennaId });
 }, { immediate: true });
+
+async function reloadTimeline() {
+	await timeline.value?.reloadTimeline();
+}
 
 onMounted(() => {
 	if (props.column.antennaId == null) {

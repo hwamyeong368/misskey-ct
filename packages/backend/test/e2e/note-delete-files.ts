@@ -12,7 +12,7 @@ import { api, galleryPost, page, post, relativeFetch, signup, startJobQueue, upl
 import { waitForChatNotificationTurn } from '../misc/chat-notification-drain.js';
 import type { UserToken } from '../utils.js';
 import type { INestApplicationContext } from '@nestjs/common';
-import type * as misskey from 'misskey-js';
+import type * as misskey from 'cherrypick-js';
 
 type User = misskey.entities.SignupResponse;
 
@@ -178,6 +178,15 @@ describe('노트를 지울 때 단독 사용 첨부 파일 삭제 설정', () =>
 
 		expect(await noteExists(alice, note.id)).toBe(false);
 		expect(await fileExists(alice, fileId)).toBe(true);
+	});
+
+	test('예약 삭제로 지워질 때도 단독 사용 파일을 지운다', async () => {
+		const alice = await newUser('deletefilesscheduled', true);
+		const fileId = await upload(alice);
+		const note = await post(alice, { text: '예약', fileIds: [fileId], scheduledDelete: { deleteAfter: 1500 } });
+
+		await expect.poll(async () => await noteExists(alice, note.id), { timeout: 30000, interval: 200 }).toBe(false);
+		await expect.poll(async () => await fileExists(alice, fileId), { timeout: 30000, interval: 200 }).toBe(false);
 	});
 
 	describe('노트 정리 규칙', () => {

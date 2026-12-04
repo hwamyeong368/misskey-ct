@@ -14,7 +14,7 @@ import type { IMentionedRemoteUsers } from '@/models/Note.js';
 import { bindThis } from '@/decorators.js';
 import { escapeHtml } from '@/misc/escape-html.js';
 import { parseUntrustedHtml } from '@/misc/parse-untrusted-html.js';
-import type * as mfm from 'mfm-js';
+import type * as mfm from 'mfc-js';
 
 const urlRegex = /^https?:\/\/[\w\/:%#@$&?!()\[\]~.,=+\-]+/;
 const urlRegexFull = /^https?:\/\/[\w\/:%#@$&?!()\[\]~.,=+\-]+$/;

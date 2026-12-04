@@ -42,7 +42,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { entities } from 'misskey-js';
+import { entities } from 'cherrypick-js';
 import { toRefs } from 'vue';
 import MkFolder from '@/components/MkFolder.vue';
 import { i18n } from '@/i18n.js';
@@ -70,7 +70,7 @@ function onDeleteClick() {
 
 </script>
 
-<style module lang="scss">
+<style lang="scss" module>
 .icon {
 	margin-right: 0.75em;
 	flex-shrink: 0;

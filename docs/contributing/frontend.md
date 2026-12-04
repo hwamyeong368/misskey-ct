@@ -52,7 +52,7 @@ Misskey uses [Storybook](https://storybook.js.org/) for UI development.
 #### Setup
 
 ```bash
-pnpm --filter misskey-js build
+pnpm --filter cherrypick-js build
 ```
 
 #### Run

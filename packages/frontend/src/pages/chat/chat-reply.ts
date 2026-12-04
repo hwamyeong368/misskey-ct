@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 
 // 서버가 답장 미리보기에 싣는 본문의 최대 글자 수와 같게 맞춘다 (packages/backend/src/core/chat-reply.ts)
 const PREVIEW_LENGTH = 120;

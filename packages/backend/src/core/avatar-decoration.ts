@@ -19,7 +19,7 @@ export const avatarDecorationsSchema = { type: 'array', maxItems: 16, items: {
 	required: ['id'],
 } } as const;
 
-export function normalizeAvatarDecoration(d: { [K in keyof MiUser['avatarDecorations'][number]]: MiUser['avatarDecorations'][number][K] | null } & { id: string }): Required<Omit<MiUser['avatarDecorations'][number], 'url'>> {
+export function normalizeAvatarDecoration(d: { [K in keyof MiUser['avatarDecorations'][number]]: MiUser['avatarDecorations'][number][K] | null } & { id: string }): Required<MiUser['avatarDecorations'][number]> {
 	return { id: d.id, angle: d.angle ?? 0, flipH: d.flipH ?? false, offsetX: d.offsetX ?? 0, offsetY: d.offsetY ?? 0, scale: d.scale ?? 1, opacity: d.opacity ?? 1 };
 }
 

@@ -52,6 +52,7 @@ await fs.readFile(
 		micromatch(Array.from(modules), [
 			'../../assets/**',
 			'../../locales/ja-JP.yml',
+			'../../locales/ko-KR.yml',
 			'assets/**',
 			'public/**',
 			'package.json',

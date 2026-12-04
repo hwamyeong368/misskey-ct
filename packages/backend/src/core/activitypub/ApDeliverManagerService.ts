@@ -13,7 +13,10 @@ import { UserEntityService } from '@/core/entities/UserEntityService.js';
 import { bindThis } from '@/decorators.js';
 import { isCreate, isNote, type IActivity, type IObject } from '@/core/activitypub/type.js';
 import { ThinUser } from '@/queue/types.js';
+import { LoggerService } from '@/core/LoggerService.js';
+import type Logger from '@/logger.js';
 import { toArray } from '@/misc/prelude/array.js';
+import { isHostAllowedByDeliveryTargets } from '@/misc/normalize-host.js';
 
 interface IRecipe {
 	type: string;
@@ -28,16 +31,25 @@ interface IDirectRecipe extends IRecipe {
 	to: MiRemoteUser;
 }
 
+interface ISelectiveFollowersRecipe extends IRecipe {
+	type: 'SelectiveFollowers';
+	deliveryTargets?: { mode: 'include' | 'exclude'; hosts: string[] } | null;
+}
+
 const isFollowers = (recipe: IRecipe): recipe is IFollowersRecipe =>
 	recipe.type === 'Followers';
 
 const isDirect = (recipe: IRecipe): recipe is IDirectRecipe =>
 	recipe.type === 'Direct';
 
+const isSelectiveFollowers = (recipe: IRecipe): recipe is ISelectiveFollowersRecipe =>
+	recipe.type === 'SelectiveFollowers';
+
 class DeliverManager {
 	private actor: ThinUser;
 	private activity: IActivity | null;
 	private recipes: IRecipe[] = [];
+	private logger: Logger;
 	private bridgeHomeVisibility: boolean;
 
 	/**
@@ -56,6 +68,7 @@ class DeliverManager {
 
 		actor: { id: MiUser['id']; host: null; },
 		activity: IActivity | null,
+		logger: Logger,
 		bridgeHomeVisibility = false,
 	) {
 		// 型で弾いてはいるが一応ローカルユーザーかチェック
@@ -67,6 +80,7 @@ class DeliverManager {
 			id: actor.id,
 		};
 		this.activity = activity;
+		this.logger = logger.createSubLogger('deliver-manager');
 		this.bridgeHomeVisibility = bridgeHomeVisibility;
 	}
 
@@ -97,6 +111,19 @@ class DeliverManager {
 	}
 
 	/**
+	 * Add recipe for selective followers deliver
+	 */
+	@bindThis
+	public addSelectiveFollowersRecipe(deliveryTargets?: { mode: 'include' | 'exclude'; hosts: string[] } | null): void {
+		const deliver: ISelectiveFollowersRecipe = {
+			type: 'SelectiveFollowers',
+			deliveryTargets,
+		};
+
+		this.addRecipe(deliver);
+	}
+
+	/**
 	 * Add recipe
 	 * @param recipe Recipe
 	 */
@@ -116,7 +143,42 @@ class DeliverManager {
 
 		// build inbox list
 		// Process follower recipes first to avoid duplication when processing direct recipes later.
-		if (this.recipes.some(r => isFollowers(r))) {
+		// SelectiveFollowers takes priority over general Followers
+		if (this.recipes.some(r => isSelectiveFollowers(r))) {
+			const recipe = this.recipes.find(r => isSelectiveFollowers(r)) as ISelectiveFollowersRecipe;
+			const deliveryTargets = recipe.deliveryTargets;
+
+			const followers = await this.followingsRepository.find({
+				where: {
+					followeeId: this.actor.id,
+					followerHost: Not(IsNull()),
+				},
+				select: {
+					followerHost: true,
+					followerSharedInbox: true,
+					followerInbox: true,
+				},
+			});
+
+			for (const following of followers) {
+				// Filter in JS so the stored `followerHost` and the delivery targets use
+				// the same normalization as the read-side check. SQL string comparison
+				// misses trailing-dot FQDNs, ports, and IDN spellings.
+				if (deliveryTargets && !isHostAllowedByDeliveryTargets(deliveryTargets, following.followerHost)) continue;
+
+				const inbox = following.followerSharedInbox ?? following.followerInbox;
+				//if (inbox === null) throw new Error('inbox is null');
+				if (inbox === null) {
+					this.logger.warn('inbox is null, skipping delivery', {
+						followerSharedInbox: following.followerSharedInbox,
+						followerInbox: following.followerInbox,
+						actorId: this.actor.id,
+					});
+					continue;
+				}
+				inboxes.set(inbox, following.followerSharedInbox != null);
+			}
+		} else if (this.recipes.some(r => isFollowers(r))) {
 			// followers deliver
 			// TODO: SELECT DISTINCT ON ("followerSharedInbox") "followerSharedInbox" みたいな問い合わせにすればよりパフォーマンス向上できそう
 			// ただ、sharedInboxがnullなリモートユーザーも稀におり、その対応ができなさそう？
@@ -133,7 +195,15 @@ class DeliverManager {
 
 			for (const following of followers) {
 				const inbox = following.followerSharedInbox ?? following.followerInbox;
-				if (inbox === null) throw new Error('inbox is null');
+				//if (inbox === null) throw new Error('inbox is null');
+				if (inbox === null) {
+					this.logger.warn('inbox is null, skipping delivery', {
+						followerSharedInbox: following.followerSharedInbox,
+						followerInbox: following.followerInbox,
+						actorId: this.actor.id,
+					});
+					continue;
+				}
 				inboxes.set(inbox, following.followerSharedInbox != null);
 			}
 		}
@@ -151,27 +221,25 @@ class DeliverManager {
 		// deliver to bsky.brid.gy sharedInbox with changes visibility `home` to `public`
 		if (this.bridgeHomeVisibility) {
 			const bskyBridgySharedInbox = 'https://bsky.brid.gy/ap/sharedInbox';
-			const isCreateNote = this.activity !== null && isCreate(this.activity) && typeof this.activity.object !== 'string' && isNote(this.activity.object);
-			const isHomeVisibility = toArray(this.activity?.cc)[0] === 'https://www.w3.org/ns/activitystreams#Public';
+			// narrow via local consts: TypeScript does not narrow mutable `this.activity` through aliased conditions
+			const activity = this.activity;
+			const object = activity?.object;
+			const isCreateNote = activity !== null && isCreate(activity) && typeof object === 'object' && isNote(object);
+			const isHomeVisibility = toArray(activity?.cc)[0] === 'https://www.w3.org/ns/activitystreams#Public';
 			const hasBridgySharedInbox = inboxes.has(bskyBridgySharedInbox);
 
 			if (isCreateNote && isHomeVisibility && hasBridgySharedInbox) {
-				const activityObject = this.activity?.object;
-				if (!this.activity || !activityObject || typeof activityObject === 'string' || !this.activity.cc || !this.activity.to) {
-					return;
-				}
-
 				const homeToPublicObject: IObject = {
-					...activityObject,
-					to: activityObject.cc,
-					cc: activityObject.to,
+					...object,
+					to: object.cc,
+					cc: object.to,
 				};
 
 				const homeToPublicActivity: IActivity = {
-					...this.activity,
+					...activity,
 					object: homeToPublicObject,
-					to: this.activity.cc,
-					cc: this.activity.to,
+					to: activity.cc,
+					cc: activity.to,
 				};
 
 				await this.queueService.deliver(this.actor, homeToPublicActivity, bskyBridgySharedInbox, true);
@@ -188,13 +256,17 @@ class DeliverManager {
 
 @Injectable()
 export class ApDeliverManagerService {
+	private logger: Logger;
+
 	constructor(
 		@Inject(DI.followingsRepository)
 		private followingsRepository: FollowingsRepository,
 
 		private userEntityService: UserEntityService,
 		private queueService: QueueService,
+		private loggerService: LoggerService,
 	) {
+		this.logger = this.loggerService.getLogger('ap-deliver-manager', 'blue');
 	}
 
 	/**
@@ -203,15 +275,23 @@ export class ApDeliverManagerService {
 	 * @param activity Activity
 	 */
 	@bindThis
-	public async deliverToFollowers(actor: { id: MiLocalUser['id']; host: null; }, activity: IActivity): Promise<void> {
+	public async deliverToFollowers(
+		actor: { id: MiLocalUser['id']; host: null; },
+		activity: IActivity,
+		deliveryTargets?: { mode: 'include' | 'exclude'; hosts: string[] } | null,
+	): Promise<void> {
 		const manager = new DeliverManager(
 			this.userEntityService,
 			this.followingsRepository,
 			this.queueService,
 			actor,
 			activity,
+			this.logger,
 		);
-		manager.addFollowersRecipe();
+		// Notes restricted by deliveryTargets must use the same filter for updates
+		// and poll changes as for their initial Create.
+		if (deliveryTargets) manager.addSelectiveFollowersRecipe(deliveryTargets);
+		else manager.addFollowersRecipe();
 		await manager.execute();
 	}
 
@@ -229,6 +309,7 @@ export class ApDeliverManagerService {
 			this.queueService,
 			actor,
 			activity,
+			this.logger,
 		);
 		manager.addDirectRecipe(to);
 		await manager.execute();
@@ -248,6 +329,7 @@ export class ApDeliverManagerService {
 			this.queueService,
 			actor,
 			activity,
+			this.logger,
 		);
 		for (const to of targets) manager.addDirectRecipe(to);
 		await manager.execute();
@@ -262,6 +344,7 @@ export class ApDeliverManagerService {
 
 			actor,
 			activity,
+			this.logger,
 			bridgeHomeVisibility ?? false,
 		);
 	}

@@ -7,7 +7,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 <MkModalWindow
 	ref="dialog"
 	:width="400"
-	:height="600"
+	:height="700"
 	@close="cancel"
 	@closed="emit('closed')"
 >
@@ -20,20 +20,19 @@ SPDX-License-Identifier: AGPL-3.0-only
 				<MkAvatar style="width: 64px; height: 64px; margin-bottom: 20px;" :user="room ? undefined : $i" :room="room" :decorations="decorationsForPreview" forceShowDecoration/>
 			</div>
 			<div class="_gaps_s">
-				<MkRange v-model="angle" continuousUpdate :min="-0.5" :max="0.5" :step="0.025" :textConverter="(v) => `${Math.floor(v * 360)}°`">
+				<MkRange v-model="angle" continuousUpdate :min="-0.5" :max="0.5" :step="0.001" :textConverter="(v) => `${Math.round(v * 360)}°`">
 					<template #label>{{ i18n.ts.angle }}</template>
 				</MkRange>
-				<MkRange v-model="offsetX" continuousUpdate :min="-0.25" :max="0.25" :step="0.025" :textConverter="(v) => `${Math.floor(v * 100)}%`">
+				<MkRange v-model="offsetX" continuousUpdate :min="-0.25" :max="0.25" :step="0.001" :textConverter="(v) => `${Math.round(v * 100)}%`">
 					<template #label>X {{ i18n.ts.position }}</template>
 				</MkRange>
-				<MkRange v-model="offsetY" continuousUpdate :min="-0.25" :max="0.25" :step="0.025" :textConverter="(v) => `${Math.floor(v * 100)}%`">
+				<MkRange v-model="offsetY" continuousUpdate :min="-0.25" :max="0.25" :step="0.001" :textConverter="(v) => `${Math.round(v * 100)}%`">
 					<template #label>Y {{ i18n.ts.position }}</template>
 				</MkRange>
-				<!-- arti: scale / opacity from CherryPick -->
 				<MkRange v-model="scale" continuousUpdate :min="0.5" :max="1.5" :step="0.05" :textConverter="(v) => `${v.toFixed(2)}x`">
 					<template #label>{{ i18n.ts.scale }}</template>
 				</MkRange>
-				<MkRange v-model="opacity" continuousUpdate :min="0.1" :max="1" :step="0.01" :textConverter="(v) => `${Math.round(v * 100)}%`">
+				<MkRange v-model="opacity" continuousUpdate :min="room ? 0.1 : 0" :max="1" :step="0.01" :textConverter="(v) => `${Math.round(v * 100)}%`">
 					<template #label>{{ i18n.ts.opacity }}</template>
 				</MkRange>
 				<MkSwitch v-model="flipH">
@@ -53,7 +52,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { useTemplateRef, ref, computed } from 'vue';
-import type * as Misskey from 'misskey-js';
+import type * as Misskey from 'cherrypick-js';
 import MkButton from '@/components/MkButton.vue';
 import MkModalWindow from '@/components/MkModalWindow.vue';
 import MkSwitch from '@/components/MkSwitch.vue';
@@ -114,9 +113,9 @@ const decorationsForPreview = computed(() => {
 		flipH: flipH.value,
 		offsetX: offsetX.value,
 		offsetY: offsetY.value,
+		blink: true,
 		scale: scale.value,
 		opacity: opacity.value,
-		blink: true,
 	};
 	const decorations = [...currentDecorations.value];
 	if (props.usingIndex != null) {

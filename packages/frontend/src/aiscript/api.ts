@@ -3,8 +3,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { defineAsyncComponent } from 'vue';
+import { permissions as MkPermissions } from 'cherrypick-js';
 import { errors, utils, values } from '@syuilo/aiscript';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { url, lang } from '@@/js/config.js';
 import { assertStringAndIsIn } from './common.js';
 import * as os from '@/os.js';
@@ -33,6 +35,10 @@ export function aiScriptReadline(q: string): Promise<string> {
 }
 
 export function createAiScriptEnv(opts: { storageKey: string, token?: string }) {
+	const table = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+	const randomString = Array.from(crypto.getRandomValues(new Uint32Array(32)))
+		.map(v => table[v % table.length])
+		.join('');
 	return {
 		USER_ID: $i ? values.STR($i.id) : values.NULL,
 		USER_NAME: $i?.name ? values.STR($i.name) : values.NULL,
@@ -177,6 +183,33 @@ export function createAiScriptEnv(opts: { storageKey: string, token?: string }) 
 		}),
 		'Mk:url': values.FN_NATIVE(() => {
 			return values.STR(window.location.href);
+		}),
+		'Mk:requestToken': values.FN_NATIVE(async ([value]) => {
+			utils.assertArray(value);
+			const permissions = (utils.valToJs(value) as unknown[]).map(val => {
+				if (typeof val !== 'string') {
+					throw new Error(`Invalid type. expected string but got ${typeof val}`);
+				}
+				return val;
+			}).filter((val): val is typeof MkPermissions[number] => MkPermissions.includes(val as typeof MkPermissions[number]));
+			return await new Promise<typeof values.TRUE>(resolve => {
+				os.popup(defineAsyncComponent(() => import('@/components/MkFlashRequestTokenDialog.vue')), {
+					permissions,
+				}, {
+					accept: () => {
+						misskeyApi('flash/gen-token', {
+							permissions,
+						}).then(res => {
+							miLocalStorage.setItem(`aiscriptSecure:${opts.storageKey}:${randomString}:accessToken`, res!.token);
+							resolve(values.TRUE);
+						});
+					},
+					cancel: () => resolve(values.FALSE),
+					closed: () => {
+						resolve(values.FALSE);
+					},
+				});
+			});
 		}),
 		'Mk:nyaize': values.FN_NATIVE(([text]) => {
 			utils.assertString(text);

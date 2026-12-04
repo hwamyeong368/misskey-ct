@@ -30,19 +30,17 @@ jobs:
       pull-requests: write
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/github-script@v9
+    - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
       with:
         script: |
           // 自動生成・自動同期されるファイルは行数に含めない
           const ignoredPaths = [
             /^pnpm-lock\.yaml$/,
-            // pnpm build-misskey-js-with-types で生成
-            /^packages\/misskey-js\/src\/autogen\//,
-            /^packages\/misskey-js\/etc\/misskey-js\.api\.md$/,
+            // pnpm build-cherrypick-js-with-types で生成
+            /^packages\/cherrypick-js\/src\/autogen\//,
+            /^packages\/cherrypick-js\/etc\/cherrypick-js\.api\.md$/,
             // locales/ja-JP.yml から生成
             /^packages\/i18n\/src\/autogen\//,
-            // ja-JP.yml 以外は Crowdin から同期
-            /^locales\/(?!ja-JP\.yml$)[^/]+\.yml$/,
           ];
           const sizeLabels = [
             [1000, 'size:XXL'],

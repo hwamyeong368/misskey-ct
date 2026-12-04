@@ -4,8 +4,8 @@
  */
 
 import { defineAsyncComponent, ref } from 'vue';
+import * as Misskey from 'cherrypick-js';
 import type { Directive } from 'vue';
-import * as Misskey from 'misskey-js';
 import { popup } from '@/os.js';
 import { isTouchUsing } from '@/utility/touch.js';
 
@@ -121,6 +121,13 @@ export class UserPreview {
 		this.el.removeEventListener('mouseover', this.onMouseover);
 		this.el.removeEventListener('mouseleave', this.onMouseleave);
 		this.el.removeEventListener('click', this.onClick);
+		if (this.showTimer != null) window.clearTimeout(this.showTimer);
+		if (this.hideTimer != null) window.clearTimeout(this.hideTimer);
+		if (this.checkTimer != null) window.clearInterval(this.checkTimer);
+		this.showTimer = null;
+		this.hideTimer = null;
+		this.checkTimer = null;
+		this.close();
 	}
 }
 

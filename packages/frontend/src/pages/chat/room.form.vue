@@ -61,7 +61,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { onMounted, watch, ref, shallowRef, computed, nextTick, readonly, onBeforeUnmount, useId, useTemplateRef } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 //import insertTextAtCursor from 'insert-text-at-cursor';
 import { rebaseChannelRefs } from './chat-channel-references.js';
 import type { ChatChannelRef } from './chat-channel-references.js';

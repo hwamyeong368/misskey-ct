@@ -16,6 +16,7 @@ import type { MiAntenna } from '@/models/Antenna.js';
 import type { MiDriveFile } from '@/models/DriveFile.js';
 import type { MiDriveFolder } from '@/models/DriveFolder.js';
 import type { MiUserList } from '@/models/UserList.js';
+import type { MiUserGroup } from '@/models/UserGroup.js';
 import type { MiClip } from '@/models/Clip.js';
 import type { MiAbuseUserReport } from '@/models/AbuseUserReport.js';
 import type { MiSignin } from '@/models/Signin.js';
@@ -23,6 +24,7 @@ import type { MiPage } from '@/models/Page.js';
 import type { MiWebhook } from '@/models/Webhook.js';
 import type { MiSystemWebhook } from '@/models/SystemWebhook.js';
 import type { MiMeta } from '@/models/Meta.js';
+import type { MiInstance } from '@/models/Instance.js';
 import { MiAvatarDecoration, MiChatMessage, MiChatRoom, MiReversiGame, MiRole, MiRoleAssignment } from '@/models/_.js';
 import type { Packed } from '@/misc/json-schema.js';
 import { DI } from '@/di-symbols.js';
@@ -144,9 +146,15 @@ type NoteStreamEventTypes = {
 		userId: MiNote['userId'];
 		visibility: MiNote['visibility'];
 		visibleUserIds: MiNote['visibleUserIds'];
+		mentions?: MiNote['mentions'];
+		replyUserId?: MiNote['replyUserId'];
 		body: NoteEventTypes[key];
 	};
 };
+
+export interface ChannelEventTypes {
+	typing: MiUser['id'];
+}
 
 export interface UserListEventTypes {
 	userAdded: Packed<'UserLite'>;
@@ -254,6 +262,10 @@ export interface ReversiGameEventTypes {
 	canceled: {
 		userId: MiUser['id'];
 	};
+	reacted: {
+		userId: MiUser['id'];
+		reaction: string;
+	};
 }
 //#endregion
 
@@ -303,6 +315,8 @@ export interface InternalEventTypes {
 	avatarDecorationDeleted: MiAvatarDecoration;
 	avatarDecorationUpdated: MiAvatarDecoration;
 	metaUpdated: { before?: MiMeta; after: MiMeta; };
+	/** 管理画面でサーバーの停止を変えた (admin/federation/update-instance) */
+	instanceSuspensionStateUpdated: { id: MiInstance['id']; host: MiInstance['host']; suspensionState: MiInstance['suspensionState']; };
 	followChannel: { userId: MiUser['id']; channelId: MiChannel['id']; };
 	unfollowChannel: { userId: MiUser['id']; channelId: MiChannel['id']; };
 	muteChannel: { userId: MiUser['id']; channelId: MiChannel['id']; };
@@ -337,6 +351,10 @@ export type GlobalEvents = {
 	note: {
 		name: `noteStream:${MiNote['id']}`;
 		payload: EventTypesToEventPayload<NoteStreamEventTypes>;
+	};
+	channel: {
+		name: `channelStream:${MiChannel['id']}`;
+		payload: EventUnionFromDictionary<SerializedAll<ChannelEventTypes>>;
 	};
 	userList: {
 		name: `userListStream:${MiUserList['id']}`;
@@ -442,6 +460,8 @@ export class GlobalEventService {
 			userId: note.userId,
 			visibility: note.visibility,
 			visibleUserIds: note.visibleUserIds,
+			mentions: note.mentions,
+			replyUserId: note.replyUserId,
 			body: value,
 		});
 	}

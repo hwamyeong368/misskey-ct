@@ -4,8 +4,8 @@
  */
 
 import { beforeAll, describe, expect, test } from 'vitest';
-import type * as Misskey from 'misskey-js';
-import { api, post, signup, uploadFile } from '../utils.js';
+import type * as Misskey from 'cherrypick-js';
+import { api, post, react, signup, uploadFile } from '../utils.js';
 
 // Counts every note object nested in reply/renote below (and including) the given note.
 function countNotes(note: any): number {
@@ -55,14 +55,37 @@ describe('Nested note packing', () => {
 		for (const displayed of [quoteResponse.body, renoteResponse.body.renote]) {
 			expect(displayed?.renote?.id).toBe(quoted.id);
 			expect(displayed?.renote?.renote?.id).toBe(preview.id);
-			expect(displayed?.renote?.renote?.files?.map((attachment: Misskey.entities.DriveFile) => attachment.id)).toEqual([file.body!.id]);
+			expect(displayed?.renote?.renote?.files?.map(attachment => attachment.id)).toEqual([file.body!.id]);
 			expect(displayed?.renote?.renote?.renoteId).toBe(original.id);
 			expect(displayed?.renote?.renote?.renote).toBeUndefined();
 		}
 	});
 
-	// CT follows upstream Misskey's reply detail: false policy, so reply targets are packed without nested detail fields.
-	test('reply targets are packed without nested detail fields', async () => {
+	test('a reply target keeps its poll and myReaction', async () => {
+		const target = await post(alice, { text: 'poll target', poll: { choices: ['a', 'b'] } });
+		await react(alice, target, '👍');
+		const reply = await post(alice, { text: 'reply to poll', replyId: target.id });
+
+		const res = await api('notes/show', { noteId: reply.id }, alice);
+		expect(res.status).toBe(200);
+		expect(res.body.reply?.poll?.choices.map((c: any) => c.text)).toEqual(['a', 'b']);
+		expect(res.body.reply?.myReaction).toBe('👍');
+	});
+
+	test('the reply target of a renoted reply keeps its myReaction', async () => {
+		const target = await post(alice, { text: 'reaction target' });
+		await react(alice, target, '👍');
+		const reply = await post(alice, { text: 'reply to reaction target', replyId: target.id });
+		const renote = await post(alice, { renoteId: reply.id });
+
+		const res = await api('notes/show', { noteId: renote.id }, alice);
+		expect(res.status).toBe(200);
+		expect(res.body.renote?.id).toBe(reply.id);
+		expect(res.body.renote?.reply?.id).toBe(target.id);
+		expect(res.body.renote?.reply?.myReaction).toBe('👍');
+	});
+
+	test('notes above the reply target are packed without detail fields', async () => {
 		const root = await post(alice, { text: 'thread root', poll: { choices: ['a', 'b'] } });
 		const middle = await post(alice, { text: 'thread middle', replyId: root.id });
 		const leaf = await post(alice, { text: 'thread leaf', replyId: middle.id });
@@ -70,7 +93,8 @@ describe('Nested note packing', () => {
 		const res = await api('notes/show', { noteId: leaf.id }, alice);
 		expect(res.status).toBe(200);
 		expect(res.body.reply?.id).toBe(middle.id);
-		expect(res.body.reply?.reply).toBeUndefined();
-		expect(res.body.reply?.poll).toBeUndefined();
+		expect(res.body.reply?.reply?.id).toBe(root.id);
+		expect(res.body.reply?.reply?.poll).toBeUndefined();
+		expect(res.body.reply?.reply?.reply).toBeUndefined();
 	});
 });

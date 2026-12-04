@@ -4,7 +4,7 @@
  */
 
 import { Entity, Index, JoinColumn, Column, PrimaryColumn, ManyToOne } from 'typeorm';
-import { noteVisibilities, noteReactionAcceptances, noteReplyPolicies, noteQuotePolicies } from '@/types.js';
+import { noteVisibilities, noteReactionAcceptances } from '@/types.js';
 import { id } from './util/id.js';
 import { MiUser } from './User.js';
 import { MiChannel } from './Channel.js';
@@ -26,6 +26,31 @@ import type { MiDriveFile } from './DriveFile.js';
 export class MiNote {
 	@PrimaryColumn(id())
 	public id: string;
+
+	@Column('timestamp with time zone', {
+		default: null,
+	})
+	public updatedAt: Date | null;
+
+	@Column('timestamp with time zone', {
+		array: true,
+		default: null,
+	})
+	public updatedAtHistory: Date[] | null;
+
+	@Column('timestamp with time zone', {
+		nullable: true,
+	})
+	public deleteAt: Date | null;
+
+	@Column('jsonb', {
+		nullable: true,
+		default: {},
+	})
+	public deliveryTargets: {
+		mode: 'include' | 'exclude';
+		hosts: string[];
+	} | null;
 
 	@Index()
 	@Column({
@@ -61,6 +86,11 @@ export class MiNote {
 	})
 	public threadId: string | null;
 
+	@Column('boolean', {
+		default: false,
+	})
+	public hasEvent: boolean;
+
 	// TODO: varcharにしたい
 	@Column('text', {
 		nullable: true,
@@ -72,6 +102,7 @@ export class MiNote {
 	})
 	public name: string | null;
 
+	@Index('IDX_note_cw_pgroonga', { synchronize: false })
 	@Column('varchar', {
 		length: 512, nullable: true,
 	})
@@ -99,17 +130,10 @@ export class MiNote {
 	})
 	public reactionAcceptance: typeof noteReactionAcceptances[number];
 
-	// arti: who may reply (null = everyone)
-	@Column('varchar', {
-		length: 16, nullable: true,
+	@Column('boolean', {
+		default: false,
 	})
-	public replyPolicy: typeof noteReplyPolicies[number];
-
-	// arti: who may quote (null = everyone)
-	@Column('varchar', {
-		length: 16, nullable: true,
-	})
-	public quotePolicy: typeof noteQuotePolicies[number];
+	public disableRightClick: boolean;
 
 	@Column('smallint', {
 		default: 0,
@@ -259,18 +283,6 @@ export class MiNote {
 		comment: '[Denormalized]',
 	})
 	public renoteUserHost: string | null;
-
-	@Column('timestamp with time zone', {
-		nullable: true,
-		comment: 'The updated date of the Note.',
-	})
-	public updatedAt: Date | null;
-
-	@Column('timestamp with time zone', {
-		nullable: true,
-		comment: 'The scheduled deletion date of the Note.',
-	})
-	public deleteAt: Date | null;
 
 	@Column({
 		...id(),

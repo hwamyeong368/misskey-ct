@@ -4,7 +4,7 @@
  */
 import { ref, shallowRef } from 'vue';
 import type { Ref, ShallowRef } from 'vue';
-import type * as Misskey from 'misskey-js';
+import type * as Misskey from 'cherrypick-js';
 import type { IPaginator } from '@/utility/paginator.js';
 import { cleanupApi } from '@/utility/note-cleanup-api.js';
 import type { CleanupPreview } from '@/utility/note-cleanup-api.js';
@@ -104,14 +104,10 @@ export class CleanupPreviewPaginator implements IPaginator<Misskey.entities.Note
 
 	public async fetchOlder(): Promise<void> {}
 
-	public async fetchNewer(): Promise<number> {
+	public async fetchNewer(): Promise<void> {
 		// 첫 페이지를 다시 읽는 동안에는 옛 커서로 이어 읽지 않는다. 읽기가 끝나 ready가 되면 새 커서부터 잇는다.
-		const before = this.items.value.length;
 		if (this.ready.value && this.canFetchNewer.value) await this.load(true);
-		return Math.max(0, this.items.value.length - before);
 	}
-
-	public async refreshHead(): Promise<void> {}
 
 	public trim(): void {}
 

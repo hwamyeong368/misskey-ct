@@ -8,9 +8,13 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<div :class="$style.root" class="_gaps">
 		<div style="display: flex; align-items: center; justify-content: center; gap: 10px;">
 			<span>({{ i18n.ts._reversi.black }})</span>
-			<MkAvatar style="width: 32px; height: 32px;" :user="blackUser" :showIndicator="true"/>
+			<div ref="blackUserEl">
+				<MkAvatar style="width: 32px; height: 32px;" :user="blackUser" :showIndicator="true"/>
+			</div>
 			<span> vs </span>
-			<MkAvatar style="width: 32px; height: 32px;" :user="whiteUser" :showIndicator="true"/>
+			<div ref="whiteUserEl">
+				<MkAvatar style="width: 32px; height: 32px;" :user="whiteUser" :showIndicator="true"/>
+			</div>
 			<span>({{ i18n.ts._reversi.white }})</span>
 		</div>
 
@@ -57,6 +61,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 								[$style.boardCell_prev]: engine.prevPos === i
 							}]"
 							@click="putStone(i)"
+							@mouseover="prefer.s.showingAnimatedImages === 'interaction' && stone === true ? playAnimation = true : ''"
+							@mouseout="prefer.s.showingAnimatedImages === 'interaction' && stone === true ? playAnimation = false : ''"
+							@touchstart="prefer.s.showingAnimatedImages === 'interaction' && stone === true ? playAnimation = true : ''"
+							@touchend="prefer.s.showingAnimatedImages === 'interaction' && stone === true ? playAnimation = false : ''"
 						>
 							<Transition
 								:enterActiveClass="$style.transition_flip_enterActive"
@@ -66,8 +74,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 								mode="default"
 							>
 								<template v-if="useAvatarAsStone">
-									<img v-if="stone === true" :class="$style.boardCellStone" :src="blackUser.avatarUrl ?? undefined"/>
-									<img v-else-if="stone === false" :class="$style.boardCellStone" :src="whiteUser.avatarUrl ?? undefined"/>
+									<img v-if="stone === true" :class="$style.boardCellStone" :src="blackUserUrl ?? undefined"/>
+									<img v-else-if="stone === false" :class="$style.boardCellStone" :src="whiteUserUrl ?? undefined"/>
 								</template>
 								<template v-else>
 									<img v-if="stone === true" :class="$style.boardCellStone" src="/client-assets/reversi/stone_b.png"/>
@@ -99,7 +107,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 		<div class="_panel" style="padding: 16px;">
 			<div>
-				<b>{{ i18n.tsx._reversi.turnCount({ count: logPos }) }}</b> {{ i18n.ts._reversi.black }}:{{ engine.blackCount }} {{ i18n.ts._reversi.white }}:{{ engine.whiteCount }} {{ i18n.ts._reversi.total }}:{{ engine.blackCount + engine.whiteCount }}
+				<b>{{ i18n.tsx._reversi.turnCount({ count: logPos }) }}</b> {{ i18n.ts._reversi.black }}: {{ engine.blackCount }} {{ i18n.ts._reversi.white }}: {{ engine.whiteCount }} {{ i18n.ts._reversi.total }}: {{ engine.blackCount + engine.whiteCount }}
 			</div>
 			<div>
 				<div style="display: flex; align-items: center;">
@@ -121,10 +129,24 @@ SPDX-License-Identifier: AGPL-3.0-only
 			</div>
 		</div>
 
+		<div v-if="iAmPlayer && !game.isEnded" class="_panel" style="text-align: start; padding: 16px;">
+			<div :class="$style.reactionLabel">{{ i18n.ts.reaction }}</div>
+			<div :class="$style.reactionPickerBar">
+				<button v-for="element in reactionEmojis" :key="element" class="_button" :class="$style.emojisItem" :disabled="!canReact">
+					<MkCustomEmoji v-if="element[0] === ':'" :name="element" :normal="true" @click="onReactionEmojiClick(element, $event)"/>
+					<MkEmoji v-else :emoji="element" :normal="true" @click="onReactionEmojiClick(element, $event)"/>
+				</button>
+				<button ref="reactButton" class="_button" :class="[$style.emojisItem, $style.plus]" :disabled="!canReact" @click="onReactionPickerClick">
+					<i class="ti ti-plus"></i>
+				</button>
+			</div>
+		</div>
+
 		<MkFolder>
 			<template #label>{{ i18n.ts.options }}</template>
 			<div class="_gaps_s" style="text-align: left;">
 				<MkSwitch v-model="showBoardLabels">{{ i18n.ts._reversi.showBoardLabels }}</MkSwitch>
+				<MkSwitch v-model="showReaction">{{ i18n.ts._reversi.showReaction }}</MkSwitch>
 				<MkSwitch v-model="useAvatarAsStone">{{ i18n.ts._reversi.useAvatarAsStone }}</MkSwitch>
 			</div>
 		</MkFolder>
@@ -143,13 +165,16 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed, onActivated, onDeactivated, onMounted, onUnmounted, ref, shallowRef, triggerRef, watch } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import * as Reversi from 'misskey-reversi';
 import { useInterval } from '@@/js/use-interval.js';
 import { url } from '@@/js/config.js';
+import XEmojiBalloon from './game.emoji-balloon.vue';
+import type { UnicodeEmojiDef } from '@@/js/emojilist.js';
 import MkButton from '@/components/MkButton.vue';
 import MkFolder from '@/components/MkFolder.vue';
 import MkSwitch from '@/components/MkSwitch.vue';
+import MkRippleEffect from '@/components/MkRippleEffect.vue';
 import { deepClone } from '@/utility/clone.js';
 import { $i } from '@/i.js';
 import { i18n } from '@/i18n.js';
@@ -157,8 +182,12 @@ import { misskeyApi } from '@/utility/misskey-api.js';
 import { userPage } from '@@/js/user.js';
 import * as sound from '@/utility/sound.js';
 import * as os from '@/os.js';
+import { reactionPicker } from '@/utility/reaction-picker.js';
 import { confetti } from '@/utility/confetti.js';
 import { genId } from '@/utility/id.js';
+import { prefer } from '@/preferences.js';
+import { getStaticImageUrl } from '@/utility/media-proxy.js';
+import { store } from '@/store.js';
 
 const props = defineProps<{
 	game: Misskey.entities.ReversiGameDetailed;
@@ -166,6 +195,7 @@ const props = defineProps<{
 }>();
 
 const showBoardLabels = ref<boolean>(false);
+const showReaction = ref<boolean>(true);
 const useAvatarAsStone = ref<boolean>(true);
 const autoplaying = ref<boolean>(false);
 // eslint-disable-next-line vue/no-setup-props-reactivity-loss
@@ -183,6 +213,7 @@ const iAmPlayer = computed(() => {
 	return game.value.user1Id === $i?.id || game.value.user2Id === $i?.id;
 });
 
+// true: 黒, false: 白
 const myColor = computed(() => {
 	if (!iAmPlayer.value) return null;
 	if (game.value.user1Id === $i?.id && game.value.black === 1) return true;
@@ -225,6 +256,18 @@ const cellsStyle = computed(() => {
 		'grid-template-rows': `repeat(${game.value.map.length}, 1fr)`,
 		'grid-template-columns': `repeat(${game.value.map[0].length}, 1fr)`,
 	};
+});
+
+const playAnimation = ref(true);
+if (prefer.s.showingAnimatedImages === 'interaction') playAnimation.value = false;
+let playAnimationTimer = window.setTimeout(() => playAnimation.value = false, 5000);
+const blackUserUrl = computed(() => {
+	if (prefer.s.disableShowingAnimatedImages || prefer.s.dataSaver.avatar || (['interaction', 'inactive'].includes(<string>prefer.s.showingAnimatedImages) && !playAnimation.value)) return getStaticImageUrl(blackUser.value.avatarUrl);
+	return blackUser.value.avatarUrl;
+});
+const whiteUserUrl = computed(() => {
+	if (prefer.s.disableShowingAnimatedImages || prefer.s.dataSaver.avatar || (['interaction', 'inactive'].includes(<string>prefer.s.showingAnimatedImages) && !playAnimation.value)) return getStaticImageUrl(whiteUser.value.avatarUrl);
+	return whiteUser.value.avatarUrl;
 });
 
 watch(logPos, (v) => {
@@ -454,16 +497,134 @@ function share() {
 	});
 }
 
+function resetTimer() {
+	playAnimation.value = true;
+	window.clearTimeout(playAnimationTimer);
+	playAnimationTimer = window.setTimeout(() => playAnimation.value = false, 5000);
+}
+
+const _reactionEmojis = ref(store.r.reactions);
+const reactionEmojis = computed(() => _reactionEmojis.value.slice(0, 10));
+
+const blackUserEl = ref<HTMLElement | null>(null);
+const whiteUserEl = ref<HTMLElement | null>(null);
+
+const canReact = ref(true);
+let canReactFallbackTimer: number | null = null;
+
+function getKey(emoji: string | Misskey.entities.EmojiSimple | UnicodeEmojiDef): string {
+	return typeof emoji === 'string' ? emoji : 'char' in emoji ? emoji.char : `:${emoji.name}:`;
+}
+
+// 既にでている絵文字をクリックした際の挙動
+function onReactionEmojiClick(emoji: string, ev?: MouseEvent) {
+	if (_DEV_) console.log('emoji click');
+	const el = ev && (ev.currentTarget ?? ev.target) as HTMLElement | null | undefined;
+	if (el && prefer.s.animation) {
+		const rect = el.getBoundingClientRect();
+		const x = rect.left + (el.offsetWidth / 2);
+		const y = rect.top + (el.offsetHeight / 2);
+		const { dispose } = os.popup(MkRippleEffect, { x, y }, {
+			end: () => dispose(),
+		});
+	}
+
+	const key = getKey(emoji);
+
+	sendReaction(key);
+
+	if (!_reactionEmojis.value.includes(key)) {
+		_reactionEmojis.value.unshift(key);
+	}
+}
+
+// #region リアクションピッカー
+const reactButton = ref<HTMLElement | null>(null);
+
+function onReactionPickerClick() {
+	reactionPicker.show(reactButton.value ?? null, null, reaction => {
+		const key = getKey(reaction);
+		sendReaction(key);
+
+		if (!_reactionEmojis.value.includes(key)) {
+			_reactionEmojis.value.unshift(key);
+		}
+	});
+}
+// #endregion
+
+function sendReaction(emojiKey: string) {
+	if (_DEV_) console.log('send emoji');
+	if (!canReact.value) return;
+	canReact.value = false;
+
+	// リアクション音は受信時のみ
+	props.connection!.send('reaction', emojiKey);
+
+	// リアクションを無効にする（受信を確認できて3秒後 or 明らかに遅い場合は解除）
+	if (canReactFallbackTimer != null) {
+		window.clearTimeout(canReactFallbackTimer);
+	}
+	canReactFallbackTimer = window.setTimeout(() => {
+		if (!canReact.value) {
+			canReact.value = true;
+		}
+	}, 10000);
+}
+
+function onReacted(payload: Parameters<Misskey.Channels['reversiGame']['events']['reacted']>['0']) {
+	const { userId, reaction } = payload;
+
+	if (showReaction.value || userId === $i?.id) {
+		sound.playMisskeySfx('reaction');
+
+		const el = (userId === blackUser.value.id) ? blackUserEl.value : whiteUserEl.value;
+		if (el && prefer.s.animation) {
+			const rect = el.getBoundingClientRect();
+			const x = (userId === blackUser.value.id) ? rect.left - (el.offsetWidth * 1.8) : rect.right;
+			const y = rect.bottom;
+			const { dispose } = os.popup(XEmojiBalloon, {
+				reaction,
+				tail: (userId === blackUser.value.id) ? 'right' : 'left',
+				x,
+				y,
+			}, {
+				end: () => dispose(),
+			});
+		}
+	}
+
+	if (userId === $i?.id) {
+		// リアクションが可能になるまでのタイマー
+		window.setTimeout(() => {
+			if (canReactFallbackTimer != null) {
+				window.clearTimeout(canReactFallbackTimer);
+			}
+			if (!canReact.value) {
+				canReact.value = true;
+			}
+		}, 3000);
+	}
+}
+
 onMounted(() => {
 	if (props.connection != null) {
 		props.connection.on('log', onStreamLog);
+		props.connection.on('reacted', onReacted);
 		props.connection.on('ended', onStreamEnded);
+	}
+
+	if (prefer.s.showingAnimatedImages === 'inactive') {
+		window.addEventListener('mousemove', resetTimer);
+		window.addEventListener('touchstart', resetTimer);
+		window.addEventListener('touchend', resetTimer);
 	}
 });
 
 onActivated(() => {
 	if (props.connection != null) {
 		props.connection.on('log', onStreamLog);
+		props.connection.on('reacted', onReacted);
 		props.connection.on('ended', onStreamEnded);
 	}
 });
@@ -471,6 +632,7 @@ onActivated(() => {
 onDeactivated(() => {
 	if (props.connection != null) {
 		props.connection.off('log', onStreamLog);
+		props.connection.off('reacted', onReacted);
 		props.connection.off('ended', onStreamEnded);
 	}
 });
@@ -478,7 +640,14 @@ onDeactivated(() => {
 onUnmounted(() => {
 	if (props.connection != null) {
 		props.connection.off('log', onStreamLog);
+		props.connection.off('reacted', onReacted);
 		props.connection.off('ended', onStreamEnded);
+	}
+
+	if (prefer.s.showingAnimatedImages === 'inactive') {
+		window.removeEventListener('mousemove', resetTimer);
+		window.removeEventListener('touchstart', resetTimer);
+		window.removeEventListener('touchend', resetTimer);
 	}
 });
 </script>
@@ -625,5 +794,64 @@ $gap: 4px;
 	width: 100%;
 	height: 100%;
 	border-radius: 100%;
+}
+
+.reactionLabel {
+	font-size: 0.85em;
+	padding: 0 0 8px 0;
+	user-select: none;
+
+	&:empty {
+		display: none;
+	}
+}
+
+.reactionPickerBar {
+	display: flex;
+	flex-wrap: wrap;
+	padding: 12px;
+	background: var(--MI_THEME-bg);
+	border-radius: calc(var(--MI-radius) / 2);
+}
+
+.emojisItem {
+	font-size: 24px;
+	border-radius: 4px;
+	width: 40px;
+	height: 40px;
+
+	&.plus {
+		font-size: 16px;
+
+		&:active {
+			background: var(--MI_THEME-accentedBg);
+		}
+	}
+
+	&:not(:disabled):focus-visible {
+		outline: solid 2px var(--MI_THEME-focus);
+		z-index: 1;
+	}
+
+	&:not(:disabled):hover {
+		background: rgba(0, 0, 0, 0.05);
+	}
+
+	&:not(:disabled):active {
+		background: var(--MI_THEME-accent);
+		box-shadow: inset 0 0.15em 0.3em rgba(27, 31, 35, 0.15);
+	}
+
+	&:disabled {
+		opacity: 0.7;
+	}
+
+	> .emoji {
+		height: 1.25em;
+		vertical-align: -.25em;
+		pointer-events: none;
+		width: 100%;
+		object-fit: contain;
+	}
 }
 </style>

@@ -57,7 +57,7 @@ provideReactiveMetadata(pageMetadata);
 
 /*
 function back() {
-	history.back();
+	window.history.back();
 }
 */
 function onContextmenu(ev: PointerEvent) {

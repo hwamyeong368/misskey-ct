@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, test, vi } from 'vitest';
-import * as mfm from 'mfm-js';
+import * as mfm from 'mfc-js';
 
 const fixture = vi.hoisted(() => ({ text: '' }));
 vi.mock('@@/js/user.js', () => ({

@@ -20,7 +20,12 @@ const url = computed(() => char2twemojiFilePath(props.emoji));
 
 <style lang="scss" module>
 .root {
-	height: 1.25em;
-	vertical-align: -0.25em;
+	height: 1.1em;
+	vertical-align: -0.235em;
+
+	&.large {
+		height: 1.3em;
+		vertical-align: -0.4em;
+	}
 }
 </style>

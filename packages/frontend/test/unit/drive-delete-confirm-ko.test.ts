@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import * as mfm from 'mfm-js';
+import * as mfm from 'mfc-js';
 import { beforeEach, expect, test, vi } from 'vitest';
 import locales from 'i18n';
 

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import type * as Misskey from 'misskey-js';
+import type * as Misskey from 'cherrypick-js';
 
 // 既読になった知らせはメインチャンネルのバージョン付きイベントで届く。イベントを信じられるかは、
 // 最後の状態確認のあとに購読の空白があったかで決まる。会話画面は作られては消えるが、

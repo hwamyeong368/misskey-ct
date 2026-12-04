@@ -4,7 +4,7 @@
  */
 
 /**
- * Misskey Entry Point!
+ * CherryPick Entry Point!
  */
 
 import cluster from 'node:cluster';
@@ -19,7 +19,7 @@ import { readyRef } from './ready.js';
 
 import 'reflect-metadata';
 
-process.title = `Misskey (${cluster.isPrimary ? 'master' : 'worker'})`;
+process.title = `CherryPick (${cluster.isPrimary ? 'master' : 'worker'})`;
 
 Error.stackTraceLimit = Infinity;
 EventEmitter.defaultMaxListeners = 128;
@@ -35,11 +35,6 @@ installProcessErrorHandlers({ logger, quiet: envOption.quiet });
 // Listen new workers
 cluster.on('fork', worker => {
 	clusterLogger.debug(`Process forked: [${worker.id}]`);
-});
-
-// Listen online workers
-cluster.on('online', worker => {
-	clusterLogger.debug(`Process is now online: [${worker.id}]`);
 });
 
 // Listen for dying workers

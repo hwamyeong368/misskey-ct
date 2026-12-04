@@ -22,6 +22,15 @@ export const packedNoteSchema = {
 			optional: true, nullable: true,
 			format: 'date-time',
 		},
+		updatedAtHistory: {
+			type: 'array',
+			optional: true, nullable: true,
+			items: {
+				type: 'string',
+				optional: false, nullable: false,
+				format: 'date-time',
+			},
+		},
 		deletedAt: {
 			type: 'string',
 			optional: true, nullable: true,
@@ -66,6 +75,10 @@ export const packedNoteSchema = {
 			type: 'object',
 			optional: true, nullable: true,
 			ref: 'Note',
+		},
+		disableRightClick: {
+			type: 'boolean',
+			optional: true, nullable: false,
 		},
 		isHidden: {
 			type: 'boolean',
@@ -166,6 +179,16 @@ export const packedNoteSchema = {
 				}],
 			},
 		},
+		event: {
+			type: 'object',
+			optional: true, nullable: true,
+			properties: {
+				title: { type: 'string', optional: false, nullable: false },
+				start: { type: 'string', format: 'date-time', optional: false, nullable: false },
+				end: { type: 'string', format: 'date-time', optional: false, nullable: true },
+				metadata: { type: 'object', optional: false, nullable: false, additionalProperties: true },
+			},
+		},
 		channelId: {
 			type: 'string',
 			optional: true, nullable: true,
@@ -210,25 +233,6 @@ export const packedNoteSchema = {
 			type: 'string',
 			optional: false, nullable: true,
 			enum: ['likeOnly', 'likeOnlyForRemote', 'nonSensitiveOnly', 'nonSensitiveOnlyForLocalLikeOnlyForRemote', null],
-		},
-		replyPolicy: {
-			type: 'string',
-			optional: true, nullable: true,
-			enum: ['followers', 'following', 'mentioned', 'nobody', null],
-		},
-		quotePolicy: {
-			type: 'string',
-			optional: true, nullable: true,
-			enum: ['followers', 'nobody', null],
-		},
-		// arti: whether the viewer may reply / quote (only false when a policy blocks the viewer)
-		canReply: {
-			type: 'boolean',
-			optional: true, nullable: false,
-		},
-		canQuote: {
-			type: 'boolean',
-			optional: true, nullable: false,
 		},
 		reactionEmojis: {
 			type: 'object',
@@ -289,27 +293,33 @@ export const packedNoteSchema = {
 			type: 'string',
 			optional: true, nullable: true,
 		},
-
 		deleteAt: {
 			type: 'string',
 			optional: true, nullable: true,
 			format: 'date-time',
 		},
-
-		isEdited: {
+		deliveryTargets: {
+			type: 'object',
+			optional: true, nullable: true,
+			properties: {
+				mode: {
+					type: 'string',
+					optional: false, nullable: false,
+					enum: ['include', 'exclude'],
+				},
+				hosts: {
+					type: 'array',
+					optional: true, nullable: true,
+					items: {
+						type: 'string',
+						optional: false, nullable: false,
+					},
+				},
+			},
+		},
+		hasDeliveryTargets: {
 			type: 'boolean',
 			optional: false, nullable: false,
-		},
-
-		editCount: {
-			type: 'number',
-			optional: false, nullable: false,
-		},
-
-		latestEditedAt: {
-			type: 'string',
-			optional: false, nullable: true,
-			format: 'date-time',
 		},
 	},
 } as const;

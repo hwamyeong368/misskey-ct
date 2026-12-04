@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import type { AnalyticsInstance, AnalyticsPlugin } from 'analytics';
 
 /**
@@ -100,7 +100,7 @@ export async function initAnalytics(instance: Misskey.entities.MetaDetailed) {
 	}
 
 	analytics.setAnalytics(Analytics({
-		app: 'misskey',
+		app: 'cherrypick',
 		version: _VERSION_,
 		debug: _DEV_,
 		plugins,

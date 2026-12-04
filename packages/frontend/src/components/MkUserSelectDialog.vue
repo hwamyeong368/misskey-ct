@@ -80,7 +80,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { nextTick, onBeforeUnmount, onMounted, ref, computed, useTemplateRef, watch } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { host as currentHost, hostname } from '@@/js/config.js';
 import MkInput from '@/components/MkInput.vue';
 import MkButton from '@/components/MkButton.vue';
@@ -93,7 +93,7 @@ import { $i } from '@/i.js';
 import { instance } from '@/instance.js';
 
 const emit = defineEmits<{
-	(ev: 'ok', selected: Misskey.entities.UserDetailed): void;
+	(ev: 'ok', selected: Misskey.entities.UserLite): void;
 	(ev: 'okMultiple', selected: Misskey.entities.UserLite[]): void;
 	(ev: 'cancel'): void;
 	(ev: 'closed'): void;
@@ -271,7 +271,7 @@ function rememberRecentUsers(userIds: string[]) {
 	store.set('recentlyUsedUsers', recents.slice(0, 16));
 }
 
-async function ok() {
+function ok() {
 	if (props.multiple) {
 		if (pickedUsers.value.length === 0) return;
 		emit('okMultiple', [...pickedUsers.value]);
@@ -281,18 +281,12 @@ async function ok() {
 	}
 
 	if (selected.value == null) return;
-	const selectedId = selected.value.id;
-	const currentRequestId = requestId;
-
-	const user = await misskeyApi('users/show', {
-		userId: selectedId,
-	});
-	if (currentRequestId !== requestId || selected.value?.id !== selectedId) return;
+	const user = selected.value;
 	emit('ok', user);
 
 	dialogEl.value?.close();
 
-	rememberRecentUsers([selectedId]);
+	rememberRecentUsers([user.id]);
 }
 
 function cancel() {
@@ -316,7 +310,6 @@ onMounted(() => {
 </script>
 
 <style lang="scss" module>
-
 .form {
 	padding: calc(var(--root-margin) / 2) var(--root-margin);
 }

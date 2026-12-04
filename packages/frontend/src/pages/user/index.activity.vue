@@ -21,7 +21,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { ref } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import MkContainer from '@/components/MkContainer.vue';
 import MkChart from '@/components/MkChart.vue';
 import * as os from '@/os.js';
@@ -34,7 +34,7 @@ const props = withDefaults(defineProps<{
 	limit: 50,
 });
 
-const chartSrc = ref<'per-user-notes' | 'per-user-pv'>('per-user-notes');
+const chartSrc = ref<'per-user-notes' | 'per-user-pv' | 'per-user-following' | 'per-user-followers'>('per-user-notes');
 
 function showMenu(ev: PointerEvent) {
 	os.popupMenu([{
@@ -49,16 +49,18 @@ function showMenu(ev: PointerEvent) {
 		action: () => {
 			chartSrc.value = 'per-user-pv';
 		},
-	}, /*, {
+	}, {
 		text: i18n.ts.following,
+		active: chartSrc.value === 'per-user-following',
 		action: () => {
-			chartSrc = 'per-user-following';
-		}
+			chartSrc.value = 'per-user-following';
+		},
 	}, {
 		text: i18n.ts.followers,
+		active: chartSrc.value === 'per-user-followers',
 		action: () => {
-			chartSrc = 'per-user-followers';
-		}
-	}*/], ev.currentTarget ?? ev.target);
+			chartSrc.value = 'per-user-followers';
+		},
+	}], ev.currentTarget ?? ev.target);
 }
 </script>

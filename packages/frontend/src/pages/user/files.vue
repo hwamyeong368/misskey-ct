@@ -17,7 +17,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed, markRaw } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import MkNoteMediaGrid from '@/components/MkNoteMediaGrid.vue';
 import MkPagination from '@/components/MkPagination.vue';
 import { Paginator } from '@/utility/paginator.js';
@@ -42,7 +42,7 @@ const paginator = markRaw(new Paginator('users/notes', {
 
 .stream {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
 	gap: var(--MI-marginHalf);
 }
 
@@ -50,6 +50,11 @@ const paginator = markRaw(new Paginator('users/notes', {
 	.stream {
 		grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
 	}
+}
 
+@media screen and (min-width: 550px) {
+	.stream {
+		grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+	}
 }
 </style>

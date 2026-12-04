@@ -59,7 +59,7 @@ export const packedUserLiteSchema = {
 		host: {
 			type: 'string',
 			nullable: true, optional: false,
-			example: 'misskey.example.com',
+			example: 'cherrypick.example.com',
 			description: 'The local host is represented with `null`.',
 		},
 		avatarUrl: {
@@ -91,11 +91,6 @@ export const packedUserLiteSchema = {
 						type: 'boolean',
 						nullable: false, optional: true,
 					},
-					url: {
-						type: 'string',
-						format: 'url',
-						nullable: false, optional: false,
-					},
 					offsetX: {
 						type: 'number',
 						nullable: false, optional: true,
@@ -104,7 +99,6 @@ export const packedUserLiteSchema = {
 						type: 'number',
 						nullable: false, optional: true,
 					},
-					// bscone: CherryPick's extra transform fields (present on remote users fetched from CherryPick)
 					scale: {
 						type: 'number',
 						nullable: false, optional: true,
@@ -113,14 +107,27 @@ export const packedUserLiteSchema = {
 						type: 'number',
 						nullable: false, optional: true,
 					},
+					url: {
+						type: 'string',
+						format: 'url',
+						nullable: false, optional: false,
+					},
 				},
 			},
+		},
+		isLocked: {
+			type: 'boolean',
+			nullable: false, optional: false,
 		},
 		isBot: {
 			type: 'boolean',
 			nullable: false, optional: true,
 		},
 		isCat: {
+			type: 'boolean',
+			nullable: false, optional: true,
+		},
+		isProxy: {
 			type: 'boolean',
 			nullable: false, optional: true,
 		},
@@ -200,6 +207,18 @@ export const packedUserLiteSchema = {
 				},
 			},
 		},
+		approved: {
+			type: 'boolean',
+			nullable: false, optional: false,
+		},
+		setFederationAvatarShape: {
+			type: 'boolean',
+			nullable: true, optional: true,
+		},
+		isSquareAvatars: {
+			type: 'boolean',
+			nullable: true, optional: true,
+		},
 	},
 } as const;
 
@@ -253,10 +272,6 @@ export const packedUserDetailedNotMeOnlySchema = {
 		bannerBlurhash: {
 			type: 'string',
 			nullable: true, optional: false,
-		},
-		isLocked: {
-			type: 'boolean',
-			nullable: false, optional: false,
 		},
 		isSilenced: {
 			type: 'boolean',
@@ -409,10 +424,6 @@ export const packedUserDetailedNotMeOnlySchema = {
 			type: 'boolean',
 			nullable: false, optional: true,
 		},
-		bridgeHomeVisibility: {
-			type: 'boolean',
-			nullable: false, optional: false,
-		},
 		//#region relations
 		isFollowing: {
 			type: 'boolean',
@@ -512,10 +523,6 @@ export const packedMeDetailedOnlySchema = {
 			type: 'boolean',
 			nullable: false, optional: false,
 		},
-		notificationRequestsEnabled: {
-			type: 'boolean',
-			nullable: false, optional: false,
-		},
 		followApprovalLocalSeconds: {
 			type: 'number',
 			nullable: true, optional: false,
@@ -530,6 +537,15 @@ export const packedMeDetailedOnlySchema = {
 		},
 		preventAiLearning: {
 			type: 'boolean',
+			nullable: false, optional: false,
+		},
+		bridgeHomeVisibility: {
+			type: 'boolean',
+			nullable: false, optional: false,
+		},
+		noteVisibilityLimit: {
+			type: 'string',
+			enum: ['none', 'home', 'followers'],
 			nullable: false, optional: false,
 		},
 		isExplorable: {
@@ -646,6 +662,7 @@ export const packedMeDetailedOnlySchema = {
 				scheduledNotePostFailed: { optional: true, ...notificationRecieveConfig },
 				receiveFollowRequest: { optional: true, ...notificationRecieveConfig },
 				followRequestAccepted: { optional: true, ...notificationRecieveConfig },
+				groupInvited: { optional: true, ...notificationRecieveConfig },
 				roleAssigned: { optional: true, ...notificationRecieveConfig },
 				chatRoomInvitationReceived: { optional: true, ...notificationRecieveConfig },
 				achievementEarned: { optional: true, ...notificationRecieveConfig },
@@ -729,6 +746,11 @@ export const packedMeDetailedOnlySchema = {
 				},
 			},
 		},
+		signupReason: {
+			type: 'string',
+			nullable: true, optional: true,
+		},
+		//#endregion
 		autoDeleteNotesAfterDays: {
 			type: 'number',
 			nullable: true, optional: false,
@@ -737,11 +759,6 @@ export const packedMeDetailedOnlySchema = {
 			type: 'boolean',
 			nullable: false, optional: false,
 		},
-		autoDeleteKeepDriveFiles: {
-			type: 'boolean',
-			nullable: false, optional: false,
-		},
-		//#endregion
 	},
 } as const;
 

@@ -9,6 +9,7 @@ import type { MiAnnouncement } from '@/models/Announcement.js';
 import type { MiNote } from '@/models/Note.js';
 import type { SystemWebhookEventType } from '@/models/SystemWebhook.js';
 import type { MiUser } from '@/models/User.js';
+import type { MiAbuseUserReport } from '@/models/AbuseUserReport.js';
 import type { MiWebhook, WebhookEventTypes } from '@/models/Webhook.js';
 import type { IActivity } from '@/core/activitypub/type.js';
 import type { SystemWebhookPayload } from '@/core/SystemWebhookService.js';
@@ -29,7 +30,7 @@ export type DeliverJobData = {
 };
 
 export type InboxJobData = {
-	activity: IActivity | null;
+	activity: IActivity;
 	signature: httpSignature.IParsedSignature;
 };
 
@@ -60,10 +61,10 @@ export type DbJobMap = {
 	importBlocking: DbUserImportJobData;
 	importBlockingToDb: DbUserImportToDbJobData;
 	importUserLists: DbUserImportJobData;
+	importClips: DbUserImportJobData;
 	importCustomEmojis: DbUserImportJobData;
 	deleteAccount: DbUserDeleteJobData;
 	truncateAccount: DbUserTruncateJobData;
-	truncateAccountKeepDrive: DbUserTruncateJobData;
 	chatChannelDeliver: ChatChannelDeliverJobData;
 	chatRoomRosterSync: ChatRoomRosterSyncJobData;
 	chatRoomIconDeleted: { roomId: string; fileId: string };
@@ -109,7 +110,6 @@ export type DbUserDeleteJobData = {
 
 export type DbUserTruncateJobData = {
 	user: ThinUser;
-	keepFavorites?: boolean;
 };
 
 export type DbUserImportJobData = {
@@ -129,10 +129,14 @@ export type DbUserImportToDbJobData = {
 	withReplies?: boolean;
 };
 
+export type DbAbuseReportJobData = MiAbuseUserReport;
+
 export type ObjectStorageJobData = ObjectStorageFileJobData | Record<string, unknown>;
 
 export type ObjectStorageFileJobData = {
 	key: string;
+	// 원격 사용자의 파일이면 true. 없으면(이전 작업) 로컬 버킷으로 처리한다
+	isRemote?: boolean;
 };
 
 export type EndedPollNotificationJobData = {

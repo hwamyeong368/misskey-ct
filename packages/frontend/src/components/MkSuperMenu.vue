@@ -201,6 +201,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 						<span style="word-break: break-word;">{{ item.label }}</span>
 					</template>
 				</span>
+				<span v-if="'indicated' in item && item.indicated" class="itemIndicator _blink"><i class="_indicatorCircle"></i></span>
 			</MkA>
 		</div>
 	</template>
@@ -547,9 +548,10 @@ function searchOnKeyDown(ev: KeyboardEvent) {
 				align-items: center;
 				width: 100%;
 				box-sizing: border-box;
-				padding: 9px 16px 9px 8px;
-				border-radius: 9px;
+				padding: 12px 16px 12px 8px;
+				border-radius: 15px;
 				font-size: 0.9em;
+        margin-bottom: 0.3rem;
 
 				&:hover {
 					text-decoration: none;
@@ -569,18 +571,22 @@ function searchOnKeyDown(ev: KeyboardEvent) {
 					color: var(--MI_THEME-error);
 				}
 
-				> .icon {
-					width: 32px;
-					margin-right: 2px;
-					flex-shrink: 0;
-					text-align: center;
-					opacity: 0.8;
-				}
+				> span {
+					display: inherit;
 
-				> .text {
-					white-space: normal;
-					padding-right: 12px;
-					flex-shrink: 1;
+					> .icon {
+						width: 32px;
+						margin-right: 2px;
+						flex-shrink: 0;
+						text-align: center;
+						opacity: 0.8;
+					}
+
+					> .text {
+						white-space: normal;
+						padding-right: 12px;
+						flex-shrink: 1;
+					}
 				}
 
         > .itemIndicator {
@@ -661,30 +667,37 @@ function searchOnKeyDown(ev: KeyboardEvent) {
 						background: none;
 						color: var(--MI_THEME-accent);
 
-						.icon {
-							background: var(--MI_THEME-accentedBg);
+						> span {
+							> .icon {
+								background: var(--MI_THEME-accentedBg);
+							}
 						}
 					}
 
-					.icon {
-						display: grid;
-						place-content: center;
-						margin-right: 0;
-						margin-bottom: 6px;
-						font-size: 1.5em;
-						width: 60px;
-						height: 60px;
-						aspect-ratio: 1;
-						background: var(--MI_THEME-panel);
-						border-radius: 100%;
+					> span {
+						display: contents;
+
+						> .icon {
+							display: grid;
+							place-content: center;
+							margin-right: 0;
+							margin-bottom: 6px;
+							font-size: 1.5em;
+							width: 60px;
+							height: 60px;
+							aspect-ratio: 1;
+							background: var(--MI_THEME-panel);
+							border-radius: 100%;
+						}
+
+						> .text {
+							padding-right: 0;
+							width: 100%;
+							font-size: 0.8em;
+						}
 					}
 
-					.text {
-						padding-right: 0;
-						width: 100%;
-						font-size: 0.8em;
-					}
-          .itemIndicator {
+          > .itemIndicator {
 						display: flex;
 						top: 0;
             left: calc(50% - 30px);

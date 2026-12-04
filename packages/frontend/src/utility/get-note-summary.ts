@@ -3,12 +3,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { i18n } from '@/i18n.js';
 
 /**
  * 投稿を表す文字列を取得します。
  * @param {*} note (packされた)投稿
+ * @param opts
  */
 export const getNoteSummary = (note?: Misskey.entities.Note | Misskey.entities.NoteDraft | null, opts?: {
 	/**

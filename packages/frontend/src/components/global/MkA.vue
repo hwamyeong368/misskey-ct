@@ -4,7 +4,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<a ref="el" :href="to" :class="active ? activeClass : null" @click="nav" @contextmenu.prevent.stop="onContextmenu">
+<a v-if="noteClick" ref="el" :href="to" :class="active ? activeClass : null" @click.prevent.stop="nav" @contextmenu.prevent.stop="onContextmenu">
+	<slot></slot>
+</a>
+<a v-else ref="el" :href="to" :class="active ? activeClass : null" @click.prevent="nav" @contextmenu.prevent.stop="onContextmenu">
 	<slot></slot>
 </a>
 </template>
@@ -20,14 +23,17 @@ import * as os from '@/os.js';
 import { copyToClipboard } from '@/utility/copy-to-clipboard.js';
 import { i18n } from '@/i18n.js';
 import { useRouter } from '@/router.js';
+import { haptic } from '@/utility/haptic.js';
 
 const props = withDefaults(defineProps<{
 	to: string;
 	activeClass?: null | string;
 	behavior?: MkABehavior;
+	noteClick?: boolean;
 }>(), {
 	activeClass: null,
 	behavior: null,
+	noteClick: false,
 });
 
 const injectedBehavior = inject<MkABehavior>('linkNavigationBehavior', null);
@@ -78,7 +84,7 @@ function onContextmenu(ev: PointerEvent) {
 		icon: 'ti ti-link',
 		text: i18n.ts.copyLink,
 		action: () => {
-			copyToClipboard(`${url}${props.to}`);
+			copyToClipboard(`${url}${props.to}`, 'link');
 		},
 	}], ev);
 }
@@ -88,6 +94,8 @@ function openWindow() {
 }
 
 function nav(ev: PointerEvent) {
+	haptic();
+
 	// 制御キーとの組み合わせは無視（shiftを除く）
 	if (ev.metaKey || ev.altKey || ev.ctrlKey) return;
 

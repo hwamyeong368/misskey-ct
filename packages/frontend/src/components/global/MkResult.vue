@@ -12,8 +12,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<MkSystemIcon v-else-if="type === 'notFound'" type="question" :class="$style.icon"/>
 		<img v-if="type === 'error' && instance.serverErrorImageUrl" :src="instance.serverErrorImageUrl" draggable="false" :class="$style.img"/>
 		<MkSystemIcon v-else-if="type === 'error'" type="error" :class="$style.icon"/>
+		<img v-if="type === 'blocked' && instance.youBlockedImageUrl" :src="instance.youBlockedImageUrl" draggable="false" :class="$style.img"/>
+		<MkSystemIcon v-else-if="type === 'blocked'" type="error" :class="$style.icon"/>
 
-		<div style="opacity: 0.7;">{{ props.text ?? (type === 'empty' ? i18n.ts.nothing : type === 'notFound' ? i18n.ts.notFound : type === 'error' ? i18n.ts.somethingHappened : null) }}</div>
+		<div v-if="type === 'blocked'" style="font-size: 1.4rem; font-weight: bold; padding-bottom: 4px;">{{ i18n.ts.youBlocked }}</div>
+		<div style="opacity: 0.7;">{{ props.text ?? (type === 'empty' ? i18n.ts.nothing : type === 'notFound' ? i18n.ts.notFound : type === 'error' ? i18n.ts.somethingHappened : type === 'blocked' ? i18n.tsx.youBlockedDescription({ user: `@${ props.user ? props.user.username : null }` }) : null) }}</div>
 		<slot></slot>
 	</div>
 </Transition>
@@ -21,13 +24,15 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import {} from 'vue';
+import * as Misskey from 'cherrypick-js';
 import { instance } from '@/instance.js';
 import { i18n } from '@/i18n.js';
 import { prefer } from '@/preferences.js';
 
 const props = defineProps<{
-	type: 'empty' | 'notFound' | 'error';
+	type: 'empty' | 'notFound' | 'error' | 'blocked';
 	text?: string;
+	user?: Misskey.entities.UserDetailed | null;
 }>();
 </script>
 

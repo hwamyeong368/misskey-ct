@@ -50,6 +50,7 @@ const strokeDashoffset = computed(() => (1 - props.value) * (Math.PI * (r * 2)))
 	transform-origin: center;
 	transform: rotate(-90deg);
 	transition: stroke-dashoffset 0.5s ease;
+	stroke-linecap: round;
 }
 
 .text {

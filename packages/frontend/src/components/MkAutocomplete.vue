@@ -4,7 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<div ref="rootEl" :class="$style.root" class="_popup _shadow" :style="{ zIndex }" @contextmenu.prevent="() => {}">
+<div ref="rootEl" :class="[$style.root, { _popup: !prefer.s.useBlurEffect || !prefer.s.useBlurEffectForModal || !prefer.s.removeModalBgColorForBlur, _popupAcrylic: prefer.s.useBlurEffect && prefer.s.useBlurEffectForModal && prefer.s.removeModalBgColorForBlur }]" class="_shadow" :style="{ zIndex }" @contextmenu.prevent="() => {}">
 	<ol v-if="type === 'chatChannel'" ref="suggests" :class="$style.list" role="listbox">
 		<li v-for="(channel, index) in channelCandidates" :key="channel.id" tabindex="-1" role="option" :aria-selected="select === index" :class="[$style.item, $style.channelCandidate]" @click="complete('chatChannel', channel)" @keydown="onKeydown">
 			<span>#{{ channel.name }}</span><small>{{ channel.order }} · {{ channel.id }}</small>
@@ -45,16 +45,21 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<span>{{ param }}</span>
 		</li>
 	</ol>
+	<ol v-else-if="type === 'htmlTag' && htmlTags.length > 0" ref="suggests" :class="$style.list">
+		<li v-for="tag in htmlTags" tabindex="-1" :class="$style.item" @click="complete(type, tag)" @keydown="onKeydown">
+			<span>{{ tag }}</span>
+		</li>
+	</ol>
 </div>
 </template>
 
 <script lang="ts">
 import { markRaw, ref, useTemplateRef, computed, onUpdated, onMounted, onBeforeUnmount, nextTick, watch } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import sanitizeHtml from 'sanitize-html';
 import { emojilist, getEmojiName } from '@@/js/emojilist.js';
 import { char2twemojiFilePath, char2fluentEmojiFilePath } from '@@/js/emoji-base.js';
-import { MFM_TAGS, MFM_PARAMS } from '@@/js/const.js';
+import { MFM_TAGS, MFM_PARAMS, HTML_TAGS } from '@@/js/const.js';
 import type { EmojiDef } from '@/utility/search-emoji.js';
 import { elementContains } from '@/utility/element-contains.js';
 import { acct } from '@@/js/user.js';
@@ -100,6 +105,10 @@ export type CompleteInfo = {
 			tag: string;
 			params: string[];
 		};
+	},
+	htmlTag: {
+		payload: string;
+		query: string;
 	},
 };
 
@@ -184,7 +193,7 @@ type PropsType<T extends keyof CompleteInfo> = {
 //const props = defineProps<PropsType<keyof CompleteInfo>>();
 // ↑と同じだけど↓にしないとdiscriminated unionにならない。
 // https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes-func.html#discriminated-unions
-const props = defineProps<PropsType<'chatChannel'> | PropsType<'user'> | PropsType<'hashtag'> | PropsType<'emoji'> | PropsType<'emojiComplete'> | PropsType<'mfmTag'> | PropsType<'mfmParam'>>();
+const props = defineProps<PropsType<'chatChannel'> | PropsType<'user'> | PropsType<'hashtag'> | PropsType<'emoji'> | PropsType<'emojiComplete'> | PropsType<'mfmTag'> | PropsType<'mfmParam'> | PropsType<'htmlTag'>>();
 
 const emit = defineEmits<{
 	<T extends keyof CompleteInfo>(event: 'done', value: { type: T; value: CompleteInfo[T]['payload'] }): void;
@@ -207,6 +216,7 @@ const emojis = ref<EmojiDef[]>([]);
 const items = ref<Element[] | HTMLCollection>([]);
 const mfmTags = ref<string[]>([]);
 const mfmParams = ref<string[]>([]);
+const htmlTags = ref<string[]>([]);
 const select = ref(-1);
 const zIndex = os.claimZIndex('high');
 
@@ -323,6 +333,13 @@ function exec() {
 		}
 
 		mfmParams.value = MFM_PARAMS[props.q.tag].filter(param => param.startsWith(props.q.params.at(-1) ?? ''));
+	} else if (props.type === 'htmlTag') {
+		if (!props.q || props.q === '') {
+			htmlTags.value = HTML_TAGS;
+			return;
+		}
+
+		htmlTags.value = HTML_TAGS.filter(tag => tag.startsWith(props.q ?? ''));
 	}
 }
 

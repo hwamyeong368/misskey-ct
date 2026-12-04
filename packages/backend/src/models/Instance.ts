@@ -98,6 +98,14 @@ export class MiInstance {
 	})
 	public suspensionState: 'none' | 'manuallySuspended' | 'goneSuspended' | 'autoSuspendedForNotResponding';
 
+	/**
+	 * このインスタンスが隔離制限されているかどうか
+	 */
+	@Column('boolean', {
+		default: false,
+	})
+	public quarantineLimited: boolean;
+
 	@Column('varchar', {
 		length: 64, nullable: true,
 		comment: 'The software of the Instance.',
@@ -108,6 +116,12 @@ export class MiInstance {
 		length: 64, nullable: true,
 	})
 	public softwareVersion: string | null;
+
+	@Column('boolean', {
+		default: false,
+		comment: 'Whether the Instance advertises avatar decorations in its NodeInfo.',
+	})
+	public supportsAvatarDecorations: boolean;
 
 	@Column('boolean', {
 		nullable: true,

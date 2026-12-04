@@ -5,28 +5,32 @@
 
 import * as http from 'node:http';
 import * as https from 'node:https';
-import type * as stream from 'node:stream';
-import { Inject, Injectable, Optional } from '@nestjs/common';
-import { bindThis } from '@/decorators.js';
+import { Inject, Injectable } from '@nestjs/common';
 import { DI } from '@/di-symbols.js';
 import type { Config } from '@/config.js';
+import { bindThis } from '@/decorators.js';
+import { getIpHash } from '@/misc/get-ip-hash.js';
+import { clientAddressOf } from '@/misc/client-address.js';
+import { VoiceRelayError } from '@/core/voice-relay/error.js';
+import { VoiceBackendService } from '@/core/VoiceBackendService.js';
 import { LiveKitService } from '@/core/LiveKitService.js';
 import { HttpRequestService } from '@/core/HttpRequestService.js';
 import { ChatVoiceService } from '@/core/ChatVoiceService.js';
 import { ApSignedRequestVerifierService } from '@/core/activitypub/ApSignedRequestVerifierService.js';
 import { RateLimiterService } from '@/server/api/RateLimiterService.js';
-import { getIpHash } from '@/misc/get-ip-hash.js';
+import type * as stream from 'node:stream';
 import type { FastifyInstance, FastifyPluginOptions } from 'fastify';
 
 const PREFIX = '/livekit';
 const MAX_PRE_UPGRADE_BYTES = 64 * 1024;
-const FEDERATION_TOKEN_BODY_LIMIT = 16 * 1024;
-// arti: limits for requests from other servers (same values as choco)
+
+// 他のサーバーからのトークン要求。署名を確かめる前に DB を引くので IP ごとにも絞る
 const FEDERATION_TOKEN_IP_LIMIT = { key: 'voiceFederationTokenIp', duration: 60 * 1000, max: 60 };
 const FEDERATION_TOKEN_USER_LIMIT = { key: 'voiceFederationToken', duration: 60 * 1000, max: 30 };
-// one server sends status reports for all of its users from the same IP
+// 設定の報告は、一台のサーバーがそのユーザー全員の分を同じ IP から送ってくる。ユーザーごとの予算 (FEDERATION_STATUS_USER_LIMIT) の何人分も入るようにする
 const FEDERATION_STATUS_IP_LIMIT = { key: 'voiceFederationStatusIp', duration: 60 * 1000, max: 600 };
 const FEDERATION_STATUS_USER_LIMIT = { key: 'voiceFederationStatus', duration: 60 * 1000, max: 30 };
+const FEDERATION_TOKEN_BODY_LIMIT = 16 * 1024;
 
 // LiveKit のシグナリングに必要なヘッダーだけを中継する (Cookie などは渡さない)
 const FORWARDED_UPGRADE_HEADERS = [
@@ -36,7 +40,6 @@ const FORWARDED_UPGRADE_HEADERS = [
 	'sec-websocket-version',
 	'sec-websocket-extensions',
 	'sec-websocket-protocol',
-	'authorization',
 	'user-agent',
 ];
 
@@ -48,7 +51,6 @@ const DELEGATED_REJECTION_HEADERS = new Set(['content-type', 'content-encoding']
 /**
  * LiveKit のシグナリングを同じドメインの /livekit 配下で中継し、LiveKit からの webhook を受け取る。
  * 運用者がリバースプロキシやサブドメインを追加しなくて済むようにするため。
- * arti: from choco (chalkpe/cherrypick), without the endpoints for other servers
  */
 @Injectable()
 export class LiveKitServerService {
@@ -59,11 +61,10 @@ export class LiveKitServerService {
 		@Inject(DI.config)
 		private config: Config,
 
-		private liveKitService: LiveKitService,
+		@Inject(VoiceBackendService) private liveKitService: LiveKitService & Partial<Pick<VoiceBackendService, 'relayRtc' | 'isDirectEnabled' | 'withRtcAdmission'>>,
 		private chatVoiceService: ChatVoiceService,
 		private apSignedRequestVerifierService: ApSignedRequestVerifierService,
 		private rateLimiterService: RateLimiterService,
-		@Optional()
 		private httpRequestService?: HttpRequestService,
 	) {
 	}
@@ -76,7 +77,7 @@ export class LiveKitServerService {
 			if (!this.liveKitService.isEnabled) return reply.code(404).send();
 		});
 
-		// webhook の署名は生の本文に対して検証するので、文字列のまま受け取る
+		// webhook と他のサーバーからの要求の署名は生の本文に対して検証するので、文字列のまま受け取る
 		fastify.removeAllContentTypeParsers();
 		for (const type of ['application/webhook+json', 'application/json', 'application/activity+json']) {
 			fastify.addContentTypeParser(type, { parseAs: 'string' }, (_request, body, parsed) => parsed(null, body));
@@ -96,8 +97,9 @@ export class LiveKitServerService {
 			return reply.code(204).send();
 		});
 
-		// arti: a user of another server asks for a token to join a call in a room hosted here.
-		// 404 means "voice calls are not available here" and is the only error the other server remembers.
+		// 他のサーバーのユーザーが、このサーバーのルームの通話に入るためのトークン。
+		// 要求はそのユーザーの鍵で署名されている。
+		// 404 は「このサーバーでは通話が使えない」の意味だけに使う (相手のサーバーはそれを覚えておく)
 		fastify.get('/federation/token', async (request, reply) => {
 			try {
 				if (this.config.enableIpRateLimit && await this.rateLimiterService.limit(FEDERATION_TOKEN_IP_LIMIT, getIpHash(request.ip)) != null) return reply.code(429).send();
@@ -109,14 +111,14 @@ export class LiveKitServerService {
 				const roomId = this.localRoomIdOf(room);
 				if (roomId == null || !await this.chatVoiceService.canRemoteJoin(user, roomId)) return reply.code(403).send();
 				return reply.header('Cache-Control', 'no-store').code(200).send({ includeIceServers: true });
-			} catch {
-				return reply.code(500).send();
-			}
+			} catch { return reply.code(500).send(); }
 		});
-
 		fastify.post('/federation/token', { bodyLimit: FEDERATION_TOKEN_BODY_LIMIT }, async (request, reply) => {
+			// LiveKit や DB のエラーの内容を他のサーバーに見せない
 			try {
-				if (this.config.enableIpRateLimit && await this.rateLimiterService.limit(FEDERATION_TOKEN_IP_LIMIT, getIpHash(request.ip)) != null) return reply.code(429).send();
+				if (this.config.enableIpRateLimit) {
+					if (await this.rateLimiterService.limit(FEDERATION_TOKEN_IP_LIMIT, getIpHash(request.ip)) != null) return reply.code(429).send();
+				}
 
 				const rawBody = typeof request.body === 'string' ? request.body : '';
 				const user = await this.apSignedRequestVerifierService.verify({ method: request.method, url: request.url, headers: request.headers }, rawBody);
@@ -127,24 +129,16 @@ export class LiveKitServerService {
 				const body = parseTokenRequest(rawBody);
 				if (body == null) return reply.code(400).send();
 
+				// ルームに関わる拒否はすべて同じ 403 にして、ルームがあるかどうかも分からないようにする
 				const roomId = this.localRoomIdOf(body.room);
-				const result = roomId != null
-					? body.includeIceServers === false
-						? await this.chatVoiceService.issueRemoteJoinToken(user, roomId, body.canScreenShare, false)
-						: await this.chatVoiceService.issueRemoteJoinToken(user, roomId, body.canScreenShare)
-					: 'forbidden';
+				const result = roomId != null ? body.includeIceServers === false
+					? await this.chatVoiceService.issueRemoteJoinToken(user, roomId, body.canScreenShare, false)
+					: await this.chatVoiceService.issueRemoteJoinToken(user, roomId, body.canScreenShare) : 'forbidden';
 				if (result === 'forbidden') return reply.code(403).send();
 
+				// TURN の資格情報も渡す。相手のユーザーのブラウザも、このサーバーの LiveKit に TURN を経由してつなぐことがある
 				const { url, token, iceServers, participants, updatedAt } = result;
-				return reply.code(200).send({
-					url,
-					token,
-					iceServers,
-					participants,
-					updatedAt,
-					...(result.mediaProvider ? { mediaProvider: result.mediaProvider } : {}),
-					...(result.screenShareLimits ? { screenShareLimits: result.screenShareLimits } : {}),
-				});
+				return reply.code(200).send({ url, token, iceServers, participants, updatedAt, ...(result.mediaProvider ? { mediaProvider: result.mediaProvider } : {}), ...(result.screenShareLimits ? { screenShareLimits: result.screenShareLimits } : {}) });
 			} catch {
 				return reply.code(500).send();
 			}
@@ -153,18 +147,14 @@ export class LiveKitServerService {
 		fastify.post('/federation/status', { bodyLimit: FEDERATION_TOKEN_BODY_LIMIT }, async (request, reply) => {
 			try {
 				if (this.config.enableIpRateLimit && await this.rateLimiterService.limit(FEDERATION_STATUS_IP_LIMIT, getIpHash(request.ip)) != null) return reply.code(429).send();
-
 				const rawBody = typeof request.body === 'string' ? request.body : '';
 				const user = await this.apSignedRequestVerifierService.verify({ method: request.method, url: request.url, headers: request.headers }, rawBody);
 				if (user == null) return reply.code(401).send();
-
 				if (await this.rateLimiterService.limit(FEDERATION_STATUS_USER_LIMIT, user.id) != null) return reply.code(429).send();
-
 				const body: unknown = JSON.parse(rawBody);
 				if (body == null || typeof body !== 'object') return reply.code(400).send();
 				const { room, sessionId, micMuted, deafened, recording } = body as Record<string, unknown>;
 				if (typeof room !== 'string' || typeof sessionId !== 'string' || sessionId.length > 128 || typeof micMuted !== 'boolean' || typeof deafened !== 'boolean') return reply.code(400).send();
-
 				const roomId = this.localRoomIdOf(room);
 				if (roomId == null || !await this.chatVoiceService.reportStatus(user, roomId, sessionId, { micMuted, deafened, recording: typeof recording === 'boolean' ? recording : undefined })) return reply.code(403).send();
 				return reply.code(200).send({});
@@ -184,12 +174,10 @@ export class LiveKitServerService {
 				const target = this.targetOf(request.url);
 				if (target == null) return reply.code(404).send();
 
-				const headers: Record<string, string> = {};
-				if (request.headers.authorization) headers.authorization = request.headers.authorization;
-
+				// 検査したのは access_token だけなので、クライアントの Authorization は LiveKit に渡さない
 				let res: Response;
 				try {
-					res = await fetch(target, { headers, redirect: 'manual', signal: AbortSignal.timeout(this.upstreamTimeoutMs) });
+					res = await fetch(target, { redirect: 'manual', signal: AbortSignal.timeout(this.upstreamTimeoutMs) });
 				} catch (err) {
 					return reply.code(err instanceof DOMException && err.name === 'TimeoutError' ? 504 : 502).send();
 				}
@@ -207,29 +195,16 @@ export class LiveKitServerService {
 
 	@bindThis
 	public handles(request: http.IncomingMessage): boolean {
-		if (!this.liveKitService.isEnabled || request.url == null) return false;
+		if (request.url == null || !this.liveKitService.isEnabled) return false;
 		return request.url.startsWith(`${PREFIX}/`);
 	}
 
 	@bindThis
 	public handleUpgrade(request: http.IncomingMessage, socket: stream.Duplex, head: Buffer): void {
-		if (!this.liveKitService.isEnabled) {
-			socket.end(statusLine(404, 'Not Found') + 'Connection: close\r\nContent-Length: 0\r\n\r\n');
-			return;
-		}
+		if (!this.liveKitService.isEnabled) { socket.end(statusLine(404, 'Not Found') + 'Connection: close\r\nContent-Length: 0\r\n\r\n'); return; }
 		if (this.liveKitService.withRtcAdmission) {
-			socket.pause();
-			socket.on('error', () => socket.destroy());
-			this.liveKitService.withRtcAdmission(
-				request.url ?? '/',
-				target => new Promise<void>((resolve, reject) => {
-					this.proxyUpgrade(request, socket, head, target ?? undefined, error => error ? reject(error) : resolve());
-				}),
-				request.socket.remoteAddress,
-				this.chatVoiceService.canParticipantJoin,
-			).catch(() => {
-				if (socket.writable) socket.end(statusLine(403, 'Forbidden') + 'Connection: close\r\nContent-Length: 0\r\n\r\n');
-			});
+			socket.pause(); socket.on('error', () => socket.destroy());
+			this.liveKitService.withRtcAdmission(request.url ?? '/', target => new Promise<void>((resolve, reject) => { this.proxyUpgrade(request, socket, head, target ?? undefined, error => error ? reject(error) : resolve()); }), clientAddressOf(request, this.config.trustProxy), this.chatVoiceService.canParticipantJoin).catch(error => { if (socket.writable) socket.end((error instanceof VoiceRelayError && error.code === 'SIGNALING_IN_PROGRESS' ? statusLine(429, 'Too Many Requests') : statusLine(403, 'Forbidden')) + 'Connection: close\r\nContent-Length: 0\r\n\r\n'); });
 			return;
 		}
 
@@ -238,14 +213,14 @@ export class LiveKitServerService {
 
 	private proxyUpgrade(request: http.IncomingMessage, socket: stream.Duplex, head: Buffer, delegated?: { url: URL; headers: Record<string, string> }, admitted?: (error?: Error) => void): void {
 		let completed = false;
-		const deadline = admitted ? setTimeout(() => socket.destroy(new Error('Signaling admission timed out')), this.upstreamTimeoutMs + 1000) : undefined;
-		const finish = (error?: Error) => {
-			if (completed) return;
-			completed = true;
-			if (deadline) clearTimeout(deadline);
-			admitted?.(error);
-		};
-		if (admitted) socket.once('close', () => finish(new Error('Signaling closed before admission')));
+		// ソケットの破棄とは別に、期限が来たら直接完了させる
+		const deadline = admitted ? setTimeout(() => { socket.destroy(new Error('Signaling admission timed out')); finish(new Error('Signaling admission timed out')); }, this.upstreamTimeoutMs + 1000) : undefined;
+		const finish = (error?: Error) => { if (completed) return; completed = true; if (deadline) clearTimeout(deadline); admitted?.(error); };
+		if (admitted) {
+			// 入場検査の間に破棄されたソケットは close を再び出さない
+			if (socket.destroyed) { finish(new Error('Signaling closed before admission')); return; }
+			socket.once('close', () => finish(new Error('Signaling closed before admission')));
+		}
 		// 拒否応答の書き込みも EPIPE になりうる。バッファの監視とは分け、close までは必ずエラーを受ける。
 		const onSocketError = () => socket.destroy();
 		socket.on('error', onSocketError);
@@ -258,7 +233,6 @@ export class LiveKitServerService {
 
 		const headers: http.OutgoingHttpHeaders = { host: target.host, ...delegated?.headers };
 		for (const name of FORWARDED_UPGRADE_HEADERS) {
-			if (delegated && name === 'authorization') continue;
 			const value = request.headers[name];
 			if (value != null) headers[name] = value;
 		}
@@ -363,24 +337,21 @@ export class LiveKitServerService {
 	}
 
 	/**
+	 * このサーバーのルーム URI (`${config.url}/chat/rooms/${id}`) と完全に一致するときだけ id を返す
+	 */
+	private localRoomIdOf(uri: string): string | null {
+		const prefix = `${this.config.url}/chat/rooms/`;
+		if (!uri.startsWith(prefix)) return null;
+		const roomId = uri.slice(prefix.length);
+		return /^[a-zA-Z0-9]+$/.test(roomId) ? roomId : null;
+	}
+
+	/**
 	 * 中継先を LiveKit の /rtc 配下に限る。
 	 * `/livekit//other.host/...` のような経路は URL として別ホストに解決されるので弾く
 	 */
-	/** arti: the local room id when the given room URL points at this server. */
-	private localRoomIdOf(roomUrl: string): string | null {
-		try {
-			const url = new URL(roomUrl);
-			if (url.origin !== this.config.url) return null;
-			const match = url.pathname.match(/^\/chat\/rooms\/([^/]+)$/);
-			return match?.[1] ?? null;
-		} catch {
-			return null;
-		}
-	}
-
 	private targetOf(url: string): URL | null {
 		if (this.liveKitService.isDirectEnabled === false) return null;
-		if (!this.liveKitService.isEnabled) return null;
 		const path = stripPrefix(url).split('?')[0];
 		// URL と上流ルーターの正規化の差で RTC 配下を抜けないよう、区切り文字と二重エンコードを断る。
 		if (path.includes('\\') || /%(?:2f|5c|25)/i.test(path)) return null;
@@ -402,6 +373,19 @@ export class LiveKitServerService {
 	}
 }
 
+function parseTokenRequest(rawBody: string): { room: string; canScreenShare: boolean; includeIceServers?: boolean } | null {
+	let body: unknown;
+	try {
+		body = JSON.parse(rawBody);
+	} catch {
+		return null;
+	}
+	if (typeof body !== 'object' || body == null) return null;
+	const { room, canScreenShare, includeIceServers } = body as Record<string, unknown>;
+	if (typeof room !== 'string' || typeof canScreenShare !== 'boolean' || includeIceServers !== undefined && typeof includeIceServers !== 'boolean') return null;
+	return { room, canScreenShare, ...(includeIceServers !== undefined ? { includeIceServers } : {}) };
+}
+
 function stripPrefix(url: string): string {
 	const stripped = url.startsWith(PREFIX) ? url.slice(PREFIX.length) : url;
 	return stripped.startsWith('/') ? stripped : `/${stripped}`;
@@ -414,21 +398,8 @@ function statusLine(status: number, message: string): string {
 function rawHeaders(response: http.IncomingMessage, dropped: Set<string> = new Set(), allowed?: Set<string>): string {
 	let result = '';
 	for (let i = 0; i < response.rawHeaders.length; i += 2) {
-		if (dropped.has(response.rawHeaders[i].toLowerCase()) || (allowed && !allowed.has(response.rawHeaders[i].toLowerCase()))) continue;
+		if (dropped.has(response.rawHeaders[i].toLowerCase()) || allowed && !allowed.has(response.rawHeaders[i].toLowerCase())) continue;
 		result += `${response.rawHeaders[i]}: ${response.rawHeaders[i + 1]}\r\n`;
 	}
 	return result;
-}
-
-/** arti: parse the JSON body of a federation token request. */
-function parseTokenRequest(rawBody: string): { room: string; canScreenShare: boolean; includeIceServers?: boolean } | null {
-	try {
-		const body: unknown = JSON.parse(rawBody);
-		if (body == null || typeof body !== 'object') return null;
-		const { room, canScreenShare, includeIceServers } = body as Record<string, unknown>;
-		if (typeof room !== 'string' || typeof canScreenShare !== 'boolean' || (includeIceServers !== undefined && typeof includeIceServers !== 'boolean')) return null;
-		return { room, canScreenShare, ...(includeIceServers !== undefined ? { includeIceServers } : {}) };
-	} catch {
-		return null;
-	}
 }

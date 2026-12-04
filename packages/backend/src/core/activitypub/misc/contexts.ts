@@ -179,7 +179,6 @@ const activitystreams = {
 		'Ignore': 'as:Ignore',
 		'Image': 'as:Image',
 		'Invite': 'as:Invite',
-		'ChatRoomVoiceState': 'cherrypick:ChatRoomVoiceState',
 		'Join': 'as:Join',
 		'Leave': 'as:Leave',
 		'Like': 'as:Like',
@@ -551,7 +550,6 @@ const extension_context_definition = {
 	// Misskey
 	misskey: 'https://misskey-hub.net/ns#',
 	'_misskey_content': 'misskey:_misskey_content',
-	'_misskey_talk': 'misskey:_misskey_talk',
 	'_misskey_quote': 'misskey:_misskey_quote',
 	'_misskey_reaction': 'misskey:_misskey_reaction',
 	'_misskey_votes': 'misskey:_misskey_votes',
@@ -565,6 +563,7 @@ const extension_context_definition = {
 		'@id': 'misskey:freeText',
 		'@type': 'schema:text',
 	},
+	'_misskey_talk': 'misskey:_misskey_talk',
 	'_misskey_dice': { '@id': 'misskey:_misskey_dice', '@type': '@json' },
 	'_misskey_chatChannels': { '@id': 'misskey:_misskey_chatChannels', '@type': '@json' },
 	'_misskey_chatChannelSections': { '@id': 'misskey:_misskey_chatChannelSections', '@type': '@json' },
@@ -581,27 +580,29 @@ const extension_context_definition = {
 	'_misskey_chatArchived': 'misskey:_misskey_chatArchived',
 	'_misskey_chatRoomMembers': { '@id': 'misskey:_misskey_chatRoomMembers', '@type': '@id', '@container': '@set' },
 	'_misskey_chatRoomRosterAt': 'misskey:_misskey_chatRoomRosterAt',
-	// 초코픽(cherrypick): 방 주인이 통화 녹화를 허락했는지
-	allowRecording: 'https://kokonect.link/ns#allowRecording',
 	'_misskey_chatRoomMembersCount': 'misskey:_misskey_chatRoomMembersCount',
 	'_misskey_chatJoinRefusal': 'misskey:_misskey_chatJoinRefusal',
 	'isCat': 'misskey:isCat',
 	// vcard
 	vcard: 'http://www.w3.org/2006/vcard/ns#',
-	// arti: FEP-044f quote posts / GoToSocial interaction policies (as used by Mastodon 4.5)
-	quote: { '@id': 'https://w3id.org/fep/044f#quote', '@type': '@id' },
-	quoteUri: 'http://fedibird.com/ns#quoteUri',
-	quoteAuthorization: { '@id': 'https://w3id.org/fep/044f#quoteAuthorization', '@type': '@id' },
-	QuoteRequest: 'https://w3id.org/fep/044f#QuoteRequest',
-	QuoteAuthorization: 'https://w3id.org/fep/044f#QuoteAuthorization',
-	gts: 'https://gotosocial.org/ns#',
-	interactionPolicy: { '@id': 'gts:interactionPolicy', '@type': '@id' },
-	canQuote: { '@id': 'gts:canQuote', '@type': '@id' },
-	canReply: { '@id': 'gts:canReply', '@type': '@id' },
-	automaticApproval: { '@id': 'gts:automaticApproval', '@type': '@id' },
-	manualApproval: { '@id': 'gts:manualApproval', '@type': '@id' },
-	interactingObject: { '@id': 'gts:interactingObject', '@type': '@id' },
-	interactionTarget: { '@id': 'gts:interactionTarget', '@type': '@id' },
+	// CherryPick
+	cherrypick: 'https://kokonect.link/ns#',
+	setFederationAvatarShape: 'cherrypick:setFederationAvatarShape',
+	isSquareAvatars: 'cherrypick:isSquareAvatars',
+	ChatRoomVoiceState: 'cherrypick:ChatRoomVoiceState',
+	room: {
+		'@id': 'cherrypick:room',
+		'@type': '@id',
+	},
+	participants: {
+		'@id': 'cherrypick:participants',
+		'@container': '@set',
+	},
+	screenSharing: 'cherrypick:screenSharing',
+	micMuted: 'cherrypick:micMuted',
+	deafened: 'cherrypick:deafened',
+	recording: 'cherrypick:recording',
+	allowRecording: 'cherrypick:allowRecording',
 } satisfies Context;
 
 export const CONTEXT: (string | Context)[] = [...context_iris, extension_context_definition];

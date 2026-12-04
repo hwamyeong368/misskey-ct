@@ -4,11 +4,33 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<component :is="link && !room ? MkA : 'span'" v-user-preview="!room && user && preview ? user.id : undefined" v-bind="bound" class="_noSelect" :class="[$style.root, { [$style.animation]: animation, [$style.cat]: avatar.isCat, [$style.square]: squareAvatars }]" :style="{ color }" :title="room ? room.name : acct(user!)" @click.stop="onClick">
-	<MkImgWithBlurhash v-if="prefer.s.enableHighQualityImagePlaceholders" :class="$style.inner" :src="deidentified ? (instance.iconUrl || '/favicon.ico') : url" :hash="deidentified ? null : avatar.avatarBlurhash" :cover="true" :onlyAvgColor="true"/>
-	<img v-else :class="$style.inner" :src="deidentified ? (instance.iconUrl || '/favicon.ico') : url" alt="" decoding="async" style="pointer-events: none;"/>
-	<MkUserOnlineIndicator v-if="!room && user && !deidentified && indicator" :class="$style.indicator" :user="user"/>
-	<div v-if="!deidentified && avatar.isCat" :class="[$style.ears]">
+<component :is="link && !room ? MkA : 'span'" v-user-preview="!room && user && preview && !deidentified ? user.id : undefined" v-bind="bound" class="_noSelect" :class="[$style.root, { [$style.animation]: animation && (!isToastAvatar && !isFloatingBtn), [$style.cat]: !deidentified && avatar.isCat && (!isToastAvatar && !isFloatingBtn), [$style.square]: squareAvatars && !isFloatingBtn, [$style.isFloatingBtn]: isFloatingBtn }]" :style="{ color }" :title="room ? room.name : deidentified ? i18n.ts.mutedUsers : user ? acct(user) : undefined" @click="onClick">
+	<MkImgWithBlurhash
+		v-if="prefer.s.enableHighQualityImagePlaceholders"
+		:class="[$style.inner, { [$style.reduceBlurEffect]: !prefer.s.useBlurEffect, [$style.reduceAnimation]: !prefer.s.animation, [$style.scrollToTransparent]: showEl && !forceOpacity, [$style.isFloatingBtn]: isFloatingBtn }]"
+		:src="deidentified ? (instance.iconUrl || '/favicon.ico') : url"
+		:hash="deidentified ? null : avatar.avatarBlurhash"
+		:cover="true"
+		:onlyAvgColor="true"
+		@mouseover="prefer.s.showingAnimatedImages === 'interaction' ? playAnimation = true : ''"
+		@mouseout="prefer.s.showingAnimatedImages === 'interaction' ? playAnimation = false : ''"
+		@touchstart="prefer.s.showingAnimatedImages === 'interaction' ? playAnimation = true : ''"
+		@touchend="prefer.s.showingAnimatedImages === 'interaction' ? playAnimation = false : ''"
+	/>
+	<img
+		v-else
+		:class="[$style.inner, { [$style.reduceBlurEffect]: !prefer.s.useBlurEffect, [$style.reduceAnimation]: !prefer.s.animation, [$style.scrollToTransparent]: showEl && !forceOpacity, [$style.isFloatingBtn]: isFloatingBtn }]"
+		:src="deidentified ? (instance.iconUrl || '/favicon.ico') : url"
+		alt=""
+		decoding="async"
+		style="pointer-events: none;"
+		@mouseover="prefer.s.showingAnimatedImages === 'interaction' ? playAnimation = true : ''"
+		@mouseout="prefer.s.showingAnimatedImages === 'interaction' ? playAnimation = false : ''"
+		@touchstart="prefer.s.showingAnimatedImages === 'interaction' ? playAnimation = true : ''"
+		@touchend="prefer.s.showingAnimatedImages === 'interaction' ? playAnimation = false : ''"
+	/>
+	<MkUserOnlineIndicator v-if="!room && user && !deidentified && indicator && !isToastAvatar" :class="$style.indicator" :user="user"/>
+	<div v-if="!deidentified && avatar.isCat && !isToastAvatar" :class="[$style.ears]">
 		<div :class="$style.earLeft">
 			<div v-if="false" :class="$style.layer">
 				<div :class="$style.plot" :style="{ backgroundImage: `url(${JSON.stringify(url)})` }"></div>
@@ -24,9 +46,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 			</div>
 		</div>
 	</div>
-	<template v-if="showDecoration">
+	<template v-if="showDecoration || showDecorationWithFloatingBtn">
 		<img
-			v-for="decoration in decorations ?? visibleUserDecorations"
+			v-for="decoration in decorations ?? avatar.avatarDecorations"
 			:class="[$style.decoration, { [$style.decorationBlink]: getDecorationIsBrink(decoration) }]"
 			:src="getDecorationUrl(decoration)"
 			:style="{
@@ -45,8 +67,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { watch, ref, computed } from 'vue';
-import * as Misskey from 'misskey-js';
+import { onMounted, onUnmounted, watch, ref, computed } from 'vue';
+import * as Misskey from 'cherrypick-js';
 import { extractAvgColorFromBlurhash } from '@@/js/extract-avg-color-from-blurhash.js';
 import MkImgWithBlurhash from '../MkImgWithBlurhash.vue';
 import MkA from './MkA.vue';
@@ -55,17 +77,20 @@ import { acct, userPage } from '@@/js/user.js';
 import MkUserOnlineIndicator from '@/components/MkUserOnlineIndicator.vue';
 import { prefer } from '@/preferences.js';
 import { instance } from '@/instance.js';
+import { i18n } from '@/i18n.js';
+import { scrollToVisibility } from '@/utility/scroll-to-visibility.js';
 import { url as instanceUrl, host as instanceHost } from '@@/js/config.js';
+import { isSquareAvatar } from '@/utility/avatar-shape.js';
+
+const { showEl } = scrollToVisibility();
 
 const animation = ref(prefer.s.animation);
-const squareAvatars = ref(prefer.s.squareAvatars);
 
 type Decoration = Misskey.entities.UserDetailed['avatarDecorations'][number];
 type DecorationEditorDecoration = Omit<Misskey.entities.UserDetailed['avatarDecorations'][number], 'id'> & { blink?: boolean; };
 
 const props = withDefaults(defineProps<{
 	user?: Misskey.entities.User;
-	// 그룹 아이콘: 그룹은 사용자처럼 아이콘과 장식을 가진다
 	room?: Pick<Misskey.entities.ChatRoom, 'id' | 'name' | 'iconUrl' | 'iconBlurhash' | 'iconDecorations'> & { owner: Pick<Misskey.entities.UserLite, 'host'> };
 	target?: string | null;
 	link?: boolean;
@@ -73,58 +98,69 @@ const props = withDefaults(defineProps<{
 	indicator?: boolean;
 	decorations?: DecorationEditorDecoration[];
 	forceShowDecoration?: boolean;
+	noteClick?: boolean;
+	forceOpacity?: boolean;
+	isToastAvatar?: boolean;
+	isFloatingBtn?: boolean;
 }>(), {
-	user: undefined,
-	room: undefined,
 	target: null,
 	link: false,
 	preview: false,
 	indicator: false,
 	decorations: undefined,
 	forceShowDecoration: false,
+	noteClick: false,
+	forceOpacity: true,
+	isToastAvatar: false,
+	isFloatingBtn: false,
 });
-
-// bscone: de-identify muted users (isMuted only exists on UserDetailed)
-const deidentified = computed(() => !props.room && props.user != null && prefer.s.deidentifyMutedUsers && 'isMuted' in props.user && props.user.isMuted === true);
-
-const avatar = computed(() => props.room ? {
-	id: props.room.id, host: props.room.owner.host, isCat: false,
-	avatarUrl: props.room.iconUrl ?? `${instanceUrl}/identicon/${encodeURIComponent(props.room.id)}@${props.room.owner.host ?? instanceHost}`,
-	avatarBlurhash: props.room.iconBlurhash ?? null,
-	avatarDecorations: props.room.iconDecorations ?? [],
-} : props.user!);
 
 const emit = defineEmits<{
 	(ev: 'click', v: PointerEvent): void;
 }>();
 
-// bscone: react to avatar decoration mute toggles without a reload; remote users' decorations can be hidden separately
-const showDecoration = computed(() => (props.forceShowDecoration || (prefer.r.showAvatarDecorations.value && (avatar.value.host == null || prefer.r.showRemoteAvatarDecorations.value))) && (props.room != null || !prefer.r.mutedAvatarDecorationUsers.value.includes(avatar.value.id)));
+const avatar = computed(() => props.room ? {
+	id: props.room.id, host: props.room.owner.host, isCat: false,
+	avatarUrl: props.room.iconUrl ?? `${instanceUrl}/identicon/${encodeURIComponent(props.room.id)}@${props.room.owner.host ?? instanceHost}`, avatarBlurhash: props.room.iconBlurhash ?? null,
+	avatarDecorations: props.room.iconDecorations ?? [],
+} : props.user!);
+const squareAvatars = ref(isSquareAvatar(props.room ? {} : props.user!));
+const deidentified = computed(() => !props.room && props.user != null && prefer.r.deidentifyMutedUsers.value && 'isMuted' in props.user && props.user.isMuted === true);
+const decorationMuted = computed(() => props.room == null && props.user != null && prefer.r.mutedAvatarDecorationUsers.value.includes(props.user.id));
+const remoteDecorationVisible = computed(() => avatar.value.host == null || prefer.r.showRemoteAvatarDecorations.value);
+const showDecoration = computed(() => (props.forceShowDecoration || (prefer.r.showAvatarDecorations.value && remoteDecorationVisible.value)) && !props.isFloatingBtn && !decorationMuted.value && !deidentified.value);
+const showDecorationWithFloatingBtn = computed(() => props.isFloatingBtn && prefer.r.showAvatarDecorations.value && remoteDecorationVisible.value && prefer.r.friendlyUiShowAvatarDecorationsInNavBtn.value && !decorationMuted.value && !deidentified.value);
 
-// arti: hide decorations muted one by one (by image URL)
-const visibleUserDecorations = computed(() => avatar.value.avatarDecorations.filter(d => !prefer.r.mutedAvatarDecorations.value.includes(d.url)));
-
-const bound = computed(() => props.link && !props.room
-	? { to: userPage(props.user!), target: props.target }
+const bound = computed(() => props.link && props.room == null && props.user != null
+	? { to: userPage(props.user), target: props.target }
 	: {});
 
+const playAnimation = ref(true);
+if (prefer.s.showingAnimatedImages === 'interaction') playAnimation.value = false;
+let playAnimationTimer = window.setTimeout(() => playAnimation.value = false, 5000);
 const url = computed(() => {
-	if (prefer.s.disableShowingAnimatedImages || prefer.s.dataSaver.avatar) return getStaticImageUrl(avatar.value.avatarUrl!);
+	if (prefer.s.disableShowingAnimatedImages || prefer.s.dataSaver.avatar || (['interaction', 'inactive'].includes(<string>prefer.s.showingAnimatedImages) && !playAnimation.value)) return getStaticImageUrl(avatar.value.avatarUrl);
 	return avatar.value.avatarUrl;
 });
 
 function onClick(ev: PointerEvent): void {
+	if (props.noteClick) ev.stopPropagation();
 	if (props.link && !props.room) return;
 	emit('click', ev);
 }
 
 function getDecorationUrl(decoration: Decoration | DecorationEditorDecoration) {
-	if (prefer.s.disableShowingAnimatedImages || prefer.s.dataSaver.avatar || prefer.s.disableAnimatedAvatarDecorations) return getStaticImageUrl(decoration.url);
+	if (prefer.s.disableShowingAnimatedImages || prefer.s.dataSaver.avatar || (['interaction', 'inactive'].includes(<string>prefer.s.showingAnimatedImages) && !playAnimation.value)) return getStaticImageUrl(decoration.url);
 	return decoration.url;
 }
 
+function clampDecorationValue(value: unknown, defaultValue: number, min: number, max: number): number {
+	if (typeof value !== 'number' || !Number.isFinite(value)) return defaultValue;
+	return Math.min(Math.max(value, min), max);
+}
+
 function getDecorationAngle(decoration: Decoration | DecorationEditorDecoration) {
-	const angle = decoration.angle ?? 0;
+	const angle = clampDecorationValue(decoration.angle, 0, -0.5, 0.5);
 	return angle === 0 ? undefined : `${angle * 360}deg`;
 }
 
@@ -134,25 +170,29 @@ function getDecorationScale(decoration: Decoration | DecorationEditorDecoration)
 }
 
 function getDecorationOffset(decoration: Decoration | DecorationEditorDecoration) {
-	const offsetX = decoration.offsetX ?? 0;
-	const offsetY = decoration.offsetY ?? 0;
+	const offsetX = clampDecorationValue(decoration.offsetX, 0, -0.25, 0.25);
+	const offsetY = clampDecorationValue(decoration.offsetY, 0, -0.25, 0.25);
 	return offsetX === 0 && offsetY === 0 ? undefined : `${offsetX * 100}% ${offsetY * 100}%`;
 }
 
 function getDecorationIsBrink(decoration: Decoration | DecorationEditorDecoration) {
-	if (prefer.s.disableAnimatedAvatarDecorations) return false;
 	return 'blink' in decoration && decoration.blink === true;
 }
 
-// bscone: CherryPick's extra transform fields (scale / opacity), applied the same way CherryPick renders them
 function getDecorationTransform(decoration: Decoration | DecorationEditorDecoration) {
-	const scale = decoration.scale ?? 1;
-	return scale === 1 ? undefined : `scale(${scale})`;
+	const scale = clampDecorationValue(decoration.scale, 1, 0.5, 1.5);
+	return `${scale === 1 ? '' : `scale(${scale})`}`;
 }
 
 function getDecorationOpacity(decoration: Decoration | DecorationEditorDecoration) {
-	const opacity = decoration.opacity ?? 1;
+	const opacity = clampDecorationValue(decoration.opacity, 1, 0, 1);
 	return opacity === 1 ? undefined : opacity;
+}
+
+function resetTimer() {
+	playAnimation.value = true;
+	window.clearTimeout(playAnimationTimer);
+	playAnimationTimer = window.setTimeout(() => playAnimation.value = false, 5000);
 }
 
 const color = ref<string | undefined>();
@@ -162,6 +202,22 @@ watch(() => avatar.value.avatarBlurhash, () => {
 	color.value = extractAvgColorFromBlurhash(avatar.value.avatarBlurhash);
 }, {
 	immediate: true,
+});
+
+onMounted(() => {
+	if (prefer.s.showingAnimatedImages === 'inactive') {
+		window.addEventListener('mousemove', resetTimer);
+		window.addEventListener('touchstart', resetTimer);
+		window.addEventListener('touchend', resetTimer);
+	}
+});
+
+onUnmounted(() => {
+	if (prefer.s.showingAnimatedImages === 'inactive') {
+		window.removeEventListener('mousemove', resetTimer);
+		window.removeEventListener('touchstart', resetTimer);
+		window.removeEventListener('touchend', resetTimer);
+	}
 });
 </script>
 
@@ -201,6 +257,10 @@ watch(() => avatar.value.avatarBlurhash, () => {
 	flex-shrink: 0;
 	border-radius: 100%;
 	line-height: 16px;
+
+	&.isFloatingBtn {
+		border-radius: initial;
+	}
 }
 
 .inner {
@@ -215,6 +275,24 @@ watch(() => avatar.value.avatarBlurhash, () => {
 	object-fit: cover;
 	width: 100%;
 	height: 100%;
+
+	&.isFloatingBtn {
+		border-radius: 28px;
+		opacity: .7;
+		transition: opacity 0.5s;
+	}
+
+	&.reduceBlurEffect {
+		opacity: 1;
+	}
+
+	&.reduceAnimation {
+		transition: opacity 0s;
+	}
+
+	&.scrollToTransparent {
+		opacity: .7;
+	}
 }
 
 .indicator {

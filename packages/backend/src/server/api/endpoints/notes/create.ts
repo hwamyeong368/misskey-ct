@@ -82,23 +82,16 @@ export const meta = {
 			id: 'ed940410-535c-4d5e-bfa3-af798671e93c',
 		},
 
-		// arti: reply / quote policies
-		replyNotAllowed: {
-			message: 'The note does not allow you to reply to it.',
-			code: 'REPLY_NOT_ALLOWED',
-			id: '5e1c8443-cced-4760-b6d8-97bfcf6e3a7c',
-		},
-
-		quoteNotAllowed: {
-			message: 'The note does not allow you to quote it.',
-			code: 'QUOTE_NOT_ALLOWED',
-			id: '00457c24-eb15-4734-afd5-2167ceed03a1',
-		},
-
 		cannotCreateAlreadyExpiredPoll: {
 			message: 'Poll is already expired.',
 			code: 'CANNOT_CREATE_ALREADY_EXPIRED_POLL',
 			id: '04da457d-b083-4055-9082-955525eda5a5',
+		},
+
+		cannotCreateAlreadyExpiredEvent: {
+			message: 'Event is already expired.',
+			code: 'CANNOT_CREATE_ALREADY_EXPIRED_EVENT',
+			id: 'a80c5545-5126-421e-969b-35c3eb2c3646',
 		},
 
 		noSuchChannel: {
@@ -155,9 +148,7 @@ export const paramDef = {
 		cw: { type: 'string', nullable: true, minLength: 1, maxLength: 100 },
 		localOnly: { type: 'boolean', default: false },
 		reactionAcceptance: { type: 'string', nullable: true, enum: [null, 'likeOnly', 'likeOnlyForRemote', 'nonSensitiveOnly', 'nonSensitiveOnlyForLocalLikeOnlyForRemote'], default: null },
-		// arti: who may reply / quote (null = everyone)
-		replyPolicy: { type: 'string', nullable: true, enum: [null, 'followers', 'following', 'mentioned', 'nobody'], default: null },
-		quotePolicy: { type: 'string', nullable: true, enum: [null, 'followers', 'nobody'], default: null },
+		disableRightClick: { type: 'boolean', default: false },
 		noExtractMentions: { type: 'boolean', default: false },
 		noExtractHashtags: { type: 'boolean', default: false },
 		noExtractEmojis: { type: 'boolean', default: false },
@@ -204,6 +195,16 @@ export const paramDef = {
 			},
 			required: ['choices'],
 		},
+		event: {
+			type: 'object',
+			nullable: true,
+			properties: {
+				title: { type: 'string', minLength: 1, maxLength: 128, nullable: false },
+				start: { type: 'integer', nullable: false },
+				end: { type: 'integer', nullable: true },
+				metadata: { type: 'object' },
+			},
+		},
 		scheduledDelete: {
 			type: 'object',
 			nullable: true,
@@ -211,6 +212,19 @@ export const paramDef = {
 				deleteAt: { type: 'integer', nullable: true },
 				deleteAfter: { type: 'integer', nullable: true, minimum: 1 },
 			},
+		},
+		deliveryTargets: {
+			type: 'object',
+			nullable: true,
+			properties: {
+				mode: { type: 'string', enum: ['include', 'exclude'] },
+				hosts: {
+					type: 'array',
+					items: { type: 'string' },
+					uniqueItems: true,
+				},
+			},
+			required: ['mode', 'hosts'],
 		},
 	},
 	// (re)note with text, files and poll are optional
@@ -250,12 +264,6 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 		private noteCreateService: NoteCreateService,
 	) {
 		super(meta, paramDef, async (ps, me) => {
-			if (ps.scheduledDelete) {
-				if (typeof ps.scheduledDelete.deleteAt === 'number' && ps.scheduledDelete.deleteAt < Date.now()) {
-					throw new ApiError(meta.errors.cannotScheduleDeleteEarlierThanNow);
-				}
-			}
-
 			try {
 				const note = await this.noteCreateService.fetchAndCreate(me, {
 					createdAt: new Date(),
@@ -265,14 +273,19 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 						multiple: ps.poll.multiple ?? false,
 						expiresAt: ps.poll.expiredAfter ? new Date(Date.now() + ps.poll.expiredAfter) : ps.poll.expiresAt ? new Date(ps.poll.expiresAt) : null,
 					} : null,
+					event: ps.event ? {
+						start: new Date(ps.event.start!),
+						end: ps.event.end ? new Date(ps.event.end) : null,
+						title: ps.event.title!,
+						metadata: ps.event.metadata ?? {},
+					} : null,
 					text: ps.text ?? null,
 					replyId: ps.replyId ?? null,
 					renoteId: ps.renoteId ?? null,
 					cw: ps.cw ?? null,
 					localOnly: ps.localOnly,
 					reactionAcceptance: ps.reactionAcceptance,
-					replyPolicy: ps.replyPolicy ?? null,
-					quotePolicy: ps.quotePolicy ?? null,
+					disableRightClick: ps.disableRightClick,
 					visibility: ps.visibility,
 					visibleUserIds: ps.visibleUserIds ?? [],
 					channelId: ps.channelId ?? null,
@@ -280,6 +293,7 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 					apHashtags: ps.noExtractHashtags ? [] : undefined,
 					apEmojis: ps.noExtractEmojis ? [] : undefined,
 					deleteAt: ps.scheduledDelete?.deleteAt ? new Date(ps.scheduledDelete.deleteAt) : ps.scheduledDelete?.deleteAfter ? new Date(Date.now() + ps.scheduledDelete.deleteAfter) : null,
+					deliveryTargets: ps.deliveryTargets ?? undefined,
 				});
 
 				return {
@@ -288,11 +302,7 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 			} catch (err) {
 				// TODO: 他のErrorもここでキャッチしてエラーメッセージを当てるようにしたい
 				if (err instanceof IdentifiableError) {
-					if (err.id === '1b196060-9f96-4cee-8221-1657d4967d2c') {
-						throw new ApiError(meta.errors.replyNotAllowed);
-					} else if (err.id === '6dcb7029-e36f-400c-9e14-a12626535640') {
-						throw new ApiError(meta.errors.quoteNotAllowed);
-					} else if (err.id === '689ee33f-f97c-479a-ac49-1b9f8140af99') {
+					if (err.id === '689ee33f-f97c-479a-ac49-1b9f8140af99') {
 						throw new ApiError(meta.errors.containsProhibitedWords);
 					} else if (err.id === '9f466dab-c856-48cd-9e65-ff90ff750580') {
 						throw new ApiError(meta.errors.containsTooManyMentions);

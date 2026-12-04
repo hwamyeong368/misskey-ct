@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: syuilo and misskey-project
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-import type { NoteCleanupCondition as Condition } from 'misskey-js/entities.js';
+import type { NoteCleanupCondition as Condition } from 'cherrypick-js/entities.js';
 import { describe, expect, test } from 'vitest';
 import { labelSelect } from '../pages/settings/note-cleanup/select-label.js';
 import { assertSize, conditionAt, conditionId, createCondition, groupPaths, incompletePaths, keywordLines, moveCondition, refreshCondition, removeCondition, replaceCondition, serverConditionPath } from './note-cleanup-editor.js';

@@ -1,0 +1,407 @@
+import {
+	Antenna,
+	ChatMessage,
+	ChatMessageLite,
+	ChatRoomVoiceState,
+	DriveFile,
+	DriveFolder,
+	Note,
+	Notification,
+	Signin,
+	User,
+	UserGroup,
+	UserDetailed,
+	UserDetailedNotMe,
+	UserLite,
+} from './autogen/models.js';
+import {
+	AnnouncementCreated,
+	EmojiAdded, EmojiDeleted,
+	EmojiUpdated,
+	PageEvent,
+	QueueStats,
+	QueueStatsLog,
+	ServerStats,
+	ServerStatsLog,
+	ReversiGameDetailed,
+} from './entities.js';
+import {
+	ReversiUpdateKey,
+} from './consts.js';
+
+type ReversiUpdateSettings<K extends ReversiUpdateKey> = {
+	key: K;
+	value: ReversiGameDetailed[K];
+};
+
+export type Channels = {
+	main: {
+		params: null;
+		events: {
+			notification: (payload: Notification) => void;
+			mention: (payload: Note) => void;
+			reply: (payload: Note) => void;
+			renote: (payload: Note) => void;
+			follow: (payload: UserDetailedNotMe) => void; // 自分が他人をフォローしたとき
+			followed: (payload: UserDetailed | UserLite) => void; // 他人が自分をフォローしたとき
+			unfollow: (payload: UserDetailed) => void; // 自分が他人をフォロー解除したとき
+			meUpdated: (payload: UserDetailed) => void;
+			pageEvent: (payload: PageEvent) => void;
+			urlUploadFinished: (payload: { marker: string; file: DriveFile; }) => void;
+			readAllNotifications: () => void;
+			unreadNotification: (payload: Notification) => void;
+			notificationFlushed: () => void;
+			unreadAntenna: (payload: Antenna) => void;
+			newChatMessage: (payload: ChatMessage) => void;
+			chatRoomVoiceState: (payload: ChatRoomVoiceState) => void;
+			chatRoomListChanged: () => void;
+			chatInviteJoinResult: (payload: {
+				url: string;
+				status: 'joined' | 'invited' | 'refused';
+				roomId: string | null;
+				reason: 'revoked' | 'archived' | 'banned' | 'blocked' | 'full' | 'unknown' | null;
+			}) => void;
+			chatUnread: (payload: { hasUnreadChatMessages: boolean; hasUnreadChatNotifications: boolean; version: number }) => void;
+			readAllAnnouncements: () => void;
+			myTokenRegenerated: () => void;
+			signin: (payload: Signin) => void;
+			registryUpdated: (payload: {
+				scope?: string[];
+				key: string;
+				// eslint-disable-next-line @typescript-eslint/no-explicit-any
+				value: any | null;
+			}) => void;
+			driveFileCreated: (payload: DriveFile) => void;
+			readAntenna: (payload: Antenna) => void;
+			receiveFollowRequest: (payload: User) => void;
+			announcementCreated: (payload: AnnouncementCreated) => void;
+		};
+		receives: null;
+	};
+	homeTimeline: {
+		params: {
+			withRenotes?: boolean;
+			withFiles?: boolean;
+			withCats?: boolean;
+		};
+		events: {
+			note: (payload: Note) => void;
+		};
+		receives: null;
+	};
+	localTimeline: {
+		params: {
+			withRenotes?: boolean;
+			withReplies?: boolean;
+			withFiles?: boolean;
+			withCats?: boolean;
+		};
+		events: {
+			note: (payload: Note) => void;
+		};
+		receives: null;
+	};
+	hybridTimeline: {
+		params: {
+			withRenotes?: boolean;
+			withReplies?: boolean;
+			withFiles?: boolean;
+			withCats?: boolean;
+		};
+		events: {
+			note: (payload: Note) => void;
+		};
+		receives: null;
+	};
+	globalTimeline: {
+		params: {
+			withRenotes?: boolean;
+			withFiles?: boolean;
+			withCats?: boolean;
+		};
+		events: {
+			note: (payload: Note) => void;
+		};
+		receives: null;
+	};
+	bubbleTimeline: {
+		params: {
+			withRenotes?: boolean;
+			withFiles?: boolean;
+			withCats?: boolean;
+		};
+		events: {
+			note: (payload: Note) => void;
+		};
+		receives: null;
+	};
+	userList: {
+		params: {
+			listId: string;
+			withFiles?: boolean;
+			withRenotes?: boolean;
+			withCats?: boolean;
+		};
+		events: {
+			note: (payload: Note) => void;
+		};
+		receives: null;
+	};
+	hashtag: {
+		params: {
+			q: string[][];
+		};
+		events: {
+			note: (payload: Note) => void;
+		};
+		receives: null;
+	};
+	roleTimeline: {
+		params: {
+			roleId: string;
+		};
+		events: {
+			note: (payload: Note) => void;
+		};
+		receives: null;
+	};
+	antenna: {
+		params: {
+			antennaId: string;
+		};
+		events: {
+			note: (payload: Note) => void;
+		};
+		receives: null;
+	};
+	channel: {
+		params: {
+			channelId: string;
+		};
+		events: {
+			note: (payload: Note) => void;
+		};
+		receives: null;
+	};
+	clip: {
+		params: {
+			clipId: string;
+		};
+		events: {
+			updated: () => void;
+			deleted: () => void;
+		};
+		receives: null;
+	};
+	drive: {
+		params: null;
+		events: {
+			fileCreated: (payload: DriveFile) => void;
+			fileDeleted: (payload: DriveFile['id']) => void;
+			fileUpdated: (payload: DriveFile) => void;
+			folderCreated: (payload: DriveFolder) => void;
+			folderDeleted: (payload: DriveFolder['id']) => void;
+			folderUpdated: (payload: DriveFolder) => void;
+		};
+		receives: null;
+	};
+	serverStats: {
+		params: null;
+		events: {
+			stats: (payload: ServerStats) => void;
+			statsLog: (payload: ServerStatsLog) => void;
+		};
+		receives: {
+			requestLog: {
+				id: string | number;
+				length: number;
+			};
+		};
+	};
+	queueStats: {
+		params: null;
+		events: {
+			stats: (payload: QueueStats) => void;
+			statsLog: (payload: QueueStatsLog) => void;
+		};
+		receives: {
+			requestLog: {
+				id: string | number;
+				length: number;
+			};
+		};
+	};
+	admin: {
+		params: null;
+		events: {
+			newAbuseUserReport: {
+				id: string;
+				targetUserId: string;
+				reporterId: string;
+				comment: string;
+			}
+		};
+		receives: null;
+	};
+	reversi: {
+		params: null;
+		events: {
+			matched: (payload: { game: ReversiGameDetailed }) => void;
+			invited: (payload: { user: User }) => void;
+		};
+		receives: null;
+	};
+	reversiGame: {
+		params: {
+			gameId: string;
+		};
+		events: {
+			started: (payload: { game: ReversiGameDetailed; }) => void;
+			ended: (payload: { winnerId: User['id'] | null; game: ReversiGameDetailed; }) => void;
+			canceled: (payload: { userId: User['id']; }) => void;
+			changeReadyStates: (payload: { user1: boolean; user2: boolean; }) => void;
+			reacted: (payload: { userId: User['id']; reaction: string; }) => void;
+			updateSettings: <K extends ReversiUpdateKey>(payload: { userId: User['id']; key: K; value: ReversiGameDetailed[K]; }) => void;
+			log: (payload: {
+				time: number;
+				player: boolean;
+				operation: 'put';
+				pos: number;
+			} & { id: string | null }) => void;
+		};
+		receives: {
+			putStone: {
+				pos: number;
+				id: string;
+			};
+			ready: boolean;
+			cancel: null | Record<string, never>;
+			updateSettings: ReversiUpdateSettings<ReversiUpdateKey>;
+			claimTimeIsUp: null | Record<string, never>;
+			reaction: string;
+		}
+	};
+	chatUser: {
+		params: {
+			otherId: string;
+		};
+		events: {
+			message: (payload: ChatMessageLite) => void;
+			updated: (payload: {
+				messageId: ChatMessageLite['id'];
+				text: string;
+				editedAt: string;
+				emojis?: Record<string, string>;
+			}) => void;
+			deleted: (payload: ChatMessageLite['id']) => void;
+			react: (payload: {
+				reaction: string;
+				user?: UserLite;
+				messageId: ChatMessageLite['id'];
+			}) => void;
+			unreact: (payload: {
+				reaction: string;
+				user?: UserLite;
+				messageId: ChatMessageLite['id'];
+			}) => void;
+		};
+		receives: {
+			read: {
+				id: ChatMessageLite['id'];
+			};
+		};
+	};
+	chatRoom: {
+		params: {
+			roomId: string;
+			channelId?: string;
+		};
+		events: {
+			channelsUpdated: (payload: { roomId: string }) => void;
+			channelMessage: (payload: { channelId: string; messageId: string }) => void;
+			message: (payload: ChatMessageLite) => void;
+			updated: (payload: {
+				messageId: ChatMessageLite['id'];
+				shouldNotify?: boolean;
+				text: string;
+				editedAt: string;
+				channelRefs?: { channelId: string; start: number; length: number }[];
+				emojis?: Record<string, string>;
+			}) => void;
+			deleted: (payload: ChatMessageLite['id']) => void;
+			react: (payload: {
+				reaction: string;
+				user?: UserLite;
+				messageId: ChatMessageLite['id'];
+			}) => void;
+			unreact: (payload: {
+				reaction: string;
+				user?: UserLite;
+				messageId: ChatMessageLite['id'];
+			}) => void;
+			roomUpdated: (payload: {
+				roomId: string;
+				name: string;
+				description: string;
+				isArchived: boolean;
+				allowRecording: boolean;
+				hasChannels?: boolean;
+				iconId?: string | null;
+				iconUrl?: string;
+				iconBlurhash?: string | null;
+				iconDecorations?: UserLite['avatarDecorations'];
+			}) => void;
+			membershipStarted: (payload: { userId: string; }) => void;
+			membershipEnded: (payload: { userId: string; }) => void;
+			roomDeleted: () => void;
+			historyImported: (payload: { status: 'running' | 'completed' | 'unavailable'; }) => void;
+		};
+		receives: {
+			read: {
+				id: ChatMessageLite['id'];
+			};
+		};
+	};
+};
+
+export type NoteUpdatedEvent = { id: Note['id'] } & ({
+	type: 'reacted';
+	body: {
+		reaction: string;
+		emoji?: {
+			name: string;
+			url: string;
+		} | null;
+		userId: User['id'];
+	};
+} | {
+	type: 'unreacted';
+	body: {
+		reaction: string;
+		userId: User['id'];
+	};
+} | {
+	type: 'deleted';
+	body: {
+		deletedAt: string;
+	};
+} | {
+	type: 'updated';
+	body: {
+		updatedAt: string;
+	};
+} | {
+	type: 'pollVoted';
+	body: {
+		choice: number;
+		userId: User['id'];
+	};
+});
+
+export type BroadcastEvents = {
+	noteUpdated: (payload: NoteUpdatedEvent) => void;
+	emojiAdded: (payload: EmojiAdded) => void;
+	emojiUpdated: (payload: EmojiUpdated) => void;
+	emojiDeleted: (payload: EmojiDeleted) => void;
+	announcementCreated: (payload: AnnouncementCreated) => void;
+};

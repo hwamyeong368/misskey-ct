@@ -4,8 +4,7 @@
  */
 
 import { resolve } from 'node:path';
-import { promises as fsp, existsSync, readFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { promises as fsp } from 'node:fs';
 import { languages } from 'i18n/const';
 import { Injectable, Inject } from '@nestjs/common';
 import { DI } from '@/di-symbols.js';
@@ -29,8 +28,6 @@ export class HtmlTemplateService {
 	public frontendEmbedViteFiles: ViteFiles | null = null;
 	public frontendEmbedBootloaderJs: string | null = null;
 	public frontendEmbedBootloaderCss: string | null = null;
-	/** arti: optional per-server stylesheet from .config/custom.css (read once at startup) */
-	public readonly customCss: { body: string; hash: string } | null;
 
 	constructor(
 		@Inject(DI.config)
@@ -43,14 +40,6 @@ export class HtmlTemplateService {
 	) {
 		this.frontendViteBuilt = resolve(this.config.rootDir, 'built/_frontend_vite_');
 		this.frontendEmbedViteBuilt = resolve(this.config.rootDir, 'built/_frontend_embed_vite_');
-
-		const customCssPath = resolve(this.config.rootDir, '.config/custom.css');
-		if (existsSync(customCssPath)) {
-			const body = readFileSync(customCssPath, 'utf-8');
-			this.customCss = { body, hash: createHash('sha256').update(body).digest('hex').slice(0, 12) };
-		} else {
-			this.customCss = null;
-		}
 	}
 
 	// 初期ロードで読み込むべきファイルのパスを収集する。
@@ -166,15 +155,17 @@ export class HtmlTemplateService {
 
 		return {
 			version: this.config.version,
+			basedMisskeyVersion: this.config.basedMisskeyVersion,
 			config: this.config,
 			langs: [...languages],
-			instanceName: this.meta.name ?? 'Misskey',
+			instanceName: this.meta.name ?? 'CherryPick',
 			icon: this.meta.iconUrl,
 			appleTouchIcon: this.meta.app512IconUrl,
 			themeColor: this.meta.themeColor,
 			serverErrorImageUrl: this.meta.serverErrorImageUrl ?? 'https://xn--931a.moe/assets/error.jpg',
 			infoImageUrl: this.meta.infoImageUrl ?? 'https://xn--931a.moe/assets/info.jpg',
 			notFoundImageUrl: this.meta.notFoundImageUrl ?? 'https://xn--931a.moe/assets/not-found.jpg',
+			youBlockedImageUrl: this.meta.youBlockedImageUrl ?? 'https://xn--931a.moe/assets/error.jpg',
 			instanceUrl: this.config.url,
 			metaJson: htmlSafeJsonStringify(await this.metaEntityService.packDetailed(this.meta)),
 			now: Date.now(),
@@ -185,7 +176,7 @@ export class HtmlTemplateService {
 			frontendEmbedViteFiles: this.frontendEmbedViteFiles,
 			frontendEmbedBootloaderJs: this.frontendEmbedBootloaderJs,
 			frontendEmbedBootloaderCss: this.frontendEmbedBootloaderCss,
-			customCssHash: this.customCss?.hash ?? null,
+			customSplashText: this.meta.customSplashText,
 		};
 	}
 

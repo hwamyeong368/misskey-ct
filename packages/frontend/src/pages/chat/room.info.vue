@@ -35,6 +35,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<template #caption>{{ i18n.ts._voiceCall.allowRecordingDescription }}</template>
 	</MkSwitch>
 	<MkKeyValue v-else><template #key>{{ i18n.ts._voiceCall.allowRecording }}</template><template #value>{{ room.allowRecording ? i18n.ts.yes : i18n.ts.no }}</template></MkKeyValue>
+
 	<template v-if="isOwner">
 		<hr>
 
@@ -95,7 +96,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import XChannelManagement from './room.channels.manage.vue';
 import { chooseAvatar } from '@/utility/choose-avatar.js';
 import XDecorationEditor from '@/pages/settings/avatar-decoration.vue';
@@ -366,8 +367,7 @@ async function revokeInviteLink() {
 
 function copyInviteLink() {
 	if (inviteLink.value == null) return;
-	copyToClipboard(inviteLink.value.url);
-	os.success();
+	copyToClipboard(inviteLink.value.url, 'link');
 }
 
 async function readAll() {

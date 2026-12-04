@@ -5,8 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <div class="_panel" :class="$style.root">
-	<MkSelect v-model="src" :items="srcDef" style="margin: 0 0 12px 0;" small>
-	</MkSelect>
+	<MkSelect v-model="src" :items="srcDef" style="margin: 0 0 12px 0;" small></MkSelect>
 	<MkHeatmap :src="src"/>
 </div>
 </template>

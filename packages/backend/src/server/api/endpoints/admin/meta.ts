@@ -132,6 +132,10 @@ export const meta = {
 				type: 'string',
 				optional: false, nullable: true,
 			},
+			youBlockedImageUrl: {
+				type: 'string',
+				optional: false, nullable: true,
+			},
 			iconUrl: {
 				type: 'string',
 				optional: false, nullable: true,
@@ -155,6 +159,10 @@ export const meta = {
 			translatorAvailable: {
 				type: 'boolean',
 				optional: false, nullable: false,
+			},
+			translatorType: {
+				type: 'string',
+				optional: false, nullable: true,
 			},
 			silencedHosts: {
 				type: 'array',
@@ -364,6 +372,54 @@ export const meta = {
 				type: 'boolean',
 				optional: false, nullable: false,
 			},
+			useRemoteObjectStorage: {
+				type: 'boolean',
+				optional: false, nullable: false,
+			},
+			remoteObjectStorageBaseUrl: {
+				type: 'string',
+				optional: false, nullable: true,
+			},
+			remoteObjectStorageBucket: {
+				type: 'string',
+				optional: false, nullable: true,
+			},
+			remoteObjectStoragePrefix: {
+				type: 'string',
+				optional: false, nullable: true,
+			},
+			remoteObjectStorageEndpoint: {
+				type: 'string',
+				optional: false, nullable: true,
+			},
+			remoteObjectStorageRegion: {
+				type: 'string',
+				optional: false, nullable: true,
+			},
+			remoteObjectStoragePort: {
+				type: 'number',
+				optional: false, nullable: true,
+			},
+			remoteObjectStorageAccessKey: {
+				type: 'string',
+				optional: false, nullable: true,
+			},
+			remoteObjectStorageSecretKey: {
+				type: 'string',
+				optional: false, nullable: true,
+			},
+			remoteObjectStorageUseSSL: {
+				type: 'boolean',
+				optional: false, nullable: false,
+			},
+			remoteObjectStorageUseProxy: {
+				type: 'boolean',
+				optional: false, nullable: false,
+			},
+			remoteObjectStorageSetPublicRead: {
+				type: 'boolean',
+				optional: false, nullable: false,
+			},
 			enableIpLogging: {
 				type: 'boolean',
 				optional: false, nullable: false,
@@ -464,6 +520,34 @@ export const meta = {
 				type: 'boolean',
 				optional: false, nullable: false,
 			},
+			ctav3SaKey: {
+				type: 'string',
+				optional: false, nullable: true,
+			},
+			ctav3ProjectId: {
+				type: 'string',
+				optional: false, nullable: true,
+			},
+			ctav3Location: {
+				type: 'string',
+				optional: false, nullable: true,
+			},
+			ctav3Model: {
+				type: 'string',
+				optional: false, nullable: true,
+			},
+			ctav3Glossary: {
+				type: 'string',
+				optional: false, nullable: true,
+			},
+			libreTranslateEndPoint: {
+				type: 'string',
+				optional: false, nullable: true,
+			},
+			libreTranslateApiKey: {
+				type: 'string',
+				optional: false, nullable: true,
+			},
 			defaultDarkTheme: {
 				type: 'string',
 				optional: false, nullable: true,
@@ -504,6 +588,10 @@ export const meta = {
 				optional: false, nullable: true,
 			},
 			objectStorageS3ForcePathStyle: {
+				type: 'boolean',
+				optional: false, nullable: false,
+			},
+			remoteObjectStorageS3ForcePathStyle: {
 				type: 'boolean',
 				optional: false, nullable: false,
 			},
@@ -641,6 +729,28 @@ export const meta = {
 				type: 'boolean',
 				optional: false, nullable: false,
 			},
+			enableRemoteVoiceCall: {
+				type: 'boolean',
+				optional: false, nullable: false,
+			},
+			voiceCallMaxParticipants: {
+				type: 'integer',
+				optional: false, nullable: false,
+			},
+			voiceCallMaxRecordingConversions: {
+				type: 'integer',
+				optional: false, nullable: false,
+			},
+			voiceCallLivekitSource: { type: 'string', enum: ['yaml', 'custom', 'disabled'], optional: false, nullable: false },
+			voiceCallLivekitUrl: { type: 'string', optional: false, nullable: true },
+			voiceCallLivekitApiKey: { type: 'string', optional: false, nullable: true },
+			voiceCallLivekitApiSecretSet: { type: 'boolean', optional: false, nullable: false },
+			voiceCallPreferRelay: { type: 'boolean', optional: false, nullable: true },
+			voiceCallCloudflareTurnKeyId: {
+				type: 'string',
+				optional: false, nullable: true,
+			},
+			voiceCallCloudflareTurnApiTokenSet: { type: 'boolean', optional: false, nullable: false },
 			enableRemoteNotesCleaning: {
 				type: 'boolean',
 				optional: false, nullable: false,
@@ -653,7 +763,69 @@ export const meta = {
 				type: 'number',
 				optional: false, nullable: false,
 			},
+			doNotSendNotificationEmailsForAbuseReport: {
+				type: 'boolean',
+				optional: false, nullable: false,
+			},
+			emailToReceiveAbuseReport: {
+				type: 'string',
+				optional: false, nullable: true,
+			},
+			enableReceivePrerelease: {
+				type: 'boolean',
+				optional: false, nullable: false,
+			},
+			skipVersion: {
+				type: 'boolean',
+				optional: false, nullable: false,
+			},
+			skipCherryPickVersion: {
+				type: 'string',
+				optional: true, nullable: true,
+			},
+			trustedLinkUrlPatterns: {
+				type: 'array',
+				optional: false, nullable: false,
+				items: {
+					type: 'string',
+					optional: false, nullable: false,
+				},
+			},
+			customSplashText: {
+				type: 'array',
+				optional: false, nullable: false,
+				items: {
+					type: 'string',
+				},
+			},
+			disableRegistrationWhenInactive: {
+				type: 'boolean',
+				optional: false, nullable: false,
+			},
+			disablePublicNoteWhenInactive: {
+				type: 'boolean',
+				optional: false, nullable: false,
+			},
+			moderatorInactivityLimitDays: {
+				type: 'number',
+				optional: false, nullable: false,
+			},
+			bubbleInstances: {
+				type: 'array',
+				optional: false, nullable: false,
+				items: {
+					type: 'string',
+				},
+			},
+			customRobotsTxt: {
+				type: 'string',
+				optional: false, nullable: true,
+			},
 			showRoleBadgesOfRemoteUsers: {
+				type: 'boolean',
+				optional: false, nullable: false,
+			},
+			approvalRequiredForSignup: {
 				type: 'boolean',
 				optional: false, nullable: false,
 			},
@@ -686,6 +858,7 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				maintainerName: instance.maintainerName,
 				maintainerEmail: instance.maintainerEmail,
 				version: this.config.version,
+				basedMisskeyVersion: this.config.basedMisskeyVersion,
 				name: instance.name,
 				shortName: instance.shortName,
 				uri: this.config.url,
@@ -717,6 +890,7 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				serverErrorImageUrl: instance.serverErrorImageUrl,
 				notFoundImageUrl: instance.notFoundImageUrl,
 				infoImageUrl: instance.infoImageUrl,
+				youBlockedImageUrl: instance.youBlockedImageUrl,
 				iconUrl: instance.iconUrl,
 				app192IconUrl: instance.app192IconUrl,
 				app512IconUrl: instance.app512IconUrl,
@@ -727,7 +901,11 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				clientOptions: instance.clientOptions,
 				enableEmail: instance.enableEmail,
 				enableServiceWorker: instance.enableServiceWorker,
-				translatorAvailable: instance.deeplAuthKey != null,
+				// translatorAvailable: instance.deeplAuthKey != null,
+				translatorAvailable: instance.translatorType != null,
+				translatorType: instance.translatorType,
+				// pinnedPages: instance.pinnedPages,
+				// pinnedClipId: instance.pinnedClipId,
 				cacheRemoteFiles: instance.cacheRemoteFiles,
 				cacheRemoteSensitiveFiles: instance.cacheRemoteSensitiveFiles,
 				enableRemoteVoiceCall: instance.enableRemoteVoiceCall,
@@ -779,8 +957,28 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				objectStorageUseProxy: instance.objectStorageUseProxy,
 				objectStorageSetPublicRead: instance.objectStorageSetPublicRead,
 				objectStorageS3ForcePathStyle: instance.objectStorageS3ForcePathStyle,
+				useRemoteObjectStorage: instance.useRemoteObjectStorage,
+				remoteObjectStorageBaseUrl: instance.remoteObjectStorageBaseUrl,
+				remoteObjectStorageBucket: instance.remoteObjectStorageBucket,
+				remoteObjectStoragePrefix: instance.remoteObjectStoragePrefix,
+				remoteObjectStorageEndpoint: instance.remoteObjectStorageEndpoint,
+				remoteObjectStorageRegion: instance.remoteObjectStorageRegion,
+				remoteObjectStoragePort: instance.remoteObjectStoragePort,
+				remoteObjectStorageAccessKey: instance.remoteObjectStorageAccessKey,
+				remoteObjectStorageSecretKey: instance.remoteObjectStorageSecretKey,
+				remoteObjectStorageUseSSL: instance.remoteObjectStorageUseSSL,
+				remoteObjectStorageUseProxy: instance.remoteObjectStorageUseProxy,
+				remoteObjectStorageSetPublicRead: instance.remoteObjectStorageSetPublicRead,
+				remoteObjectStorageS3ForcePathStyle: instance.remoteObjectStorageS3ForcePathStyle,
 				deeplAuthKey: instance.deeplAuthKey,
 				deeplIsPro: instance.deeplIsPro,
+				ctav3SaKey: instance.ctav3SaKey,
+				ctav3ProjectId: instance.ctav3ProjectId,
+				ctav3Location: instance.ctav3Location,
+				ctav3Model: instance.ctav3Model,
+				ctav3Glossary: instance.ctav3Glossary,
+				libreTranslateEndPoint: instance.libreTranslateEndPoint,
+				libreTranslateApiKey: instance.libreTranslateApiKey,
 				enableIpLogging: instance.enableIpLogging,
 				enableActiveEmailValidation: instance.enableActiveEmailValidation,
 				enableVerifymailApi: instance.enableVerifymailApi,
@@ -822,10 +1020,33 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				proxyRemoteFiles: instance.proxyRemoteFiles,
 				signToActivityPubGet: instance.signToActivityPubGet,
 				allowExternalApRedirect: instance.allowExternalApRedirect,
+				enableRemoteVoiceCall: instance.enableRemoteVoiceCall,
+				voiceCallMaxParticipants: instance.voiceCallMaxParticipants,
+				voiceCallMaxRecordingConversions: instance.voiceCallMaxRecordingConversions,
+				voiceCallLivekitSource: instance.voiceCallLivekitSource,
+				voiceCallLivekitUrl: instance.voiceCallLivekitUrl,
+				voiceCallLivekitApiKey: instance.voiceCallLivekitApiKey,
+				voiceCallLivekitApiSecretSet: instance.voiceCallLivekitApiSecret != null,
+				voiceCallPreferRelay: instance.voiceCallPreferRelay,
+				voiceCallCloudflareTurnKeyId: instance.voiceCallCloudflareTurnKeyId,
+				voiceCallCloudflareTurnApiTokenSet: instance.voiceCallCloudflareTurnApiToken != null,
 				enableRemoteNotesCleaning: instance.enableRemoteNotesCleaning,
 				remoteNotesCleaningExpiryDaysForEachNotes: instance.remoteNotesCleaningExpiryDaysForEachNotes,
 				remoteNotesCleaningMaxProcessingDurationInMinutes: instance.remoteNotesCleaningMaxProcessingDurationInMinutes,
 				showRoleBadgesOfRemoteUsers: instance.showRoleBadgesOfRemoteUsers,
+				doNotSendNotificationEmailsForAbuseReport: instance.doNotSendNotificationEmailsForAbuseReport,
+				emailToReceiveAbuseReport: instance.emailToReceiveAbuseReport,
+				enableReceivePrerelease: instance.enableReceivePrerelease,
+				skipVersion: instance.skipVersion,
+				skipCherryPickVersion: instance.skipCherryPickVersion,
+				trustedLinkUrlPatterns: instance.trustedLinkUrlPatterns,
+				customSplashText: instance.customSplashText,
+				disableRegistrationWhenInactive: instance.disableRegistrationWhenInactive,
+				disablePublicNoteWhenInactive: instance.disablePublicNoteWhenInactive,
+				moderatorInactivityLimitDays: instance.moderatorInactivityLimitDays,
+				bubbleInstances: instance.bubbleInstances,
+				customRobotsTxt: instance.customRobotsTxt,
+				approvalRequiredForSignup: instance.approvalRequiredForSignup,
 			};
 		});
 	}

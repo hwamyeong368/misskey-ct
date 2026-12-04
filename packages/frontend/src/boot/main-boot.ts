@@ -5,13 +5,13 @@
 
 import { createApp, defineAsyncComponent, markRaw } from 'vue';
 import { ui } from '@@/js/config.js';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { compareVersions } from 'compare-versions';
 import { common } from './common.js';
 import type { Component } from 'vue';
 import type { Keymap } from '@/utility/hotkey.js';
 import { i18n } from '@/i18n.js';
-import { alert, confirm, popup, post } from '@/os.js';
+import { alert, confirm, popup, post, toast } from '@/os.js';
 import { useStream } from '@/stream.js';
 import * as sound from '@/utility/sound.js';
 import { $i } from '@/i.js';
@@ -26,17 +26,18 @@ import { mainRouter } from '@/router.js';
 import { makeHotkey } from '@/utility/hotkey.js';
 import { addCustomEmoji, removeCustomEmojis, updateCustomEmojis } from '@/custom-emojis.js';
 import { prefer } from '@/preferences.js';
-// kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup
-import { updateCurrentAccount, refreshCurrentAccount } from '@/accounts.js';
+import { updateCurrentAccount } from '@/accounts.js';
 import { initChatUnreadSubscription, resolveChatUnreadGap } from '@/chat-unread-subscription.js';
 import { unisonReload } from '@/utility/unison-reload.js';
-// kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup
-import { globalEvents } from '@/events.js';
 import { isBirthday } from '@/utility/is-birthday.js';
+import { userName } from '@/filters/user.js';
+import { misskeyApi } from '@/utility/misskey-api.js';
+import { getAvatarShapeSyncParams } from '@/utility/avatar-shape-sync.js';
+import * as os from '@/os.js';
 import { watchSnowEffect } from '@/utility/snow-effect-watcher.js';
 
 export async function mainBoot() {
-	const { isClientUpdated, lastVersion } = await common(async () => {
+	const { isClientUpdated, isClientMigrated, lastVersion, accountRefreshed } = await common(async () => {
 		let uiStyle = ui;
 		const searchParams = new URLSearchParams(window.location.search);
 
@@ -58,8 +59,11 @@ export async function mainBoot() {
 			case 'visitor':
 				rootComponent = await import('@/ui/visitor.vue').then(x => x.default);
 				break;
-			default:
+			case 'default':
 				rootComponent = await import('@/ui/universal.vue').then(x => x.default);
+				break;
+			default:
+				rootComponent = await import('@/ui/friendly.vue').then(x => x.default);
 				break;
 		}
 
@@ -69,8 +73,23 @@ export async function mainBoot() {
 	reactionPicker.init();
 	emojiPicker.init();
 
-	if (isClientUpdated && $i) {
+	// 削除した支援メニュー項目を保存済みのメニューから取り除き、その結果末尾や連続になった区切り線も消す
+	if (prefer.s.menu.includes('support')) {
+		prefer.commit('menu', prefer.s.menu
+			.filter(item => item !== 'support')
+			.filter((item, i, items) => item !== '-' || (items[i + 1] != null && items[i + 1] !== '-')));
+	}
+
+	if ((isClientUpdated || isClientMigrated) && $i) {
 		const { dispose } = popup(defineAsyncComponent(() => import('@/components/MkUpdated.vue')), {}, {
+			closed: () => dispose(),
+		});
+	}
+
+	if (isClientMigrated && $i) {
+		miLocalStorage.removeItem('neverShowDonationInfo');
+		miLocalStorage.removeItem('latestDonationInfoShownAt');
+		const { dispose } = popup(defineAsyncComponent(() => import('@/components/MkMigrated.vue')), {}, {
 			closed: () => dispose(),
 		});
 	}
@@ -192,7 +211,6 @@ export async function mainBoot() {
 		if ($i.followersCount >= 500) claimAchievement('followers500');
 		if ($i.followersCount >= 1000) claimAchievement('followers1000');
 
-		const createdAt = new Date($i.createdAt);
 		const createdAtThreeYearsLater = new Date($i.createdAt);
 		createdAtThreeYearsLater.setFullYear(createdAtThreeYearsLater.getFullYear() + 3);
 		if (now >= createdAtThreeYearsLater) {
@@ -268,31 +286,20 @@ export async function mainBoot() {
 			}, 1000 * 60 * 60);
 		}
 
-		// 邪魔
-		//const lastUsed = miLocalStorage.getItem('lastUsed');
-		//if (lastUsed) {
-		//	const lastUsedDate = parseInt(lastUsed, 10);
-		//	// 二時間以上前なら
-		//	if (Date.now() - lastUsedDate > 1000 * 60 * 60 * 2) {
-		//		toast(i18n.tsx.welcomeBackWithName({
-		//			name: $i.name || $i.username,
-		//		}));
-		//	}
-		//}
-		//miLocalStorage.setItem('lastUsed', Date.now().toString());
-
-		const latestDonationInfoShownAt = miLocalStorage.getItem('latestDonationInfoShownAt');
-		const neverShowDonationInfo = miLocalStorage.getItem('neverShowDonationInfo');
-		if (neverShowDonationInfo !== 'true' && (createdAt.getTime() < (Date.now() - (1000 * 60 * 60 * 24 * 3))) && !window.location.pathname.startsWith('/miauth')) {
-			if (latestDonationInfoShownAt == null || (new Date(latestDonationInfoShownAt).getTime() < (Date.now() - (1000 * 60 * 60 * 24 * 30)))) {
-				const { dispose } = popup(defineAsyncComponent(() => import('@/components/MkDonation.vue')), {}, {
-					closed: () => dispose(),
-				});
+		const lastUsed = miLocalStorage.getItem('lastUsed');
+		if (lastUsed) {
+			const lastUsedDate = parseInt(lastUsed, 10);
+			// 二時間以上前なら
+			if (prefer.s.welcomeBackToast && Date.now() - lastUsedDate > 1000 * 60 * 60 * 2) {
+				toast(i18n.tsx.welcomeBackWithName({
+					name: userName($i),
+				}), undefined, true);
 			}
 		}
+		miLocalStorage.setItem('lastUsed', Date.now().toString());
 
 		const modifiedVersionMustProminentlyOfferInAgplV3Section13Read = miLocalStorage.getItem('modifiedVersionMustProminentlyOfferInAgplV3Section13Read');
-		if (modifiedVersionMustProminentlyOfferInAgplV3Section13Read !== 'true' && instance.repositoryUrl !== 'https://github.com/misskey-dev/misskey') {
+		if (modifiedVersionMustProminentlyOfferInAgplV3Section13Read !== 'true' && instance.repositoryUrl !== 'https://github.com/chalkpe/cherrypick') {
 			const { dispose } = popup(defineAsyncComponent(() => import('@/components/MkSourceCodeAvailablePopup.vue')), {}, {
 				closed: () => dispose(),
 			});
@@ -378,13 +385,17 @@ export async function mainBoot() {
 
 			// 個人宛てお知らせが発行されたとき
 			main.on('announcementCreated', onAnnouncementCreated);
-
-			// kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup
-			// The main channel only pushes deltas (unread badge flags), so re-read `i` to resync after a drop.
-			globalEvents.on('streamReconnected', () => {
-				refreshCurrentAccount();
-			});
 		}
+
+		// 프로필 아이콘 모양 설정 연합 초기화
+		// 캐시된 계정 정보는 서버와 다를 수 있으므로 갱신이 끝난 뒤 비교한다. 부팅은 기다리지 않는다
+		accountRefreshed.then(async refreshed => {
+			if (!refreshed || !$i) return;
+			const params = getAvatarShapeSyncParams($i, prefer.s, $i.policies.canSetFederationAvatarShape);
+			if (params) await misskeyApi('i/update', params);
+		}).catch(err => {
+			console.error('Failed to refresh the account or sync the avatar shape setting:', err);
+		});
 	}
 
 	// shortcut
@@ -430,6 +441,10 @@ export async function mainBoot() {
 				}
 			},
 			allowRepeat: true,
+		},
+		// 環境によるかもしれないが?では反応しないため、shift+/にする必要がある
+		'shift+/': () => {
+			os.popup(defineAsyncComponent(() => import('@/components/MkKeyboardShortcut.vue')), {}, {});
 		},
 	} as const satisfies Keymap;
 	window.document.addEventListener('keydown', makeHotkey(keymap), { passive: false });

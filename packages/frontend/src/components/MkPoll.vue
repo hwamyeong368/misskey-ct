@@ -10,11 +10,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<div :class="$style.bg" :style="{ 'width': `${showResult ? (choice.votes / total * 100) : 0}%` }"></div>
 			<span :class="$style.fg">
 				<template v-if="choice.isVoted"><i class="ti ti-check" style="margin-right: 4px; color: var(--MI_THEME-accent);"></i></template>
-				<Mfm :text="choice.text" :plain="true" :author="author" :emojiUrls="emojiUrls"/>
+				<Mfm :text="translation && Array.isArray(translation.text) ? (translation.text[i] ?? choice.text) : choice.text" :plain="true" :author="author" :emojiUrls="emojiUrls"/>
 				<span v-if="showResult" style="margin-left: 4px; opacity: 0.7;">({{ i18n.tsx._poll.votesCount({ n: choice.votes }) }})</span>
 			</span>
 		</li>
 	</ul>
+	<button v-if="canTranslate && translationFailed" type="button" class="_button" :disabled="translating" @click.stop="translate()">{{ i18n.ts.translate }}</button>
 	<p v-if="!readOnly" :class="$style.info">
 		<span>{{ i18n.tsx._poll.totalVotes({ n: total }) }}</span>
 		<span> · </span>
@@ -27,17 +28,21 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, ref, watch } from 'vue';
-import * as Misskey from 'misskey-js';
+import { computed, onMounted, ref, watch } from 'vue';
+import * as Misskey from 'cherrypick-js';
 import { host } from '@@/js/config.js';
+import { sum } from '@@/js/array.js';
 import type { OpenOnRemoteOptions } from '@/utility/please-login.js';
-import { sum } from '@/utility/array.js';
 import { pleaseLogin } from '@/utility/please-login.js';
 import * as os from '@/os.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import { i18n } from '@/i18n.js';
 import { mfmPlain } from '@/utility/mfm-plain.js';
 import { useLowresTime } from '@@/js/use-lowres-time.js';
+import { miLocalStorage } from '@/local-storage.js';
+import { translateWithState } from '@/utility/translate-with-state.js';
+import { $i } from '@/i.js';
+import { instance } from '@/instance.js';
 
 const props = defineProps<{
 	noteId: string;
@@ -47,7 +52,13 @@ const props = defineProps<{
 	readOnly?: boolean;
 	emojiUrls?: Record<string, string>;
 	author?: Misskey.entities.UserLite;
+	isTranslation?: boolean;
 }>();
+
+const translation = ref<Misskey.entities.NotesPollsTranslateResponse | null>(null);
+const translating = ref(false);
+const translationFailed = ref(false);
+const canTranslate = computed(() => instance.translatorAvailable && $i?.policies.canUseTranslator === true);
 
 const now = useLowresTime();
 
@@ -106,6 +117,21 @@ const vote = async (id: number) => {
 	});
 	if (!showResult.value) showResult.value = !props.multiple;
 };
+
+async function translate(automatic = false): Promise<void> {
+	if (!canTranslate.value || translation.value != null || translating.value) return;
+	const params = {
+		noteId: props.noteId,
+		targetLang: miLocalStorage.getItem('lang') ?? navigator.language,
+	};
+	translationFailed.value = !await translateWithState(translation, translating, () => automatic
+		? misskeyApi('notes/polls/translate', params)
+		: os.apiWithDialog('notes/polls/translate', params));
+}
+
+onMounted(() => {
+	if (props.isTranslation) void translate(true);
+});
 </script>
 
 <style lang="scss" module>

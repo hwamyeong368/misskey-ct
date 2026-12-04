@@ -95,8 +95,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed, defineAsyncComponent, onBeforeUnmount, provide, ref, watch } from 'vue';
-import * as mfm from 'mfm-js';
-import * as Misskey from 'misskey-js';
+import * as mfm from 'mfc-js';
+import * as Misskey from 'cherrypick-js';
 import { url } from '@@/js/config.js';
 import { isLink } from '@@/js/is-link.js';
 import { getUnicodeEmojiOrNull } from '@@/js/emojilist.js';
@@ -333,7 +333,7 @@ function getMenu(): MenuItem[] {
 			text: i18n.ts.copyContent,
 			icon: 'ti ti-copy',
 			action: () => {
-				copyToClipboard(props.message.text ?? '');
+				copyToClipboard(props.message.text ?? '', 'content');
 			},
 		});
 

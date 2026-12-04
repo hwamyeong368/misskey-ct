@@ -5,8 +5,9 @@
 
 import { Inject, Injectable } from '@nestjs/common';
 import bcrypt from 'bcryptjs';
+import * as argon2 from 'argon2';
 import { IsNull } from 'typeorm';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { DI } from '@/di-symbols.js';
 import type {
 	MiMeta,
@@ -164,8 +165,19 @@ export class SigninApiService {
 			return;
 		}
 
+		if (!user.approved && this.meta.approvalRequiredForSignup) {
+			reply.code(403);
+			return {
+				error: {
+					message: 'The account has not been approved by an admin yet. Try again later.',
+					code: 'NOT_APPROVED',
+					id: '22d05606-fbcf-421a-a2db-b32241faft1b',
+				},
+			};
+		}
+
 		// Compare password
-		const same = await bcrypt.compare(password, profile.password!);
+		const same = await argon2.verify(profile.password!, password) || bcrypt.compareSync(password, profile.password!);
 
 		const fail = async (status?: number, failure?: { id: string; }) => {
 			// Append signin history
@@ -214,6 +226,19 @@ export class SigninApiService {
 			}
 
 			if (same) {
+				if (profile.password!.startsWith('$2')) {
+					const newHash = await argon2.hash(password);
+					this.userProfilesRepository.update(user.id, {
+						password: newHash,
+					});
+				}
+
+				if (!this.meta.approvalRequiredForSignup && !user.approved) {
+					this.usersRepository.update(user.id, {
+						approved: true,
+					});
+				}
+
 				return this.signinService.signin(request, reply, user);
 			} else {
 				return await fail(403, {
@@ -230,10 +255,22 @@ export class SigninApiService {
 			}
 
 			try {
+				if (profile.password!.startsWith('$2')) {
+					const newHash = await argon2.hash(password);
+					this.userProfilesRepository.update(user.id, {
+						password: newHash,
+					});
+				}
 				await this.userAuthService.twoFactorAuthenticate(profile, token);
 			} catch (_) {
 				return await fail(403, {
 					id: 'cdf1235b-ac71-46d4-a3a6-84ccce48df6f',
+				});
+			}
+
+			if (!this.meta.approvalRequiredForSignup && !user.approved) {
+				this.usersRepository.update(user.id, {
+					approved: true,
 				});
 			}
 
@@ -248,6 +285,11 @@ export class SigninApiService {
 			const authorized = await this.webAuthnService.verifyAuthentication(user.id, body.credential);
 
 			if (authorized) {
+				if (!this.meta.approvalRequiredForSignup && !user.approved) {
+					this.usersRepository.update(user.id, {
+						approved: true,
+					});
+				}
 				return this.signinService.signin(request, reply, user);
 			} else {
 				return await fail(403, {

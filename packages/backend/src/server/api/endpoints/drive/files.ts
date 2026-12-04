@@ -102,7 +102,7 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 			// IS NULL は等値条件扱いされず (userId, folderId, id) インデックスの並びが使われないため、
 			// folderId も ORDER BY に含めて PK スキャンを避ける
 			const idOrder = query.expressionMap.orderBys['file.id'];
-			if (!ps.folderId && typeof idOrder === 'string') {
+			if (!ps.folderId && sortKey == null && typeof idOrder === 'string') {
 				query.orderBy('file.folderId', idOrder).addOrderBy('file.id', idOrder);
 			}
 

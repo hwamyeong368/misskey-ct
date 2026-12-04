@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { hemisphere } from '@@/js/intl-const.js';
 import { DEFAULT_EMOJIS } from '@@/js/const.js';
 import { prefersReducedMotion } from '@@/js/config.js';
@@ -179,9 +179,6 @@ export const PREF_DEF = definePreferences({
 	rememberNoteVisibility: {
 		default: false,
 	},
-	deidentifyMutedUsers: {
-		default: true,
-	},
 	reportError: {
 		default: false,
 	},
@@ -191,17 +188,14 @@ export const PREF_DEF = definePreferences({
 	menu: {
 		default: [
 			'notifications',
-			'clips',
-			'drive',
-			'followRequests',
 			'chat',
-			'-',
+			'favorites',
 			'explore',
+			'followRequests',
+			'-',
 			'announcements',
 			'channels',
 			'search',
-			'-',
-			'ui',
 		],
 	},
 	statusbars: {
@@ -226,10 +220,10 @@ export const PREF_DEF = definePreferences({
 		default: true,
 	},
 	showReactionsCount: {
-		default: false,
+		default: true,
 	},
 	enableQuickAddMfmFunction: {
-		default: false,
+		default: true,
 	},
 	loadRawImages: {
 		default: false,
@@ -270,11 +264,17 @@ export const PREF_DEF = definePreferences({
 	useReactionPickerForContextMenu: {
 		default: false,
 	},
+	openNoteMenuOnLongPress: {
+		default: true,
+	},
+	showGapBetweenNotesInTimeline: {
+		default: true,
+	},
 	instanceTicker: {
 		default: 'remote' as 'none' | 'remote' | 'always',
 	},
 	emojiPickerScale: {
-		default: 2,
+		default: 3,
 	},
 	emojiPickerWidth: {
 		default: 2,
@@ -286,25 +286,19 @@ export const PREF_DEF = definePreferences({
 		default: 'auto' as 'auto' | 'popup' | 'drawer',
 	},
 	squareAvatars: {
-		default: false,
+		default: true,
 	},
 	showAvatarDecorations: {
 		default: true,
 	},
-	// bscone: remote users' decorations are fetched from their home instance; allow hiding them separately
 	showRemoteAvatarDecorations: {
 		default: true,
 	},
-	// arti: show animated avatar decorations as still images (other animated images keep playing)
-	disableAnimatedAvatarDecorations: {
-		default: false,
+	deidentifyMutedUsers: {
+		accountDependent: true,
+		default: true,
 	},
 	mutedAvatarDecorationUsers: {
-		accountDependent: true,
-		default: [] as string[],
-	},
-	// arti: individual avatar decorations hidden for everyone, keyed by image URL
-	mutedAvatarDecorations: {
 		accountDependent: true,
 		default: [] as string[],
 	},
@@ -323,34 +317,16 @@ export const PREF_DEF = definePreferences({
 	showClipButtonInNoteFooter: {
 		default: false,
 	},
-	// kyunet: feat/remote-reaction-to-local
-	separateRemoteReactions: {
-		default: true,
-	},
-	// kyunet: feat/llm-translation
-	// Opt-in: both trigger automatic server requests.
-	'kyunetTranslation.autoNotes': {
-		default: false,
-	},
-	'kyunetTranslation.userNames': {
-		default: false,
-	},
-	'kyunetTranslation.profiles': {
-		default: false,
-	},
 	reactionsDisplaySize: {
-		default: 'medium' as 'small' | 'medium' | 'large',
+		default: 'small' as 'small' | 'medium' | 'large',
 	},
 	limitWidthOfReaction: {
 		default: true,
 	},
 	forceShowAds: {
-		default: false,
+		default: true,
 	},
 	aiChanMode: {
-		default: false,
-	},
-	disableCatSpeech: {
 		default: false,
 	},
 	devMode: {
@@ -366,7 +342,7 @@ export const PREF_DEF = definePreferences({
 		default: 'rightBottom' as 'leftTop' | 'leftBottom' | 'rightTop' | 'rightBottom',
 	},
 	notificationStackAxis: {
-		default: 'horizontal' as 'vertical' | 'horizontal',
+		default: 'vertical' as 'vertical' | 'horizontal',
 	},
 	keepScreenOn: {
 		default: false,
@@ -429,7 +405,7 @@ export const PREF_DEF = definePreferences({
 		default: false,
 	},
 	defaultFollowWithReplies: {
-		default: false,
+		default: true,
 	},
 	makeEveryTextElementsSelectable: {
 		default: DEFAULT_DEVICE_KIND === 'desktop',
@@ -528,6 +504,12 @@ export const PREF_DEF = definePreferences({
 	'sound.on.noteMy': {
 		default: { type: 'syuilo/n-cea-4va', volume: 1 } as SoundStore,
 	},
+	'sound.on.noteSchedulePost': {
+		default: { type: 'syuilo/n-cea', volume: 1 } as SoundStore,
+	},
+	'sound.on.noteEdited': {
+		default: { type: 'syuilo/n-eca', volume: 1 } as SoundStore,
+	},
 	'sound.on.notification': {
 		default: { type: 'syuilo/n-ea', volume: 1 } as SoundStore,
 	},
@@ -564,10 +546,10 @@ export const PREF_DEF = definePreferences({
 	},
 
 	'chat.showSenderName': {
-		default: false,
+		default: true,
 	},
 	'chat.sendOnEnter': {
-		default: false,
+		default: true,
 	},
 
 	'voiceCall.inputDeviceId': {
@@ -605,11 +587,6 @@ export const PREF_DEF = definePreferences({
 	'voiceCall.screenShareAudio': {
 		default: true,
 	},
-	// IP アドレスを見せることへの同意なので、アカウントごとに持つ
-	'voiceCall.acknowledgedRemoteHosts': {
-		accountDependent: true,
-		default: [] as string[],
-	},
 	// 広いルーム画面で通話とチャットを横に並べるとき、チャットを置く側
 	'voiceCall.stageChatSide': {
 		accountDependent: true,
@@ -623,6 +600,118 @@ export const PREF_DEF = definePreferences({
 		},
 	},
 
+	// #region CherryPick
+	// - Settings/Appearance
+	fontSize: {
+		default: 8,
+	},
+	showUnreadNotificationsCount: {
+		default: false,
+	},
+	setFederationAvatarShape: {
+		default: true,
+	},
+	filesGridLayoutInUserPage: {
+		default: true,
+	},
+
+	// - Settings/Timeline and Note
+	forceCollapseAllRenotes: {
+		default: false,
+	},
+	collapseReplies: {
+		default: false,
+	},
+	collapseLongNoteContent: {
+		default: true,
+	},
+	collapseDefault: {
+		default: true,
+	},
+	allMediaNoteCollapse: {
+		default: false,
+	},
+	showSubNoteFooterButton: {
+		default: true,
+	},
+	infoButtonForNoteActionsEnabled: {
+		default: true,
+	},
+	showTranslateButtonInNote: {
+		default: true,
+	},
+	showGapBodyOfTheNote: {
+		default: false,
+	},
+	showReplyButtonInNoteFooter: {
+		default: true,
+	},
+	showRenoteButtonInNoteFooter: {
+		default: true,
+	},
+	showLikeButtonInNoteFooter: {
+		default: true,
+	},
+	showDoReactionButtonInNoteFooter: {
+		default: true,
+	},
+	showQuoteButtonInNoteFooter: {
+		default: true,
+	},
+	showMoreButtonInNoteFooter: {
+		default: true,
+	},
+	selectReaction: {
+		default: '❤️' as string,
+	},
+	showReplyInNotification: {
+		default: false,
+	},
+	renoteQuoteButtonSeparation: {
+		default: true,
+	},
+	renoteVisibilitySelection: {
+		default: true,
+	},
+	forceRenoteVisibilitySelection: {
+		default: 'none' as 'none' | 'public' | 'home' | 'followers',
+	},
+	showFixedPostFormInReplies: {
+		default: true,
+	},
+	showNoAltTextWarning: {
+		default: false,
+	},
+	alwaysShowCw: {
+		default: false,
+	},
+	hideAvatarsInNote: {
+		default: false,
+	},
+	enableAbsoluteTime: {
+		default: false,
+	},
+	enableMarkByDate: {
+		default: false,
+	},
+	showReplyTargetNote: {
+		default: true,
+	},
+	showReplyTargetNoteInSemiTransparent: {
+		default: true,
+	},
+	nsfwOpenBehavior: {
+		default: 'click' as 'click' | 'doubleClick',
+	},
+
+	// - Settings/Posting form
+	showPreview: {
+		default: false,
+	},
+	showProfilePreview: {
+		default: true,
+	},
+
 	// - Settings/Navigate to an external site warning
 	externalNavigationWarning: {
 		default: true,
@@ -630,6 +719,130 @@ export const PREF_DEF = definePreferences({
 	trustedDomains: {
 		default: [] as string[],
 	},
+
+	// - Settings/Accessibility
+	showingAnimatedImages: {
+		default: /mobile|ipad|iphone|android/.test(navigator.userAgent.toLowerCase()) ? 'inactive' : 'always' as 'always' | 'interaction' | 'inactive',
+	},
+
+	// - Settings/Performance
+	removeModalBgColorForBlur: {
+		default: DEFAULT_DEVICE_KIND === 'desktop',
+	},
+	smoothTransitionAnimations: {
+		default: false,
+	},
+
+	// - Settings/Other
+	autoLoadMoreReplies: {
+		default: false,
+	},
+	autoLoadMoreConversation: {
+		default: false,
+	},
+	useAutoTranslate: {
+		default: false,
+	},
+	welcomeBackToast: {
+		default: true,
+	},
+	disableNyaize: {
+		default: false,
+	},
+	requireRefreshBehavior: {
+		default: 'dialog' as 'quiet' | 'dialog',
+	},
+	newNoteReceivedNotificationBehavior: {
+		default: 'count' as 'default' | 'count' | 'none',
+	},
+
+	// - Settings/Navigation bar
+	bannerDisplay: {
+		default: 'topBottom' as 'all' | 'topBottom' | 'top' | 'bottom' | 'bg' | 'hide',
+	},
+
+	// - Settings/Timeline
+	enableHomeTimeline: {
+		default: true,
+	},
+	enableLocalTimeline: {
+		default: true,
+	},
+	enableSocialTimeline: {
+		default: true,
+	},
+	enableGlobalTimeline: {
+		default: true,
+	},
+	enableMediaTimeline: {
+		default: true,
+	},
+	enableBubbleTimeline: {
+		default: true,
+	},
+	enableListTimeline: {
+		default: true,
+	},
+	enableAntennaTimeline: {
+		default: true,
+	},
+	enableChannelTimeline: {
+		default: true,
+	},
+
+	// - Settings/CherryPick
+	nicknameEnabled: {
+		default: true,
+	},
+	nicknameMap: {
+		default: {} as Record<string, string>,
+	},
+	useEnterToSend: {
+		default: false,
+	},
+	postFormVisibilityHotkey: {
+		default: true,
+	},
+	showRenoteConfirmPopup: {
+		default: true,
+	},
+	expandOnNoteClick: {
+		default: true,
+	},
+	expandOnNoteClickBehavior: {
+		default: 'click' as 'click' | 'doubleClick',
+	},
+	displayHeaderNavBarWhenScroll: {
+		default: 'hideHeaderFloatBtn' as 'all' | 'hideHeaderOnly' | 'hideHeaderFloatBtn' | 'hideFloatBtnOnly' | 'hideFloatBtnNavBar' | 'hide',
+	},
+	reactableRemoteReactionEnabled: {
+		default: true,
+	},
+	showFollowingMessageInsteadOfButtonEnabled: {
+		default: true,
+	},
+	mobileHeaderChange: {
+		default: false,
+	},
+	renameTheButtonInPostFormToNya: {
+		default: false,
+	},
+	renameTheButtonInPostFormToNyaManualSet: {
+		default: false,
+	},
+	enableWidgetsArea: {
+		default: true,
+	},
+	friendlyUiEnableNotificationsArea: {
+		default: true,
+	},
+	enableLongPressOpenAccountMenu: {
+		default: true,
+	},
+	friendlyUiShowAvatarDecorationsInNavBtn: {
+		default: false,
+	},
+	//#endregion
 
 	'experimental.stackingRouterView': {
 		default: false,

@@ -18,6 +18,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<MkInfo v-if="noInquiryUrl" warn>{{ i18n.ts.noInquiryUrlWarning }} <MkA to="/admin/settings" class="_link">{{ i18n.ts.configure }}</MkA></MkInfo>
 					<MkInfo v-if="noBotProtection" warn>{{ i18n.ts.noBotProtectionWarning }} <MkA to="/admin/security" class="_link">{{ i18n.ts.configure }}</MkA></MkInfo>
 					<MkInfo v-if="noEmailServer" warn>{{ i18n.ts.noEmailServerWarning }} <MkA to="/admin/email-settings" class="_link">{{ i18n.ts.configure }}</MkA></MkInfo>
+					<MkInfo v-if="updateAvailable" warn>{{ i18n.ts.newVersionOfClientAvailable }} <MkA to="/admin/update" class="_link">{{ i18n.ts.configure }}</MkA></MkInfo>
+					<MkInfo v-if="pendingUserApprovals" warn class="info">{{ i18n.ts.pendingUserApprovals }} <MkA to="/admin/approvals" class="_link">{{ i18n.ts.check }}</MkA></MkInfo>
 				</div>
 
 				<MkSuperMenu :def="menuDef" :searchIndex="searchIndex" :grid="narrow"></MkSuperMenu>
@@ -45,6 +47,7 @@ import { lookupUser, lookupUserByEmail, lookupFile } from '@/utility/admin-looku
 import { definePage, provideMetadataReceiver, provideReactiveMetadata } from '@/page.js';
 import { useRouter } from '@/router.js';
 import { genSearchIndexes } from '@/utility/inapp-search.js';
+import { fetchCherrypickReleases } from '@/utility/fetch-releases.js';
 
 const searchIndex = await import('search-index:admin').then(({ searchIndexes }) => genSearchIndexes(searchIndexes));
 
@@ -72,12 +75,26 @@ const noEmailServer = computed(() => !instance.enableEmail);
 const noInquiryUrl = computed(() => isEmpty(instance.inquiryUrl));
 const thereIsUnresolvedAbuseReport = ref(false);
 const currentPage = computed(() => router.currentRef.value.child);
+const updateAvailable = ref(false);
+const pendingUserApprovals = ref(false);
 
 misskeyApi('admin/abuse-user-reports', {
 	state: 'unresolved',
 	limit: 1,
 }).then(reports => {
 	if (reports.length > 0) thereIsUnresolvedAbuseReport.value = true;
+});
+
+misskeyApi('admin/show-users', {
+	state: 'pending',
+	origin: 'local',
+	limit: 1,
+}).then(approvals => {
+	if (approvals.length > 0) pendingUserApprovals.value = true;
+});
+
+fetchCherrypickReleases().then((result) => {
+	if (result) updateAvailable.value = true;
 });
 
 const NARROW_THRESHOLD = 600;
@@ -117,6 +134,11 @@ const menuDef = computed<SuperMenuDef[]>(() => [{
 		to: '/admin/invites',
 		active: currentPage.value?.route.name === 'invites',
 	}, {
+		icon: 'ti ti-notes',
+		text: i18n.ts.approvals,
+		to: '/admin/approvals',
+		active: currentPage.value?.route.name === 'approvals',
+	}, {
 		icon: 'ti ti-badges',
 		text: i18n.ts.roles,
 		to: '/admin/roles',
@@ -137,7 +159,7 @@ const menuDef = computed<SuperMenuDef[]>(() => [{
 		to: '/admin/avatar-decorations',
 		active: currentPage.value?.route.name === 'avatarDecorations',
 	}, {
-		icon: 'ti ti-whirl',
+		icon: 'ti ti-world',
 		text: i18n.ts.federation,
 		to: '/admin/federation',
 		active: currentPage.value?.route.name === 'federation',
@@ -169,6 +191,7 @@ const menuDef = computed<SuperMenuDef[]>(() => [{
 	}, {
 		icon: 'ti ti-exclamation-circle',
 		text: i18n.ts.abuseReports,
+		indicated: thereIsUnresolvedAbuseReport.value,
 		to: '/admin/abuses',
 		active: currentPage.value?.route.name === 'abuses',
 	}, {
@@ -211,9 +234,9 @@ const menuDef = computed<SuperMenuDef[]>(() => [{
 		active: currentPage.value?.route.name === 'security',
 	}, {
 		icon: 'ti ti-phone',
-		text: i18n.ts._voiceCall.settings,
-		to: '/admin/voice-call',
-		active: currentPage.value?.route.name === 'voice-call',
+		text: i18n.ts._voiceRelay.settingsTitle,
+		to: '/admin/voice-relay',
+		active: currentPage.value?.route.name === 'voice-relay',
 	}, {
 		icon: 'ti ti-planet',
 		text: i18n.ts.relays,
@@ -225,12 +248,6 @@ const menuDef = computed<SuperMenuDef[]>(() => [{
 		to: '/admin/external-services',
 		active: currentPage.value?.route.name === 'external-services',
 	}, {
-		// kyunet: fork-only LLM translation admin page
-		icon: 'ti ti-language-hiragana',
-		text: i18n.ts._kyunetTranslation.title,
-		to: '/admin/kyunet-translation',
-		active: currentPage.value?.route.name === 'kyunet-translation',
-	}, {
 		icon: 'ti ti-webhook',
 		text: 'Webhook',
 		to: '/admin/system-webhook',
@@ -240,6 +257,11 @@ const menuDef = computed<SuperMenuDef[]>(() => [{
 		text: i18n.ts.performance,
 		to: '/admin/performance',
 		active: currentPage.value?.route.name === 'performance',
+	}, {
+		icon: 'ti ti-refresh-alert',
+		text: i18n.ts.cherrypickUpdate,
+		to: '/admin/update',
+		active: currentPage.value?.route.name === 'update',
 	}],
 }, {
 	title: i18n.ts.info,
@@ -282,6 +304,7 @@ watch(router.currentRef, (to) => {
 
 provideMetadataReceiver((metadataGetter) => {
 	const info = metadataGetter();
+	INFO.value.mobileFooterInFlow = info?.mobileFooterInFlow;
 	if (info == null) {
 		childInfo.value = null;
 	} else {
@@ -373,8 +396,8 @@ definePage(() => INFO.value);
 				> .icon {
 					display: block;
 					margin: auto;
-					height: 42px;
-					border-radius: 8px;
+					height: 54px;
+					border-radius: 18px;
 				}
 			}
 		}

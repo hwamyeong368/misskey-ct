@@ -7,6 +7,12 @@
 
 // ブロックの中に入れないと、定義した変数がブラウザのグローバルスコープに登録されてしまい邪魔なので
 (async () => {
+	// localStorage is null where DOM storage is disabled, e.g. the Android WebView some Mastodon clients sign in with.
+	// sessionStorage is still there, and it keeps the session across the reload that follows signing in.
+	if (window.localStorage == null) {
+		Object.defineProperty(window, 'localStorage', { value: window.sessionStorage, configurable: true });
+	}
+
 	window.onerror = (e) => {
 		console.error(e);
 		renderError('SOMETHING_HAPPENED', e);
@@ -107,6 +113,11 @@
 		document.documentElement.classList.add('f-' + fontSize);
 	}
 
+	const useBoldFont = localStorage.getItem('useBoldFont');
+	if (useBoldFont) {
+		document.documentElement.classList.add('useBoldFont');
+	}
+
 	const useSystemFont = localStorage.getItem('useSystemFont');
 	if (useSystemFont) {
 		document.documentElement.classList.add('useSystemFont');
@@ -139,7 +150,7 @@
 			messages = JSON.parse(bootloaderLocales);
 		}
 		if (!messages) {
-			// older version of misskey does not store bootloaderLocales, stores locale as a whole
+			// older version of cherrypick does not store bootloaderLocales, stores locale as a whole
 			const legacyLocale = localStorage.getItem('locale');
 			if (legacyLocale) {
 				const parsed = JSON.parse(legacyLocale);
@@ -152,7 +163,7 @@
 		if (!messages) messages = {};
 
 		messages = Object.assign({
-			title: 'Failed to initialize Misskey',
+			title: 'Failed to initialize CherryPick',
 			solution: 'The following actions may solve the problem.',
 			solution1: 'Update your os and browser',
 			solution2: 'Disable an adblocker',
@@ -162,7 +173,7 @@
 			otherOption1: 'Clear preferences and cache',
 			otherOption2: 'Start the simple client',
 			otherOption3: 'Start the repair tool',
-			otherOption4: 'Start Misskey in safe mode',
+			otherOption4: 'Start CherryPick in safe mode',
 			reload: 'Reload',
 		}, messages);
 
@@ -187,7 +198,7 @@
 			<p>${messages.solution2}</p>
 			<p>${messages.solution3}</p>
 			<p>${messages.solution4}</p>
-			<details style="color: #86b300;">
+			<details style="color: rgb(255, 188, 220);">
 				<summary>${messages.otherOption}</summary>
 				<a href="${safeModeUrl}">
 					<button class="button-small">
@@ -232,14 +243,14 @@
 			font-family: BIZ UDGothic, Roboto, HelveticaNeue, Arial, sans-serif;
 		}
 
-		#misskey_app,
+		#cherypick_app,
 		#splash {
 			display: none !important;
 		}
 
 		body,
 		html {
-			background-color: #222;
+			background-color: rgb(28, 28, 37);
 			color: #dfddcc;
 			justify-content: center;
 			margin: auto;
@@ -252,36 +263,40 @@
 			padding: 0px 12px 0px 12px;
 			border: none;
 			cursor: pointer;
-			margin-bottom: 12px;
+			margin-top: 12px;
+
+			&:not(:first-child) {
+				margin-bottom: 12px;
+			}
 		}
 
 		.button-big {
-			background: linear-gradient(90deg, rgb(134, 179, 0), rgb(74, 179, 0));
+			background: linear-gradient(90deg, rgb(255, 207, 230), rgb(185, 216, 255));
 			line-height: 50px;
 		}
 
 		.button-big:hover {
-			background: rgb(153, 204, 0);
+			background: rgb(255, 222, 241);
 		}
 
 		.button-small {
-			background: #444;
+			background: rgb(35, 35, 47);
 			line-height: 40px;
 		}
 
 		.button-small:hover {
-			background: #555;
+			background: rgba(255, 255, 255, 0.1);
 		}
 
 		.button-label-big {
-			color: #222;
+			color: rgb(28, 28, 37);
 			font-weight: bold;
 			font-size: 1.2em;
 			padding: 12px;
 		}
 
 		.button-label-small {
-			color: rgb(153, 204, 0);
+			color: rgb(185, 216, 255);
 			font-size: 16px;
 			padding: 12px;
 		}
@@ -312,7 +327,7 @@
 		}
 
 		#errorInfo {
-			background: #333;
+			background: rgb(35, 35, 47);
 			margin-bottom: 2rem;
 			padding: 0.5rem 1rem;
 			width: 40rem;

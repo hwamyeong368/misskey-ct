@@ -4,7 +4,7 @@ services:
       file: ./compose.tpl.yml
       service: nginx
     depends_on:
-      misskey.b.test:
+      cherrypick.b.test:
         condition: service_healthy
     networks:
       - internal_network_b
@@ -22,10 +22,10 @@ services:
         target: /etc/nginx/certificates/b.test.key
         read_only: true
 
-  misskey.b.test:
+  cherrypick.b.test:
     extends:
       file: ./compose.tpl.yml
-      service: misskey
+      service: cherrypick
     depends_on:
       db.b.test:
         condition: service_healthy
@@ -38,7 +38,7 @@ services:
     volumes:
       - type: bind
         source: ./.config/b.test.default.yml
-        target: /misskey/.config/default.yml
+        target: /cherrypick/.config/default.yml
         read_only: true
 
   db.b.test:

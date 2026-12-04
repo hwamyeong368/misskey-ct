@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/vue';
 import type { Directive } from 'vue';
-import type * as Misskey from 'misskey-js';
+import type * as Misskey from 'cherrypick-js';
 
 const mocks = vi.hoisted(() => ({ api: vi.fn().mockResolvedValue([]), confirm: vi.fn(), inputText: vi.fn(), select: vi.fn(), alert: vi.fn(), touch: false, me: { id: 'owner', policies: { chatAvailability: 'available' } } }));
 vi.mock('@/i.js', async original => ({ ...await original<typeof import('@/i.js')>(), $i: mocks.me, ensureSignin: () => mocks.me }));

@@ -73,6 +73,7 @@ import { misskeyApi } from '@/utility/misskey-api.js';
 import MkButton from '@/components/MkButton.vue';
 import MkFolder from '@/components/MkFolder.vue';
 import { Paginator } from '@/utility/paginator.js';
+import { copyToClipboard } from '@/utility/copy-to-clipboard.js';
 
 const isDesktop = ref(window.innerWidth >= 1100);
 
@@ -95,6 +96,8 @@ async function generateToken() {
 				type: 'success',
 				title: i18n.ts.accessToken,
 				text: token,
+			}).then(() => {
+				copyToClipboard(token);
 			});
 		},
 		closed: () => dispose(),

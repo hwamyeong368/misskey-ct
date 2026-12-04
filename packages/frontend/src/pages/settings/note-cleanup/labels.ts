@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: syuilo and misskey-project
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-import type { NoteCleanupCondition as Condition, NoteCleanupFlag } from 'misskey-js/entities.js';
+import type { NoteCleanupCondition as Condition, NoteCleanupFlag } from 'cherrypick-js/entities.js';
 import { i18n } from '@/i18n.js';
 
 export const flagNames: Record<NoteCleanupFlag, string> = {

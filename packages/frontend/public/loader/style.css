@@ -31,8 +31,19 @@ html {
 	margin: auto;
 	width: 64px;
 	height: 64px;
-	border-radius: 10px;
+	border-radius: 22px;
 	pointer-events: none;
+}
+
+#splashText {
+	position: absolute;
+	inset: 0;
+	margin: auto;
+	display: inline-block;
+	inline-size: 70%;
+	block-size: 0;
+	text-align: center;
+	padding-block-start: 200px;
 }
 
 #splashSpinner {
@@ -45,7 +56,7 @@ html {
 	display: inline-block;
 	width: 28px;
 	height: 28px;
-	transform: translateY(70px);
+	transform: translateY(80px);
 	color: var(--MI_THEME-accent);
 }
 
@@ -55,17 +66,12 @@ html {
 	left: 0;
 	width: 28px;
 	height: 28px;
-	fill-rule: evenodd;
-	clip-rule: evenodd;
+	animation: splashSpinner 2s linear infinite;
+}
+#splashSpinner > .spinner > .path {
+	stroke: var(--MI_THEME-accent);
 	stroke-linecap: round;
-	stroke-linejoin: round;
-	stroke-miterlimit: 1.5;
-}
-#splashSpinner > .spinner.bg {
-	opacity: 0.275;
-}
-#splashSpinner > .spinner.fg {
-	animation: splashSpinner 0.5s linear infinite;
+	animation: dash 1.2s ease-in-out infinite;
 }
 
 @keyframes splashSpinner {
@@ -74,5 +80,20 @@ html {
 	}
 	100% {
 		transform: rotate(360deg);
+	}
+}
+
+@keyframes dash {
+	0% {
+		stroke-dasharray: 1, 150;
+		stroke-dashoffset: 0;
+	}
+	50% {
+		stroke-dasharray: 90, 150;
+		stroke-dashoffset: -35;
+	}
+	100% {
+		stroke-dasharray: 90, 150;
+		stroke-dashoffset: -124;
 	}
 }

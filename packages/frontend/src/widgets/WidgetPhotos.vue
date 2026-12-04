@@ -15,15 +15,26 @@ SPDX-License-Identifier: AGPL-3.0-only
 				v-for="(image, i) in images" :key="i"
 				:class="$style.img"
 				:style="{ backgroundImage: `url(${thumbnail(image)})` }"
-			></div>
+				@mouseover="prefer.s.showingAnimatedImages === 'interaction' ? playAnimation = true : ''"
+				@mouseout="prefer.s.showingAnimatedImages === 'interaction' ? playAnimation = false : ''"
+				@touchstart="prefer.s.showingAnimatedImages === 'interaction' ? playAnimation = true : ''"
+				@touchend="prefer.s.showingAnimatedImages === 'interaction' ? playAnimation = false : ''"
+			>
+				<div :class="$style.indicators">
+					<div v-if="['image/gif'].includes(image.type)" :class="$style.indicator">GIF</div>
+					<div v-if="['image/apng'].includes(image.type)" :class="$style.indicator">APNG</div>
+					<div v-if="image.comment" :class="$style.indicator">ALT</div>
+					<div v-if="image.isSensitive" :class="$style.indicator" style="color: var(--MI_THEME-warn);" :title="i18n.ts.sensitive"><i class="ti ti-eye-exclamation"></i></div>
+				</div>
+			</div>
 		</div>
 	</div>
 </MkContainer>
 </template>
 
 <script lang="ts" setup>
-import { onUnmounted, ref } from 'vue';
-import * as Misskey from 'misskey-js';
+import { onMounted, onUnmounted, ref } from 'vue';
+import * as Misskey from 'cherrypick-js';
 import { useWidgetPropsManager } from './widget.js';
 import type { WidgetComponentEmits, WidgetComponentExpose, WidgetComponentProps } from './widget.js';
 import type { FormWithDefault, GetFormResultType } from '@/utility/form.js';
@@ -71,11 +82,20 @@ function onDriveFileCreated(file: Misskey.entities.DriveFile) {
 	}
 }
 
+const playAnimation = ref(true);
+if (prefer.s.showingAnimatedImages === 'interaction') playAnimation.value = false;
+let playAnimationTimer = window.setTimeout(() => playAnimation.value = false, 5000);
 const thumbnail = (image: Misskey.entities.DriveFile): string => {
-	return prefer.s.disableShowingAnimatedImages
+	return (prefer.s.disableShowingAnimatedImages || prefer.s.dataSaver.media) || (['interaction', 'inactive'].includes(<string>prefer.s.showingAnimatedImages) && !playAnimation.value)
 		? getStaticImageUrl(image.url)
 		: image.thumbnailUrl ?? image.url;
 };
+
+function resetTimer() {
+	playAnimation.value = true;
+	window.clearTimeout(playAnimationTimer);
+	playAnimationTimer = window.setTimeout(() => playAnimation.value = false, 5000);
+}
 
 misskeyApi('drive/stream', {
 	type: 'image/*',
@@ -86,7 +106,22 @@ misskeyApi('drive/stream', {
 });
 
 connection.on('driveFileCreated', onDriveFileCreated);
+
+onMounted(() => {
+	if (prefer.s.showingAnimatedImages === 'inactive') {
+		window.addEventListener('mousemove', resetTimer);
+		window.addEventListener('touchstart', resetTimer);
+		window.addEventListener('touchend', resetTimer);
+	}
+});
+
 onUnmounted(() => {
+	if (prefer.s.showingAnimatedImages === 'inactive') {
+		window.removeEventListener('mousemove', resetTimer);
+		window.removeEventListener('touchstart', resetTimer);
+		window.removeEventListener('touchend', resetTimer);
+	}
+
 	connection.dispose();
 });
 
@@ -126,5 +161,24 @@ defineExpose<WidgetComponentExpose>({
 		border: solid 2px transparent;
 		border-radius: 4px;
 	}
+}
+
+.indicators {
+	display: inline-flex;
+	margin: 3px 0 0 3px;
+	pointer-events: none;
+	opacity: .5;
+	gap: 6px;
+}
+
+.indicator {
+	/* Hardcode to black because either --MI_THEME-bg or --MI_THEME-fg makes it hard to read in dark/light mode */
+	background-color: black;
+	border-radius: 6px;
+	color: hsl(from var(--MI_THEME-accent) h s calc(l + 10));
+	display: inline-block;
+	font-weight: bold;
+	font-size: 0.8em;
+	padding: 2px 5px;
 }
 </style>

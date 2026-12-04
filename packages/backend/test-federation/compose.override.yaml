@@ -3,32 +3,35 @@ services:
     volumes:
       - type: volume
         source: node_modules
-        target: /misskey/node_modules
+        target: /cherrypick/node_modules
       - type: volume
         source: node_modules_backend
-        target: /misskey/packages/backend/node_modules
+        target: /cherrypick/packages/backend/node_modules
       - type: volume
-        source: node_modules_misskey-js
-        target: /misskey/packages/misskey-js/node_modules
+        source: node_modules_cherrypick-js
+        target: /cherrypick/packages/cherrypick-js/node_modules
       - type: volume
         source: node_modules_misskey-reversi
-        target: /misskey/packages/misskey-reversi/node_modules
+        target: /cherrypick/packages/misskey-reversi/node_modules
 
   tester:
     networks:
       external_network:
       internal_network:
         ipv4_address: 172.20.1.1
+        # 과거 기록 위조 시험에서 tester가 가짜 그룹 소유 서버가 된다
+        aliases:
+          - fake.test
     volumes:
       - type: volume
         source: node_modules_dev
-        target: /misskey/node_modules
+        target: /cherrypick/node_modules
       - type: volume
         source: node_modules_backend_dev
-        target: /misskey/packages/backend/node_modules
+        target: /cherrypick/packages/backend/node_modules
       - type: volume
-        source: node_modules_misskey-js_dev
-        target: /misskey/packages/misskey-js/node_modules
+        source: node_modules_cherrypick-js_dev
+        target: /cherrypick/packages/cherrypick-js/node_modules
 
   daemon:
     networks:
@@ -38,59 +41,61 @@ services:
     volumes:
       - type: volume
         source: node_modules_dev
-        target: /misskey/node_modules
+        target: /cherrypick/node_modules
       - type: volume
         source: node_modules_backend_dev
-        target: /misskey/packages/backend/node_modules
+        target: /cherrypick/packages/backend/node_modules
 
   redis.test:
     networks:
       - internal_network_a
       - internal_network_b
+      # tester が通話のテストの前に Redis の記録を消せるようにする
+      - internal_network
 
   a.test:
     networks:
       - internal_network
 
-  misskey.a.test:
+  cherrypick.a.test:
     networks:
       - external_network
       - internal_network
     volumes:
       - type: volume
         source: node_modules
-        target: /misskey/node_modules
+        target: /cherrypick/node_modules
       - type: volume
         source: node_modules_backend
-        target: /misskey/packages/backend/node_modules
+        target: /cherrypick/packages/backend/node_modules
       - type: volume
-        source: node_modules_misskey-js
-        target: /misskey/packages/misskey-js/node_modules
+        source: node_modules_cherrypick-js
+        target: /cherrypick/packages/cherrypick-js/node_modules
       - type: volume
         source: node_modules_misskey-reversi
-        target: /misskey/packages/misskey-reversi/node_modules
+        target: /cherrypick/packages/misskey-reversi/node_modules
 
   b.test:
     networks:
       - internal_network
 
-  misskey.b.test:
+  cherrypick.b.test:
     networks:
       - external_network
       - internal_network
     volumes:
       - type: volume
         source: node_modules
-        target: /misskey/node_modules
+        target: /cherrypick/node_modules
       - type: volume
         source: node_modules_backend
-        target: /misskey/packages/backend/node_modules
+        target: /cherrypick/packages/backend/node_modules
       - type: volume
-        source: node_modules_misskey-js
-        target: /misskey/packages/misskey-js/node_modules
+        source: node_modules_cherrypick-js
+        target: /cherrypick/packages/cherrypick-js/node_modules
       - type: volume
         source: node_modules_misskey-reversi
-        target: /misskey/packages/misskey-reversi/node_modules
+        target: /cherrypick/packages/misskey-reversi/node_modules
 
 networks:
   external_network:
@@ -112,6 +117,6 @@ volumes:
   node_modules_dev:
   node_modules_backend:
   node_modules_backend_dev:
-  node_modules_misskey-js:
-  node_modules_misskey-js_dev:
+  node_modules_cherrypick-js:
+  node_modules_cherrypick-js_dev:
   node_modules_misskey-reversi:

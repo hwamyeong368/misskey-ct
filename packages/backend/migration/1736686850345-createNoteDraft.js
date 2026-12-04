@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: syuilo and misskey-project
+ * SPDX-FileCopyrightText: noridev and cherrypick-project
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
@@ -27,6 +27,13 @@ export class CreateNoteDraft1736686850345 {
 					"pollMultiple" boolean NULL,
 					"pollExpiresAt" TIMESTAMP WITH TIME ZONE NULL,
 					"pollExpiredAfter" bigint NULL,
+					"hasEvent" boolean DEFAULT false,
+					"eventStart" TIMESTAMP WITH TIME ZONE NULL,
+					"eventEnd" TIMESTAMP WITH TIME ZONE,
+					"eventTitle" character varying(128) NULL,
+					"eventMetadata" jsonb DEFAULT '{}',
+					"disableRightClick" boolean DEFAULT false,
+					"deleteAt" TIMESTAMP WITH TIME ZONE,
 					PRIMARY KEY ("id")
 				)`);
 

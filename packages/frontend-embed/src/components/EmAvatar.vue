@@ -23,7 +23,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		</div>
 	</div>
 	<img
-		v-for="decoration in user.avatarDecorations"
+		v-for="decoration in decorations ?? user.avatarDecorations"
 		:class="[$style.decoration]"
 		:src="getDecorationUrl(decoration)"
 		:style="{
@@ -40,7 +40,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import EmImgWithBlurhash from './EmImgWithBlurhash.vue';
 import EmA from './EmA.vue';
 import { userPage } from '@@/js/user.js';
@@ -50,10 +50,12 @@ const props = withDefaults(defineProps<{
 	link?: boolean;
 	preview?: boolean;
 	indicator?: boolean;
+	decorations?: (Omit<Misskey.entities.UserDetailed['avatarDecorations'][number], 'id'> & { blink?: boolean; })[];
 }>(), {
 	link: false,
 	preview: false,
 	indicator: false,
+	decorations: undefined,
 });
 
 const emit = defineEmits<{
@@ -73,8 +75,13 @@ function getDecorationUrl(decoration: Omit<Misskey.entities.UserDetailed['avatar
 	return decoration.url;
 }
 
+function clampDecorationValue(value: unknown, defaultValue: number, min: number, max: number): number {
+	if (typeof value !== 'number' || !Number.isFinite(value)) return defaultValue;
+	return Math.min(Math.max(value, min), max);
+}
+
 function getDecorationAngle(decoration: Omit<Misskey.entities.UserDetailed['avatarDecorations'][number], 'id'>) {
-	const angle = decoration.angle ?? 0;
+	const angle = clampDecorationValue(decoration.angle, 0, -0.5, 0.5);
 	return angle === 0 ? undefined : `${angle * 360}deg`;
 }
 
@@ -84,19 +91,18 @@ function getDecorationScale(decoration: Omit<Misskey.entities.UserDetailed['avat
 }
 
 function getDecorationOffset(decoration: Omit<Misskey.entities.UserDetailed['avatarDecorations'][number], 'id'>) {
-	const offsetX = decoration.offsetX ?? 0;
-	const offsetY = decoration.offsetY ?? 0;
+	const offsetX = clampDecorationValue(decoration.offsetX, 0, -0.25, 0.25);
+	const offsetY = clampDecorationValue(decoration.offsetY, 0, -0.25, 0.25);
 	return offsetX === 0 && offsetY === 0 ? undefined : `${offsetX * 100}% ${offsetY * 100}%`;
 }
 
-// bscone: CherryPick's extra transform fields (scale / opacity), applied the same way CherryPick renders them
 function getDecorationTransform(decoration: Omit<Misskey.entities.UserDetailed['avatarDecorations'][number], 'id'>) {
-	const scale = decoration.scale ?? 1;
-	return scale === 1 ? undefined : `scale(${scale})`;
+	const scale = clampDecorationValue(decoration.scale, 1, 0.5, 1.5);
+	return `${scale === 1 ? '' : `scale(${scale})`}`;
 }
 
 function getDecorationOpacity(decoration: Omit<Misskey.entities.UserDetailed['avatarDecorations'][number], 'id'>) {
-	const opacity = decoration.opacity ?? 1;
+	const opacity = clampDecorationValue(decoration.opacity, 1, 0, 1);
 	return opacity === 1 ? undefined : opacity;
 }
 </script>

@@ -18,10 +18,10 @@ afterEach(() => {
 test('the update notice opens the release notes without an opener', async () => {
 	const open = vi.spyOn(window, 'open').mockReturnValue(null);
 	const { getByRole } = render(MkUpdated, {
-		global: { stubs: { MkModal: { emits: ['click'], template: '<div><slot /></div>', methods: { close: () => {} } }, MkSparkle: { template: '<div><slot /></div>' }, Mfm: true } },
+		global: { stubs: { MkModal: { emits: ['click'], template: '<div><slot /></div>' }, MkSparkle: { template: '<div><slot /></div>' }, Mfm: true } },
 	});
 
 	await fireEvent.click(getByRole('button', { name: i18n.ts.whatIsNew }));
 
-	expect(open).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^https:\/\/(github\.com\/misskey-dev\/misskey\/releases\/tag\/|misskey-hub\.net\/docs\/releases\/#_)/), '_blank', 'noopener');
+	expect(open).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('CHANGELOG_CHERRYPICK.md'), '_blank', 'noopener');
 });

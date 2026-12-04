@@ -26,7 +26,7 @@ export async function warningExternalWebsite(ev: MouseEvent, url: string) {
 	const hostname = urlObj?.hostname.toLowerCase() ?? '';
 	// www. を除いた形も候補にする
 	const domains = hostname === '' ? [] : [...new Set([hostname, hostname.replace(/^www\./, '')])];
-	const isTrustedByInstance = self || (urlObj != null && (instance.trustedLinkUrlPatterns ?? []).some(expression => {
+	const isTrustedByInstance = self || (urlObj != null && instance.trustedLinkUrlPatterns.some(expression => {
 		const r = isRegExp.exec(expression);
 		if (r) {
 			try {

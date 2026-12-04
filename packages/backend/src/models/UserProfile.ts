@@ -92,7 +92,7 @@ export class MiUserProfile {
 	public emailVerified: boolean;
 
 	@Column('jsonb', {
-		default: ['follow', 'receiveFollowRequest'],
+		default: ['follow', 'receiveFollowRequest', 'groupInvited'],
 	})
 	public emailNotificationTypes: string[];
 
@@ -117,6 +117,12 @@ export class MiUserProfile {
 		default: false,
 	})
 	public bridgeHomeVisibility: boolean;
+
+	@Column('varchar', {
+		length: 16,
+		default: 'none',
+	})
+	public noteVisibilityLimit: 'none' | 'home' | 'followers';
 
 	@Column('varchar', {
 		length: 128, nullable: true,
@@ -177,12 +183,6 @@ export class MiUserProfile {
 		default: false,
 	})
 	public autoAcceptFollowed: boolean;
-
-	// arti: keep mentions / replies / quotes from people I neither follow nor am followed by in a separate "requests" box
-	@Column('boolean', {
-		default: false,
-	})
-	public notificationRequestsEnabled: boolean;
 
 	@Column('integer', { nullable: true })
 	public followApprovalLocalSeconds: number | null;
@@ -374,7 +374,7 @@ export const ACHIEVEMENT_TYPES = [
 	'followers1000',
 	'collectAchievements30',
 	'viewAchievements3min',
-	'iLoveMisskey',
+	'iLoveCherryPick',
 	'foundTreasure',
 	'client30min',
 	'client60min',
@@ -391,6 +391,7 @@ export const ACHIEVEMENT_TYPES = [
 	'clickedClickHere',
 	'justPlainLucky',
 	'setNameToSyuilo',
+	'setNameToNoriDev',
 	'cookieClicked',
 	'brainDiver',
 	'smashTestNotificationButton',

@@ -8,9 +8,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<div class="_spacer" style="--MI_SPACER-w: 900px;">
 		<div class="ogwlenmc">
 			<div v-if="tab === 'local'" class="local">
-				<MkInput v-model="query" :debounce="true" type="search" autocapitalize="off">
+				<MkInput ref="queryEl" v-model="query" :debounce="true" type="search" autocapitalize="off">
 					<template #prefix><i class="ti ti-search"></i></template>
 					<template #label>{{ i18n.ts.search }}</template>
+					<template v-if="query != null && query !== ''" #suffix><button type="button" :class="$style.deleteBtn" tabindex="-1" @click="query = null; queryEl?.focus();"><i class="ti ti-x"></i></button></template>
 				</MkInput>
 				<MkSwitch v-model="selectMode" style="margin: 8px 0;">
 					<template #label>Select mode</template>
@@ -28,8 +29,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<template #empty><span>{{ i18n.ts.noCustomEmojis }}</span></template>
 					<template #default="{items}">
 						<div class="ldhfsamy">
-							<!-- bscone: highlight sensitive emojis -->
-							<button v-for="emoji in items" :key="emoji.id" class="emoji _panel _button" :class="{ selected: selectedEmojis.includes(emoji.id), sensitive: emoji.isSensitive }" @click="selectMode ? toggleSelect(emoji) : edit(emoji)">
+							<button v-for="emoji in items" :key="emoji.id" class="emoji _panel _button" :class="{ selected: selectedEmojis.includes(emoji.id), [$style.sensitive]: emoji.isSensitive }" @click="selectMode ? toggleSelect(emoji) : edit(emoji)">
 								<img :src="emoji.url" class="img" :alt="emoji.name"/>
 								<div class="body">
 									<div class="name _monospace">{{ emoji.name }}</div>
@@ -43,9 +43,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 			<div v-else-if="tab === 'remote'" class="remote">
 				<FormSplit>
-					<MkInput v-model="queryRemote" :debounce="true" type="search" autocapitalize="off">
+					<MkInput ref="queryRemoteEl" v-model="queryRemote" :debounce="true" type="search" autocapitalize="off">
 						<template #prefix><i class="ti ti-search"></i></template>
 						<template #label>{{ i18n.ts.search }}</template>
+						<template v-if="queryRemote != null && queryRemote !== ''" #suffix><button type="button" :class="$style.deleteBtn" tabindex="-1" @click="queryRemote = null; queryRemoteEl?.focus();"><i class="ti ti-x"></i></button></template>
 					</MkInput>
 					<MkInput v-model="host" :debounce="true">
 						<template #label>{{ i18n.ts.host }}</template>
@@ -55,13 +56,13 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<template #empty><span>{{ i18n.ts.noCustomEmojis }}</span></template>
 					<template #default="{items}">
 						<div class="ldhfsamy">
-							<div v-for="emoji in items" :key="emoji.id" class="emoji _panel _button" :class="{ sensitive: emoji.isSensitive }" @click="remoteMenu(emoji as RemoteEmoji, $event)">
+							<button v-for="emoji in items" :key="emoji.id" class="emoji _panel _button" :class="{ [$style.sensitive]: emoji.isSensitive }" @click="remoteMenu(emoji as RemoteEmoji, $event)">
 								<img :src="getProxiedImageUrl(emoji.url, 'emoji')" class="img" :alt="emoji.name"/>
 								<div class="body">
 									<div class="name _monospace">{{ emoji.name }}</div>
 									<div class="info">{{ emoji.host }}</div>
 								</div>
-							</div>
+							</button>
 						</div>
 					</template>
 				</MkPagination>
@@ -72,8 +73,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import * as Misskey from 'misskey-js';
-import { computed, markRaw, ref } from 'vue';
+import * as Misskey from 'cherrypick-js';
+import { computed, markRaw, ref, useTemplateRef } from 'vue';
 import MkButton from '@/components/MkButton.vue';
 import MkInput from '@/components/MkInput.vue';
 import MkPagination from '@/components/MkPagination.vue';
@@ -112,6 +113,9 @@ const remotePaginator = markRaw(new Paginator('admin/emoji/list-remote', {
 		host: (host.value && host.value !== '') ? host.value : null,
 	})),
 }));
+
+const queryEl = useTemplateRef('queryEl');
+const queryRemoteEl = useTemplateRef('queryRemoteEl');
 
 const selectAll = () => {
 	if (selectedEmojis.value.length > 0) {
@@ -169,7 +173,6 @@ const detailRemoteEmoji = (emoji: {
 	host: string,
 	license: string | null,
 	url: string
-	isSensitive: boolean // bscone: show federated sensitive flag in the detail dialog
 }) => {
 	const { dispose } = os.popup(MkRemoteEmojiEditDialog, {
 		emoji: emoji,
@@ -195,7 +198,6 @@ const remoteMenu = (emoji: {
 	host: string,
 	license: string | null,
 	url: string
-	isSensitive: boolean // bscone: show federated sensitive flag in the detail dialog
 }, ev: PointerEvent) => {
 	os.popupMenu([{
 		type: 'label',
@@ -381,10 +383,6 @@ definePage(() => ({
 					border-color: var(--MI_THEME-accent);
 				}
 
-				&.sensitive {
-					background: var(--MI_THEME-infoWarnBg);
-				}
-
 				> .img {
 					width: 42px;
 					height: 42px;
@@ -432,10 +430,6 @@ definePage(() => ({
 					color: var(--MI_THEME-accent);
 				}
 
-				&.sensitive {
-					background: var(--MI_THEME-infoWarnBg);
-				}
-
 				> .img {
 					width: 32px;
 					height: 32px;
@@ -462,5 +456,24 @@ definePage(() => ({
 			}
 		}
 	}
+}
+</style>
+
+<style lang="scss" module>
+.sensitive {
+	background: var(--MI_THEME-infoWarnBg);
+}
+
+.deleteBtn {
+	position: relative;
+	z-index: 2;
+	margin: 0 auto;
+	border: none;
+	background: none;
+	color: inherit;
+	font-size: 0.8em;
+	cursor: pointer;
+	pointer-events: auto;
+	-webkit-tap-highlight-color: transparent;
 }
 </style>

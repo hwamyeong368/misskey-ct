@@ -20,8 +20,8 @@ vi.mock('@/i.js', () => ({ $i: { token: 'dummy-test-token' }, ensureSignin: () =
 vi.mock('@/i18n.js', async () => {
 	const { I18n } = await import('@@/js/i18n.js');
 	const { load } = await import('js-yaml');
-	const { loadNoteCleanupLocales } = await import('../../test/fixtures/note-cleanup-locales.js');
-	const locales = loadNoteCleanupLocales();
+	const { readFileSync } = await import('node:fs');
+	const locales = Object.fromEntries(['en-US', 'ko-KR', 'ja-JP'].map(language => [language, load(readFileSync(`../../locales/${language}.yml`, 'utf8')) as Locale]));
 	return { i18n: new I18n(locales['en-US'], false) };
 });
 vi.mock('@/page.js', () => ({ definePage: () => {} }));
@@ -60,7 +60,7 @@ vi.mock('@/components/MkDraggable.vue', () => ({ default: defineComponent({
 	setup: (props, { slots }) => () => h('div', props.modelValue.map((item: unknown, index: number) => slots.default?.({ item, index, dragStart: () => {} }))),
 }) }));
 vi.mock('@/pages/settings/note-cleanup/Preview.vue', () => ({ default: defineComponent({ setup: () => () => h('div') }) }));
-import type { NoteCleanupCondition as Condition } from 'misskey-js/entities.js';
+import type { NoteCleanupCondition as Condition } from 'cherrypick-js/entities.js';
 import type { CleanupRule } from '@/utility/note-cleanup-api.js';
 import ConditionEditor from '@/pages/settings/note-cleanup/ConditionEditor.vue';
 import ConditionFields from '@/pages/settings/note-cleanup/ConditionFields.vue';

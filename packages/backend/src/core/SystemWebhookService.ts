@@ -46,7 +46,8 @@ export type SystemWebhookPayload<T extends SystemWebhookEventType> =
 	T extends 'userCreated' ? Packed<'UserLite'> :
 	T extends 'inactiveModeratorsWarning' ? InactiveModeratorsWarningPayload :
 	T extends 'inactiveModeratorsInvitationOnlyChanged' ? Record<string, never> :
-		never;
+	T extends 'inactiveModeratorsDisablePublicNoteChanged' ? Record<string, never> :
+	never;
 
 @Injectable()
 export class SystemWebhookService implements OnApplicationShutdown {

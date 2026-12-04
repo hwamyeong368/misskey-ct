@@ -26,7 +26,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 	:leaveToClass="prefer.s.animation ? $style.transition_menuDrawer_leaveTo : ''"
 >
 	<div v-if="drawerMenuShowing" :class="$style.menuDrawer">
-		<XNavbar style="height: 100%;" :asDrawer="true" :showWidgetButton="false"/>
+		<XNavbarFriendly v-if="isFriendly().value" style="height: 100%;" :asDrawer="true" :showWidgetButton="false"/>
+		<XNavbar v-else style="height: 100%;" :asDrawer="true" :showWidgetButton="false"/>
 	</div>
 </Transition>
 
@@ -93,7 +94,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <XVoiceCallBar v-if="voiceCall.status !== 'idle'"/>
 
-<div v-if="pendingApiRequestsCount > 0" id="wait"></div>
+<div v-if="pendingApiRequestsCount > 0" id="wait">
+	<svg viewBox="0 0 50 50" xmlns="http://www.w3.org/2000/svg">
+		<circle cx="25" cy="25" r="20" fill="none" stroke-width="6px" style="fill: none; stroke-width: 6px;"></circle>
+	</svg>
+</div>
 
 <div v-if="dev" id="devTicker"><span style="animation: dev-ticker-blink 2s infinite;">DEV BUILD</span></div>
 
@@ -107,10 +112,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { defineAsyncComponent, ref, TransitionGroup } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
+import { isSafeMode } from '@@/js/config.js';
 import { swInject } from './sw-inject.js';
 import XNotification from './notification.vue';
-import { isSafeMode } from '@@/js/config.js';
 import { popups } from '@/os.js';
 import { snowEffectShowing } from '@/utility/snow-effect-watcher.js';
 import { unisonReload } from '@/utility/unison-reload.js';
@@ -124,6 +129,9 @@ import { prefer } from '@/preferences.js';
 import { globalEvents } from '@/events.js';
 import { store } from '@/store.js';
 import XNavbar from '@/ui/_common_/navbar.vue';
+import XNavbarFriendly from '@/ui/friendly/navbar.vue';
+import { haptic } from '@/utility/haptic.js';
+import { isFriendly } from '@/utility/is-friendly.js';
 import { voiceCall } from '@/utility/voice-call.js';
 
 const XStreamIndicator = defineAsyncComponent(() => import('./stream-indicator.vue'));
@@ -158,6 +166,7 @@ function onNotification(notification: Misskey.entities.Notification, isClient = 
 	}
 
 	sound.playMisskeySfx('notification');
+	haptic();
 }
 
 function exitSafeMode() {
@@ -222,7 +231,7 @@ if ($i) {
 .transition_widgetsDrawer_enterFrom,
 .transition_widgetsDrawer_leaveTo {
 	opacity: 0;
-	transform: translateX(-240px);
+	transform: translateX(240px);
 }
 
 .transition_notification_move,
@@ -258,7 +267,7 @@ if ($i) {
 .widgetsDrawer {
 	position: fixed;
 	top: 0;
-	left: 0;
+	right: 0;
 	z-index: 1001;
 	width: 310px;
 	height: 100dvh;
@@ -397,6 +406,21 @@ if ($i) {
 	}
 }
 
+@keyframes dash {
+  0% {
+    stroke-dasharray: 1, 150;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dasharray: 90, 150;
+    stroke-dashoffset: -35;
+  }
+  100% {
+    stroke-dasharray: 90, 150;
+    stroke-dashoffset: -124;
+  }
+}
+
 #wait {
 	display: block;
 	position: fixed;
@@ -405,18 +429,19 @@ if ($i) {
 	right: 15px;
 	pointer-events: none;
 
-	&::before {
-		content: "";
-		display: block;
-		width: 18px;
-		height: 18px;
-		box-sizing: border-box;
-		border: solid 2px transparent;
-		border-top-color: var(--MI_THEME-accent);
-		border-left-color: var(--MI_THEME-accent);
-		border-radius: 50%;
-		animation: progress-spinner 400ms linear infinite;
-	}
+  > svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+    box-sizing: border-box;
+    animation: progress-spinner 2s linear infinite;
+  }
+
+  > svg > circle {
+    stroke: var(--MI_THEME-accent);
+    stroke-linecap: round;
+    animation: dash 1.2s ease-in-out infinite;
+  }
 }
 
 #botWarn {

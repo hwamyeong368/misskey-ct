@@ -32,7 +32,7 @@ import { computed, useTemplateRef } from 'vue';
 import { conditionNames, flagNames } from './labels.js';
 import ConditionFields from './ConditionFields.vue';
 import { vSelectLabel } from './select-label.js';
-import type { NoteCleanupCondition as Condition, NoteCleanupFlag } from 'misskey-js/entities.js';
+import type { NoteCleanupCondition as Condition, NoteCleanupFlag } from 'cherrypick-js/entities.js';
 import MkButton from '@/components/MkButton.vue';
 import MkSelect from '@/components/MkSelect.vue';
 import MkDraggable from '@/components/MkDraggable.vue';

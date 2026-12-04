@@ -37,5 +37,6 @@ export const languages = [
 export const primaries = {
 	'en': 'US',
 	'ja': 'JP',
+	'ko': 'KR',
 	'zh': 'CN',
 } as const satisfies Record<string, string>;

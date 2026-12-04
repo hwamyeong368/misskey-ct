@@ -4,7 +4,7 @@ services:
       file: ./compose.tpl.yml
       service: nginx
     depends_on:
-      misskey.a.test:
+      cherrypick.a.test:
         condition: service_healthy
     networks:
       - internal_network_a
@@ -22,10 +22,10 @@ services:
         target: /etc/nginx/certificates/a.test.key
         read_only: true
 
-  misskey.a.test:
+  cherrypick.a.test:
     extends:
       file: ./compose.tpl.yml
-      service: misskey
+      service: cherrypick
     depends_on:
       db.a.test:
         condition: service_healthy
@@ -33,13 +33,32 @@ services:
         condition: service_healthy
       setup:
         condition: service_completed_successfully
+      livekit.a.test:
+        condition: service_healthy
     networks:
       - internal_network_a
     volumes:
       - type: bind
         source: ./.config/a.test.default.yml
-        target: /misskey/.config/default.yml
+        target: /cherrypick/.config/default.yml
         read_only: true
+
+  # a.test の通話 (voiceCall.livekit) が使う LiveKit。setup.sh が a.test.default.yml に同じ鍵を書く。
+  # b.test には LiveKit を置かず、通話に対応していないサーバーとして扱う
+  livekit.a.test:
+    image: livekit/livekit-server:v1.13.10
+    environment:
+      # テスト専用の鍵。外に出ない内部ネットワークでだけ使う
+      LIVEKIT_CONFIG: |
+        port: 7880
+        keys:
+          cherrypick: test-federation-livekit-secret-0123456789
+    networks:
+      - internal_network_a
+    healthcheck:
+      test: wget -q -O /dev/null http://127.0.0.1:7880/
+      interval: 5s
+      retries: 20
 
   db.a.test:
     extends:

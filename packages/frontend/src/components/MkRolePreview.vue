@@ -35,7 +35,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { i18n } from '@/i18n.js';
 
 const props = withDefaults(defineProps<{
@@ -51,6 +51,10 @@ const props = withDefaults(defineProps<{
 .root {
 	display: flex;
 	align-items: center;
+
+	&:last-child {
+		margin-top: 8px;
+	}
 }
 
 .icon {
@@ -75,6 +79,7 @@ const props = withDefaults(defineProps<{
 .bodyBadge {
 	height: 1.3em;
 	vertical-align: -20%;
+	border-radius: 0.4em;
 }
 
 .bodyName {

@@ -113,6 +113,14 @@ type Source = {
 	deliverJobMaxAttempts?: number;
 	inboxJobMaxAttempts?: number;
 
+	cloudLogging?: {
+		projectId: string;
+		saKeyPath: string;
+		logName?: string;
+	}
+
+	apFileBaseUrl?: string;
+
 	mediaProxy?: string;
 	videoThumbnailGenerator?: string;
 
@@ -133,7 +141,6 @@ type Source = {
 	}
 };
 
-// arti: voice calls in chat rooms via a LiveKit server or voice relay (from choco)
 export type VoiceCallConfig = {
 	preferRelay?: boolean;
 	livekit?: {
@@ -199,6 +206,12 @@ export type Config = {
 	relationshipJobPerSec: number | undefined;
 	deliverJobMaxAttempts: number | undefined;
 	inboxJobMaxAttempts: number | undefined;
+	cloudLogging?: {
+		projectId: string;
+		saKeyPath: string;
+		logName?: string;
+	}
+	apFileBaseUrl: string | undefined;
 	logging?: {
 		format?: LogFormat;
 		level?: LogLevelSetting;
@@ -211,6 +224,7 @@ export type Config = {
 	}
 
 	version: string;
+	basedMisskeyVersion: string;
 	publishTarballInsteadOfProvideRepositoryUrl: boolean;
 	setupPassword: string | undefined;
 	host: string;
@@ -270,8 +284,8 @@ const projectBuiltDir = resolve(rootDir, 'built');
 /**
  * Path of configuration file
  */
-export const path = process.env.MISSKEY_CONFIG_YML
-	? resolve(configDir, process.env.MISSKEY_CONFIG_YML)
+export const path = process.env.CHERRYPICK_CONFIG_YML
+	? resolve(configDir, process.env.CHERRYPICK_CONFIG_YML)
 	: process.env.NODE_ENV === 'test'
 		? resolve(configDir, 'test.yml')
 		: resolve(configDir, 'default.yml');
@@ -284,8 +298,9 @@ export function loadConfig(): Config {
 
 	const config = loadYaml(fs.readFileSync(path, 'utf-8')) as Source;
 
-	const url = tryCreateUrl(config.url ?? process.env.MISSKEY_URL ?? '');
+	const url = tryCreateUrl(config.url ?? process.env.CHERRYPICK_URL ?? '');
 	const version = meta.version;
+	const basedMisskeyVersion = meta.basedMisskeyVersion;
 	const host = url.host;
 	const hostname = url.hostname;
 	const scheme = url.protocol.replace(/:$/, '');
@@ -303,6 +318,7 @@ export function loadConfig(): Config {
 
 	return {
 		version,
+		basedMisskeyVersion,
 		publishTarballInsteadOfProvideRepositoryUrl: !!config.publishTarballInsteadOfProvideRepositoryUrl,
 		setupPassword: config.setupPassword,
 		url: url.origin,
@@ -358,12 +374,13 @@ export function loadConfig(): Config {
 		relationshipJobPerSec: config.relationshipJobPerSec,
 		deliverJobMaxAttempts: config.deliverJobMaxAttempts,
 		inboxJobMaxAttempts: config.inboxJobMaxAttempts,
+		apFileBaseUrl: config.apFileBaseUrl,
 		mediaProxy: externalMediaProxy ?? internalMediaProxy,
 		externalMediaProxyEnabled: externalMediaProxy !== null && externalMediaProxy !== internalMediaProxy,
 		videoThumbnailGenerator: config.videoThumbnailGenerator ?
 			config.videoThumbnailGenerator.endsWith('/') ? config.videoThumbnailGenerator.substring(0, config.videoThumbnailGenerator.length - 1) : config.videoThumbnailGenerator
 			: null,
-		userAgent: `Misskey/${version} (${config.url})`,
+		userAgent: `CherryPick/${version} (${config.url})`,
 		frontendManifestExists: frontendManifestExists,
 		frontendEmbedManifestExists: frontendEmbedManifestExists,
 		rootDir,

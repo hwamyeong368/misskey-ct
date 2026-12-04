@@ -16,11 +16,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 	@focusin.passive.stop="() => {}"
 >
 	<div
-		ref="itemsEl"
-		v-hotkey="keymap"
-		tabindex="0"
-		class="_popup _shadow"
-		:class="$style.menu"
+		class="_shadow"
+		:class="[
+			$style.menu,
+			{
+				_popup: !prefer.s.useBlurEffect || !prefer.s.useBlurEffectForModal || !prefer.s.removeModalBgColorForBlur,
+				_popupAcrylic: prefer.s.useBlurEffect && prefer.s.useBlurEffectForModal && prefer.s.removeModalBgColorForBlur,
+			}
+		]"
 		:style="{
 			width: (width && !asDrawer) ? `${width}px` : '',
 			maxHeight: maxHeight ? `min(${maxHeight}px, calc(100dvh - 32px))` : 'calc(100dvh - 32px)',
@@ -30,18 +33,25 @@ SPDX-License-Identifier: AGPL-3.0-only
 		@mousemove.passive="onMouseMove"
 		@mouseleave.passive="onMouseLeave"
 	>
-		<template v-for="item in (items2 ?? [])">
-			<div v-if="item.type === 'divider'" role="separator" tabindex="-1" :class="$style.divider"></div>
+		<slot name="header"></slot>
+		<div
+			ref="itemsEl"
+			v-hotkey="keymap"
+			tabindex="0"
+			:class="$style.menuItems"
+		>
+			<template v-for="item in (items2 ?? [])">
+				<div v-if="item.type === 'divider'" role="separator" tabindex="-1" :class="$style.divider"></div>
 
-			<div v-else-if="item.type === 'label'" role="menuitem" tabindex="-1" :class="[$style.label]">
-				<span>{{ item.text }}</span>
-			</div>
+				<div v-else-if="item.type === 'label'" role="menuitem" tabindex="-1" :class="[$style.label]">
+					<span>{{ item.text }}</span>
+				</div>
 
-			<span v-else-if="item.type === 'pending'" role="menuitem" tabindex="0" :class="[$style.pending, $style.item]">
-				<span><MkEllipsis/></span>
-			</span>
+				<span v-else-if="item.type === 'pending'" role="menuitem" tabindex="0" :class="[$style.pending, $style.item]">
+					<span><MkEllipsis/></span>
+				</span>
 
-			<div v-else-if="item.type === 'component'" role="menuitem" tabindex="-1">
+				<div v-else-if="item.type === 'component'" role="menuitem" tabindex="-1">
 				<component :is="item.component" v-bind="item.props"/>
 			</div>
 
@@ -218,6 +228,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 		></div>
 	</div>
 
+	</div>
+
 	<XChild
 		v-if="childMenu" :key="childMenuKey"
 		ref="child"
@@ -242,6 +254,7 @@ import { i18n } from '@/i18n.js';
 import { isTouchUsing } from '@/utility/touch.js';
 import { isFocusable } from '@/utility/focus.js';
 import { getNodeOrNull } from '@/utility/get-dom-node-or-null.js';
+import { prefer } from '@/preferences.js';
 
 const childrenCache = new WeakMap<MenuParent, MenuItem[]>();
 </script>
@@ -567,7 +580,7 @@ function guardMouseMove(ev: MouseEvent) {
 .root {
 	&.center {
 		> .menu {
-			> .item {
+			.item {
 				text-align: center;
 			}
 		}
@@ -583,7 +596,7 @@ function guardMouseMove(ev: MouseEvent) {
 		> .menu {
 			min-width: 230px;
 
-			> .item {
+			.item {
 				padding: 6px 20px;
 				font-size: 0.95em;
 				line-height: 24px;
@@ -596,36 +609,38 @@ function guardMouseMove(ev: MouseEvent) {
 		margin: auto;
 
 		> .menu {
-			padding: 12px 0 max(env(safe-area-inset-bottom, 0px), 12px) 0;
 			width: 100%;
 			border-radius: 24px;
 			border-bottom-right-radius: 0;
 			border-bottom-left-radius: 0;
 
-			> .item {
-				font-size: 1em;
-				padding: 12px 24px;
+			> .menuItems {
+				padding: 12px 0 max(env(safe-area-inset-bottom, 0px), 12px) 0;
 
-				&::before {
-					width: calc(100% - 24px);
-					border-radius: 12px;
+				> .item {
+					font-size: 1em;
+					padding: 12px 24px;
+
+					&::before {
+						width: calc(100% - 24px);
+						border-radius: 12px;
+					}
+
+					> .icon {
+						margin-right: 14px;
+						width: 24px;
+					}
 				}
 
-				> .icon {
-					margin-right: 14px;
-					width: 24px;
+				> .divider {
+					margin: 12px 0;
 				}
-			}
-
-			> .divider {
-				margin: 12px 0;
 			}
 		}
 	}
 }
 
 .menu {
-	padding: 8px 0;
 	box-sizing: border-box;
 	max-width: 100vw;
 	min-width: 200px;
@@ -635,6 +650,11 @@ function guardMouseMove(ev: MouseEvent) {
 	&:focus-visible {
 		outline: none;
 	}
+}
+
+.menuItems {
+	padding: 8px 0;
+	box-sizing: border-box;
 }
 
 .item {

@@ -4,8 +4,8 @@
  */
 
 import { get } from 'idb-keyval';
-import { api } from 'misskey-js';
-import type { entities } from 'misskey-js';
+import { api } from 'cherrypick-js';
+import type { entities } from 'cherrypick-js';
 import { chatIconPreferencesKey } from '@@/js/chat-icon.js';
 import type { ChatIconPreferences } from '@@/js/chat-icon.js';
 import { getAccountFromId } from './get-account-from-id.js';

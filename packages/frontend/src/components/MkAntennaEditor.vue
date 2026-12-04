@@ -16,6 +16,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<MkSelect v-if="src === 'list'" v-model="userListId" :items="userListsSelectDef">
 				<template #label>{{ i18n.ts.userList }}</template>
 			</MkSelect>
+			<MkSelect v-else-if="src === 'group'" v-model="userGroupId" :items="userGroupsSelectDef">
+				<template #label>{{ i18n.ts.group }}</template>
+			</MkSelect>
 			<MkTextarea v-else-if="src === 'users' || src === 'users_blacklist'" v-model="users">
 				<template #label>{{ i18n.ts.users }}</template>
 				<template #caption>{{ i18n.ts.antennaUsersDescription }} <button class="_textButton" @click="addUser">{{ i18n.ts.addUser }}</button></template>
@@ -47,7 +50,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { watch, ref, computed } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import type { DeepPartial } from '@/utility/merge.js';
 import MkButton from '@/components/MkButton.vue';
 import MkInput from '@/components/MkInput.vue';
@@ -75,6 +78,7 @@ const initialAntenna = deepMerge<PartialAllowedAntenna>(props.antenna ?? {}, {
 	name: '',
 	src: 'all',
 	userListId: null,
+	userGroupId: null,
 	users: [],
 	keywords: [],
 	excludeKeywords: [],
@@ -103,7 +107,7 @@ const {
 		{ value: 'all', label: i18n.ts._antennaSources.all },
 		//{ value: 'home', label: i18n.ts._antennaSources.homeTimeline },
 		{ value: 'users', label: i18n.ts._antennaSources.users },
-		//{ value: 'list', label: i18n.ts._antennaSources.userList },
+		{ value: 'list', label: i18n.ts._antennaSources.userList },
 		{ value: 'users_blacklist', label: i18n.ts._antennaSources.userBlacklist },
 	],
 	initialValue: initialAntenna.src,
@@ -123,6 +127,20 @@ const {
 	initialValue: initialAntenna.userListId,
 });
 
+const {
+	model: userGroupId,
+	def: userGroupsSelectDef,
+} = useMkSelect({
+	items: computed(() => {
+		if (userGroups.value == null) return [];
+		return userGroups.value.map(group => ({
+			value: group.id,
+			label: group.name,
+		}));
+	}),
+	initialValue: initialAntenna.userGroupId,
+});
+
 const name = ref<string>(initialAntenna.name);
 const users = ref<string>(initialAntenna.users.join('\n'));
 const keywords = ref<string>(initialAntenna.keywords.map(x => x.join(' ')).join('\n'));
@@ -134,18 +152,31 @@ const withReplies = ref<boolean>(initialAntenna.withReplies);
 const withFile = ref<boolean>(initialAntenna.withFile);
 const excludeNotesInSensitiveChannel = ref<boolean>(initialAntenna.excludeNotesInSensitiveChannel);
 const userLists = ref<Misskey.entities.UserList[] | null>(null);
+const userGroups = ref<Misskey.entities.UserGroup[] | null>(null);
 
 watch(() => src.value, async () => {
 	if (src.value === 'list' && userLists.value === null) {
 		userLists.value = await misskeyApi('users/lists/list');
 	}
+
+	if (src.value === 'group' && userGroups.value === null) {
+		const groups1 = await misskeyApi('users/groups/owned');
+		const groups2 = await misskeyApi('users/groups/joined');
+
+		userGroups.value = [...groups1, ...groups2];
+	}
 });
+
+const headerActions = computed(() => []);
+
+const headerTabs = computed(() => []);
 
 async function saveAntenna() {
 	const antennaData = {
 		name: name.value,
 		src: src.value,
 		userListId: userListId.value,
+		userGroupId: userGroupId.value,
 		excludeBots: excludeBots.value,
 		withReplies: withReplies.value,
 		withFile: withFile.value,

@@ -7,12 +7,14 @@ packages:
   - packages/i18n
   - packages/icons-subsetter
   - packages/sw
-  - packages/misskey-js
-  - packages/misskey-js/generator
+  - packages/cherrypick-js
+  - packages/cherrypick-js/generator
+  - packages/megalodon
   - packages/misskey-reversi
   - packages/misskey-bubble-game
   - packages-private/*
 allowBuilds:
+  argon2: true
   '@nestjs/core': true
   '@parcel/watcher': true
   '@sentry/profiling-node': true
@@ -53,6 +55,14 @@ minimumReleaseAgeExclude:
   - slacc-linux-x64-musl
   - slacc-win32-arm64-msvc
   - slacc-win32-x64-msvc
+  - '@typescript/native-preview*'
+  - undici@6.28.1 || 7.29.1 # そのうち消す
+  # Renovate security update: nodemailer@9.1.1
+  - nodemailer@9.1.1
+  # Renovate security update: fastify@5.12.5
+  - fastify@5.12.5
+  # Renovate security update: sanitize-html@2.18.1
+  - sanitize-html@2.18.1
   - '@nestjs/common@12.4.2'
   - '@nestjs/core@12.4.2'
   - '@nestjs/testing@12.4.2'
@@ -66,3 +76,5 @@ overrides:
 engineStrict: true
 saveExact: true
 shellEmulator: true
+patchedDependencies:
+  mfm-js@0.28.0: patches/mfm-js@0.28.0.patch

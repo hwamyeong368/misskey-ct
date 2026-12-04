@@ -9,9 +9,10 @@ import { i18n } from '@/i18n.js';
 /**
  * Clipboardに値をコピー(TODO: 文字列以外も対応)
  */
-export function copyToClipboard(input: string | null) {
+export function copyToClipboard(input: string | null, type?: string) {
 	if (input) {
 		navigator.clipboard.writeText(input);
-		os.toast(i18n.ts.copiedToClipboard);
+
+		os.toast(type === 'link' ? i18n.ts.copiedLink : type === 'content' ? i18n.ts.copiedContent : i18n.ts.copiedToClipboard, 'copied');
 	}
-};
+}

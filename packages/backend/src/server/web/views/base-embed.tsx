@@ -35,11 +35,11 @@ export function BaseEmbed(props: PropsWithChildren<CommonProps<{
 			<html>
 				<head>
 					<meta charset="UTF-8" />
-					<meta name="application-name" content="Misskey" />
+					<meta name="application-name" content="CherryPick" />
 					<meta name="referer" content="origin" />
-					<meta name="theme-color" content={props.themeColor ?? '#86b300'} />
-					<meta name="theme-color-orig" content={props.themeColor ?? '#86b300'} />
-					<meta property="og:site_name" content={props.instanceName || 'Misskey'} />
+					<meta name="theme-color" content={props.themeColor ?? '#eab1b7'} />
+					<meta name="theme-color-orig" content={props.themeColor ?? '#eab1b7'} />
+					<meta property="og:site_name" content={props.instanceName || 'CherryPick'} />
 					<meta property="instance_url" content={props.instanceUrl} />
 					<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 					<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no" />
@@ -52,7 +52,7 @@ export function BaseEmbed(props: PropsWithChildren<CommonProps<{
 						<link rel="stylesheet" href={`/embed_vite/${href}`} />
 					))}
 
-					{props.titleSlot ?? <title safe>{props.title || 'Misskey'}</title>}
+					{props.titleSlot ?? <title safe>{props.title || 'CherryPick'}</title>}
 
 					{props.metaSlot}
 
@@ -66,8 +66,8 @@ export function BaseEmbed(props: PropsWithChildren<CommonProps<{
 						const LANGS = {JSON.stringify(props.langs)};
 					</script>
 
-					{safeMetaJson != null ? <script type="application/json" id="misskey_meta" data-generated-at={now}>{safeMetaJson}</script> : null}
-					{safeEmbedCtxJson != null ? <script type="application/json" id="misskey_embedCtx" data-generated-at={now}>{safeEmbedCtxJson}</script> : null}
+					{safeMetaJson != null ? <script type="application/json" id="cherrypick_meta" data-generated-at={now}>{safeMetaJson}</script> : null}
+					{safeEmbedCtxJson != null ? <script type="application/json" id="cherrypick_clientCtx" data-generated-at={now}>{safeEmbedCtxJson}</script> : null}
 
 					{props.frontendEmbedBootloaderJs != null ? <script>{props.frontendEmbedBootloaderJs}</script> : <script src="/embed_vite/loader/boot.js"></script>}
 				</head>
@@ -75,7 +75,8 @@ export function BaseEmbed(props: PropsWithChildren<CommonProps<{
 					<noscript>
 						<p>
 							JavaScriptを有効にしてください<br />
-							Please turn on your JavaScript
+							Please turn on your JavaScript<br />
+							JavaScript를 사용으로 설정해 주세요
 						</p>
 					</noscript>
 					<Splash icon={props.icon} />
@@ -85,4 +86,3 @@ export function BaseEmbed(props: PropsWithChildren<CommonProps<{
 		</>
 	);
 }
-

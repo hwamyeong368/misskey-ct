@@ -4,9 +4,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<img v-if="shouldMute" :class="$style.root" src="/client-assets/unknown.png" :alt="props.emoji" decoding="async" @pointerenter="computeTitle" @click="onClick"/>
-<img v-else-if="!useOsNativeEmojis" :class="$style.root" :src="url" :alt="props.emoji" decoding="async" @pointerenter="computeTitle" @click="onClick"/>
-<span v-else :alt="props.emoji" @pointerenter="computeTitle" @click="onClick">{{ colorizedNativeEmoji }}</span>
+<img v-if="shouldMute" :class="$style.root" src="/client-assets/unknown.png" :alt="props.emoji" decoding="async" @pointerenter="computeTitle" @click.stop="onClick"/>
+<img v-else-if="!useOsNativeEmojis" :class="$style.root" :src="url" :alt="props.emoji" decoding="async" @pointerenter="computeTitle" @click.stop="onClick"/>
+<span v-else :alt="props.emoji" @pointerenter="computeTitle" @click.stop="onClick">{{ colorizedNativeEmoji }}</span>
 </template>
 
 <script lang="ts" setup>
@@ -44,51 +44,52 @@ function computeTitle(event: PointerEvent): void {
 	(event.target as HTMLElement).title = getEmojiName(props.emoji);
 }
 
-function mute() {
+function mute(emoji: string) {
 	os.confirm({
 		type: 'question',
-		title: i18n.tsx.muteX({ x: props.emoji }),
+		title: i18n.tsx.muteX({ x: emoji }),
 	}).then(({ canceled }) => {
 		if (canceled) {
 			return;
 		}
-		muteEmoji(props.emoji);
+		muteEmoji(emoji);
 	});
 }
 
-function unmute() {
+function unmute(emoji: string) {
 	os.confirm({
 		type: 'question',
-		title: i18n.tsx.unmuteX({ x: props.emoji }),
+		title: i18n.tsx.unmuteX({ x: emoji }),
 	}).then(({ canceled }) => {
 		if (canceled) {
 			return;
 		}
-		unmuteEmoji(props.emoji);
+		unmuteEmoji(emoji);
 	});
 }
 
 function onClick(ev: PointerEvent) {
 	if (props.menu) {
+		const emoji = props.emoji;
 		const menuItems: MenuItem[] = [];
 
 		menuItems.push({
 			type: 'label',
-			text: props.emoji,
+			text: emoji,
 		}, {
 			text: i18n.ts.copy,
 			icon: 'ti ti-copy',
 			action: () => {
-				copyToClipboard(props.emoji);
+				copyToClipboard(emoji);
 			},
 		});
 
 		if (props.menuReaction && react) {
 			menuItems.push({
 				text: i18n.ts.doReaction,
-				icon: 'ti ti-plus',
+				icon: 'ti ti-mood-plus',
 				action: () => {
-					react(props.emoji);
+					react(emoji);
 				},
 			});
 		}
@@ -102,7 +103,7 @@ function onClick(ev: PointerEvent) {
 				text: i18n.ts.emojiUnmute,
 				icon: 'ti ti-mood-smile',
 				action: () => {
-					unmute();
+					unmute(emoji);
 				},
 			});
 		} else {
@@ -110,7 +111,7 @@ function onClick(ev: PointerEvent) {
 				text: i18n.ts.emojiMute,
 				icon: 'ti ti-mood-off',
 				action: () => {
-					mute();
+					mute(emoji);
 				},
 			});
 		}
@@ -119,7 +120,7 @@ function onClick(ev: PointerEvent) {
 			text: i18n.ts.addToEmojiPalette,
 			icon: 'ti ti-palette',
 			action: () => {
-				addToEmojiPalette(props.emoji);
+				addToEmojiPalette(emoji);
 			},
 		});
 
@@ -130,7 +131,7 @@ function onClick(ev: PointerEvent) {
 
 <style lang="scss" module>
 .root {
-	height: 1.25em;
-	vertical-align: -0.25em;
+	height: 1.1em;
+	vertical-align: -0.235em;
 }
 </style>

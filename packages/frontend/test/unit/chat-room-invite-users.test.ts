@@ -4,7 +4,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import * as mfm from 'mfm-js';
+import * as mfm from 'mfc-js';
 
 // 本物の os と misskeyApi を通し、サーバーへの要求の出口だけを差し替える。
 // os や misskeyApi をモックすると、資格情報を消してしまう引数の渡し方を見逃す

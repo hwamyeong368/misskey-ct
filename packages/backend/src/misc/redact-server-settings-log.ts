@@ -9,18 +9,24 @@
  * 外部サービスの認証情報など、知られると悪用されるものはここに足す
  */
 export const REDACTED_META_KEYS = [
+	'ctav3SaKey',
 	'deeplAuthKey',
 	'hcaptchaSecretKey',
+	'libreTranslateApiKey',
 	'mcaptchaSecretKey',
 	'objectStorageAccessKey',
 	'objectStorageSecretKey',
 	'recaptchaSecretKey',
+	'remoteObjectStorageAccessKey',
+	'remoteObjectStorageSecretKey',
 	'sensitiveMediaDetectionApiKey',
 	'smtpPass',
 	'swPrivateKey',
 	'truemailAuthKey',
 	'turnstileSecretKey',
 	'verifymailAuthKey',
+	'voiceCallCloudflareTurnKeyId',
+	'voiceCallCloudflareTurnApiToken',
 	'voiceCallLivekitApiKey',
 	'voiceCallLivekitApiSecret',
 ] as const;
@@ -44,7 +50,6 @@ function isSet(value: unknown): boolean {
  * 渡されたもの (メモリ上の meta を含む) は書き換えず、複製を返す。すでに伏せてあるものに使っても結果は変わらない
  */
 export function redactServerSettingsLog<T extends { before?: unknown; after?: unknown }>(info: T): T {
-	if (!isPlainObject(info)) return info;
 	const { before, after } = info;
 	const hasKey = (side: unknown, key: string) => isPlainObject(side) && Object.hasOwn(side, key);
 	if (!REDACTED_META_KEYS.some(key => hasKey(before, key) || hasKey(after, key))) return info;

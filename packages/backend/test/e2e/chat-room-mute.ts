@@ -9,7 +9,7 @@ import * as assert from 'assert';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { api, castAsError, connectStream, randomString, signup, waitFire } from '../utils.js';
 import { waitForChatNotificationTurn } from '../misc/chat-notification-drain.js';
-import type * as misskey from 'misskey-js';
+import type * as misskey from 'cherrypick-js';
 
 type Account = misskey.entities.SignupResponse;
 type Room = misskey.entities.ChatRoom;

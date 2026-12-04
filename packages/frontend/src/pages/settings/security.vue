@@ -58,6 +58,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed, markRaw } from 'vue';
+import * as Misskey from 'cherrypick-js';
 import X2fa from './2fa.vue';
 import FormSection from '@/components/form/section.vue';
 import FormSlot from '@/components/form/slot.vue';
@@ -128,9 +129,16 @@ async function regenerateToken() {
 	try {
 		await misskeyApi('i/regenerate-token', {
 			password: auth.result.password,
-			token: auth.result.token,
 		});
+	} catch (err) {
+		hideWaiting();
+		// 대기 표시를 닫은 뒤, 기존과 같은 오류 안내를 띄운다
+		await os.apiErrorDialog('i/regenerate-token', err as Misskey.api.APIError);
+		return;
+	}
 
+	// 로그아웃이 끝날 때까지 대기 표시를 유지해, 무효화된 토큰으로 조작되지 않도록 한다
+	try {
 		await signout(false);
 	} catch (err) {
 		hideWaiting();

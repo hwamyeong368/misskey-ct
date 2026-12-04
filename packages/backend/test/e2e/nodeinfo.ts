@@ -7,6 +7,7 @@ process.env.NODE_ENV = 'test';
 
 import * as assert from 'assert';
 import { describe, test } from 'vitest';
+import packageJson from '../../../../package.json' with { type: 'json' };
 import { relativeFetch } from '../utils.js';
 
 describe('nodeinfo', () => {
@@ -16,7 +17,9 @@ describe('nodeinfo', () => {
 		assert.strictEqual(res.headers.get('Access-Control-Allow-Origin'), '*');
 
 		const nodeInfo = await res.json() as any;
-		assert.strictEqual(nodeInfo.software.name, 'misskey');
+		assert.strictEqual(nodeInfo.software.name, 'cherrypick');
+		assert.strictEqual(nodeInfo.software.version, packageJson.version);
+		assert.strictEqual(nodeInfo.software.repository, 'https://github.com/chalkpe/cherrypick');
 	});
 
 	test('nodeinfo 2.0', async () => {
@@ -25,6 +28,6 @@ describe('nodeinfo', () => {
 		assert.strictEqual(res.headers.get('Access-Control-Allow-Origin'), '*');
 
 		const nodeInfo = await res.json() as any;
-		assert.strictEqual(nodeInfo.software.name, 'misskey');
+		assert.strictEqual(nodeInfo.software.name, 'cherrypick');
 	});
 });

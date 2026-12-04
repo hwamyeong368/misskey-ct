@@ -151,9 +151,6 @@ export class MiUser {
 		flipH?: boolean;
 		offsetX?: number;
 		offsetY?: number;
-		// bscone: remote users store the image url fetched from their home instance (see RemoteAvatarDecorationService),
-		// plus CherryPick's extra transform fields so its users render the same here
-		url?: string;
 		scale?: number;
 		opacity?: number;
 	}[];
@@ -199,24 +196,6 @@ export class MiUser {
 		comment: 'Whether the User is explorable.',
 	})
 	public isExplorable: boolean;
-
-	@Column('integer', {
-		nullable: true,
-		default: null,
-	})
-	public autoDeleteNotesAfterDays!: number | null;
-
-	@Column('boolean', {
-		default: true,
-
-	})
-	public autoDeleteKeepFavorites: boolean;
-
-	@Column('boolean', {
-		default: false,
-		comment: 'Keep drive files when auto-deleting notes',
-	})
-	public autoDeleteKeepDriveFiles: boolean;
 
 	@Column('boolean', {
 		default: false,
@@ -307,6 +286,43 @@ export class MiUser {
 		comment: 'The native access token of the User. It will be null if the origin of the user is local.',
 	})
 	public token: string | null;
+
+	@Column('boolean', {
+		nullable: true,
+	})
+	public setFederationAvatarShape: boolean | null;
+
+	@Column('boolean', {
+		nullable: true,
+	})
+	public isSquareAvatars: boolean | null;
+
+	@Column('integer', {
+		nullable: true,
+		default: null,
+	})
+	public autoDeleteNotesAfterDays!: number | null;
+
+	@Column('boolean', {
+		default: true,
+
+	})
+	public autoDeleteKeepFavorites: boolean;
+
+	@Column('boolean', {
+		nullable: true,
+	})
+	public canChat: boolean | null;
+
+	@Column('boolean', {
+		default: false,
+	})
+	public approved: boolean;
+
+	@Column('varchar', {
+		length: 1000, nullable: true,
+	})
+	public signupReason: string | null;
 
 	constructor(data: Partial<MiUser>) {
 		if (data == null) return;

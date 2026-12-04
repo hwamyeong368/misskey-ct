@@ -13,6 +13,7 @@ import type {
 import { Endpoint } from '@/server/api/endpoint-base.js';
 import { UserEntityService } from '@/core/entities/UserEntityService.js';
 import type { Packed } from '@/misc/json-schema.js';
+import { getNextBirthdayDate } from '@/misc/next-birthday-date.js';
 
 export const meta = {
 	tags: ['users'],
@@ -143,22 +144,20 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 			).map(u => [u.id, u]));
 
 			return birthdayUsers
-				.map(item => {
-					const birthday = new Date();
-					birthday.setHours(0, 0, 0, 0);
-					// item.birthday_date は mmdd の形式の最大4桁の数字（例: 8月30日 → 830）で出力されるので、日付に戻してDateオブジェクトに設定
-					birthday.setMonth(Math.floor(item.birthday_date / 100) - 1, item.birthday_date % 100);
-
-					if (birthday.getTime() < new Date().setHours(0, 0, 0, 0)) {
-						birthday.setFullYear(new Date().getFullYear() + 1);
+				.flatMap(item => {
+					// birthday_date is encoded as mmdd (for example, August 30 is 830).
+					// 日付として成り立たない誕生日 (例: 2月30日) のユーザーは結果から除く
+					let birthdayStr: string;
+					try {
+						birthdayStr = getNextBirthdayDate(Math.floor(item.birthday_date / 100), item.birthday_date % 100);
+					} catch {
+						return [];
 					}
-
-					const birthdayStr = `${birthday.getFullYear()}-${(birthday.getMonth() + 1).toString().padStart(2, '0')}-${(birthday.getDate()).toString().padStart(2, '0')}`;
-					return {
+					return [{
 						id: item.user_id,
 						birthday: birthdayStr,
 						user: users.get(item.user_id),
-					};
+					}];
 				})
 				.filter(item => item.user != null)
 				.map(item => item as { id: string; birthday: string; user: Packed<'UserLite'> });

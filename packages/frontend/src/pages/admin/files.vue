@@ -11,16 +11,19 @@ SPDX-License-Identifier: AGPL-3.0-only
 				<MkSelect v-model="origin" :items="originDef" style="margin: 0; flex: 1;">
 					<template #label>{{ i18n.ts.instance }}</template>
 				</MkSelect>
-				<MkInput v-model="searchHost" :debounce="true" type="search" style="margin: 0; flex: 1;" :disabled="paginator.computedParams?.value?.origin === 'local'">
+				<MkInput ref="searchHostEl" v-model="searchHost" :debounce="true" type="search" style="margin: 0; flex: 1;" :disabled="paginator.computedParams?.value?.origin === 'local'">
 					<template #label>{{ i18n.ts.host }}</template>
+					<template v-if="searchHost != ''" #suffix><button type="button" :class="$style.deleteBtn" tabindex="-1" @click="searchHost = ''; searchHostEl?.focus();"><i class="ti ti-x"></i></button></template>
 				</MkInput>
 			</div>
 			<div class="inputs" style="display: flex; gap: var(--MI-margin); flex-wrap: wrap;">
-				<MkInput v-model="userId" :debounce="true" type="search" style="margin: 0; flex: 1;">
+				<MkInput ref="userIdEl" v-model="userId" :debounce="true" type="search" style="margin: 0; flex: 1;">
 					<template #label>User ID</template>
+					<template v-if="userId != ''" #suffix><button type="button" :class="$style.deleteBtn" tabindex="-1" @click="userId = ''; userIdEl?.focus();"><i class="ti ti-x"></i></button></template>
 				</MkInput>
-				<MkInput v-model="type" :debounce="true" type="search" style="margin: 0; flex: 1;">
+				<MkInput ref="typeEl" v-model="type" :debounce="true" type="search" style="margin: 0; flex: 1;">
 					<template #label>MIME type</template>
+					<template v-if="type != null && type !== ''" #suffix><button type="button" :class="$style.deleteBtn" tabindex="-1" @click="type = null; typeEl?.focus();"><i class="ti ti-x"></i></button></template>
 				</MkInput>
 			</div>
 			<MkFileListForAdmin :paginator="paginator" :viewMode="viewMode"/>
@@ -30,8 +33,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, markRaw, ref } from 'vue';
-import * as Misskey from 'misskey-js';
+import { computed, markRaw, ref, useTemplateRef } from 'vue';
+import * as Misskey from 'cherrypick-js';
 import MkInput from '@/components/MkInput.vue';
 import MkSelect from '@/components/MkSelect.vue';
 import MkFileListForAdmin from '@/components/MkFileListForAdmin.vue';
@@ -67,6 +70,10 @@ const paginator = markRaw(new Paginator('admin/drive/files', {
 	})),
 }));
 
+const searchHostEl = useTemplateRef('searchHostEl');
+const userIdEl = useTemplateRef('userIdEl');
+const typeEl = useTemplateRef('typeEl');
+
 function clear() {
 	os.confirm({
 		type: 'warning',
@@ -95,3 +102,18 @@ definePage(() => ({
 	icon: 'ti ti-cloud',
 }));
 </script>
+
+<style lang="scss" module>
+.deleteBtn {
+	position: relative;
+	z-index: 2;
+	margin: 0 auto;
+	border: none;
+	background: none;
+	color: inherit;
+	font-size: 0.8em;
+	cursor: pointer;
+	pointer-events: auto;
+	-webkit-tap-highlight-color: transparent;
+}
+</style>

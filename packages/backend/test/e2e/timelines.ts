@@ -11,9 +11,9 @@
 import * as assert from 'assert';
 import { describe, beforeAll, test, vi } from 'vitest';
 import { setTimeout } from 'node:timers/promises';
-import { entities } from 'misskey-js';
+import { entities } from 'cherrypick-js';
 import { Redis } from 'ioredis';
-import { SignupResponse, Note } from 'misskey-js/entities.js';
+import { SignupResponse, Note } from 'cherrypick-js/entities.js';
 import { api, initTestDb, post, randomString, sendEnvUpdateRequest, signup, uploadUrl, UserToken } from '../utils.js';
 import { loadConfig } from '@/config.js';
 

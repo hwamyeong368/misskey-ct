@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <div :class="$style.codeBlockRoot">
-	<button v-if="copyButton" :class="[$style.codeBlockCopyButton, { [$style.withOuterStyle]: withOuterStyle }]" class="_button" @click="copy">
+	<button v-if="copyButton" :class="[$style.codeBlockCopyButton, { [$style.withOuterStyle]: withOuterStyle }]" class="_button" @click.stop="copy">
 		<i class="ti ti-copy"></i>
 	</button>
 	<Suspense>
@@ -59,7 +59,7 @@ const props = withDefaults(defineProps<{
 	withOuterStyle: true,
 });
 
-const show = ref(props.forceShow === true ? true : !prefer.s.dataSaver.code);
+const show = ref(props.forceShow ? true : !prefer.s.dataSaver.code);
 
 const XCode = defineAsyncComponent(() => import('@/components/MkCode.core.vue'));
 
@@ -68,7 +68,7 @@ function copy() {
 }
 </script>
 
-<style module lang="scss">
+<style lang="scss" module>
 .codeBlockRoot {
 	position: relative;
 }

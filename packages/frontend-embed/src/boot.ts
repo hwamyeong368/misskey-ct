@@ -14,23 +14,23 @@ if (import.meta.env.DEV) {
 
 import '@/style.scss';
 import { createApp, defineAsyncComponent } from 'vue';
-import defaultLightTheme from '@@/themes/l-light.json5';
-import defaultDarkTheme from '@@/themes/d-dark.json5';
+import defaultLightTheme from '@@/themes/l-cherrypick.json5';
+import defaultDarkTheme from '@@/themes/d-cherrypick.json5';
 import { MediaProxy } from '@@/js/media-proxy.js';
 import { storeBootloaderErrors } from '@@/js/store-boot-errors';
+import { url, version, basedMisskeyVersion, lang } from '@@/js/config.js';
+import { parseEmbedParams } from '@@/js/embed-page.js';
 import { applyTheme, assertIsTheme } from '@/theme.js';
 import { fetchCustomEmojis } from '@/custom-emojis.js';
 import { DI } from '@/di.js';
 import { serverMetadata } from '@/server-metadata.js';
-import { url, version, lang } from '@@/js/config.js';
-import { parseEmbedParams } from '@@/js/embed-page.js';
 import { postMessageToParentWindow, setIframeId } from '@/post-message.js';
 import { serverContext } from '@/server-context.js';
 import { i18n } from '@/i18n.js';
 
 import type { Theme } from '@@/js/theme.js';
 
-console.log('Misskey Embed');
+console.log('CherryPick Embed');
 
 //#region Embedパラメータの取得・パース
 const params = new URLSearchParams(window.location.search);
@@ -85,7 +85,7 @@ window.document.documentElement.style.maxWidth = '500px';
 
 // iframeIdの設定
 function setIframeIdHandler(event: MessageEvent) {
-	if (event.data?.type === 'misskey:embedParent:registerIframeId' && event.data.payload?.iframeId != null) {
+	if (event.data?.type === 'cherrypick:embedParent:registerIframeId' && event.data.payload?.iframeId != null) {
 		setIframeId(event.data.payload.iframeId);
 		window.removeEventListener('message', setIframeIdHandler);
 	}
@@ -112,9 +112,9 @@ app.provide(DI.embedParams, embedParams);
 // https://github.com/misskey-dev/misskey/pull/8575#issuecomment-1114239210
 // なぜか2回実行されることがあるため、mountするdivを1つに制限する
 const rootEl = ((): HTMLElement => {
-	const MISSKEY_MOUNT_DIV_ID = 'misskey_app';
+	const CHERRYPICK_MOUNT_DIV_ID = 'cherrypick_app';
 
-	const currentRoot = window.document.getElementById(MISSKEY_MOUNT_DIV_ID);
+	const currentRoot = window.document.getElementById(CHERRYPICK_MOUNT_DIV_ID);
 
 	if (currentRoot) {
 		console.warn('multiple import detected');
@@ -122,12 +122,12 @@ const rootEl = ((): HTMLElement => {
 	}
 
 	const root = window.document.createElement('div');
-	root.id = MISSKEY_MOUNT_DIV_ID;
+	root.id = CHERRYPICK_MOUNT_DIV_ID;
 	window.document.body.appendChild(root);
 	return root;
 })();
 
-postMessageToParentWindow('misskey:embed:ready');
+postMessageToParentWindow('cherrypick:embed:ready');
 
 app.mount(rootEl);
 
@@ -155,7 +155,11 @@ console.log(
 	'font-size: 16px;',
 	'font-size: 20px; font-weight: 700; color: #f00;',
 );
-console.log(i18n.tsx._selfXssPrevention.description3({ link: 'https://misskey-hub.net/docs/for-users/resources/self-xss/' }));
+console.log(
+	`%c${i18n.tsx._selfXssPrevention.description3({ link: 'https://github.com/chalkpe/cherrypick' })}`,
+	'font-size: 14px;',
+);
+console.log(i18n.tsx._selfXssPrevention.description4({ link: 'https://misskey-hub.net/docs/for-users/resources/self-xss/' }));
 //#endregion
 
 function removeSplash() {

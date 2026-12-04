@@ -6,7 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 <template>
 <div :class="$style.wrapper" data-testid="signin-page-input">
 	<div :class="$style.root">
-		<div :class="$style.avatar">
+		<div :class="[$style.avatar, { [$style.square]: prefer.s.squareAvatars }]">
 			<i class="ti ti-user"></i>
 		</div>
 
@@ -61,6 +61,7 @@ import { host as configHost } from '@@/js/config.js';
 import type { OpenOnRemoteOptions } from '@/utility/please-login.js';
 import { i18n } from '@/i18n.js';
 import * as os from '@/os.js';
+import { prefer } from '@/preferences.js';
 
 import MkButton from '@/components/MkButton.vue';
 import MkInput from '@/components/MkInput.vue';
@@ -122,7 +123,7 @@ function openRemote(options: OpenOnRemoteOptions, targetHost?: string): void {
 async function specifyHostAndOpenRemote(options: OpenOnRemoteOptions): Promise<void> {
 	const { canceled, result: hostTemp } = await os.inputText({
 		title: i18n.ts.inputHostName,
-		placeholder: 'misskey.example.com',
+		placeholder: 'cherrypick.example.com',
 	});
 
 	if (canceled) return;
@@ -172,6 +173,10 @@ async function specifyHostAndOpenRemote(options: OpenOnRemoteOptions): Promise<v
 	font-size: 24px;
 	line-height: 64px;
 	border-radius: 50%;
+
+	&.square {
+		border-radius: 20%;
+	}
 }
 
 .instanceManualSelectButton {

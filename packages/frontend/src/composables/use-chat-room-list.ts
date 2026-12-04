@@ -4,7 +4,7 @@
  */
 
 import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { useStream } from '@/stream.js';
 
 // 招待・参加中・自分のルームの一覧。サーバーから変わったと知らされたときと、ストリームがつながり直したときに読み直す

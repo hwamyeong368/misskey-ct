@@ -5,9 +5,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <div :class="$style.root">
-	<MkAvatar :class="$style.avatar" :user="user"/>
+	<MkAvatar v-if="!prefer.s.hideAvatarsInNote && showProfile" :class="$style.avatar" :user="user"/>
 	<div :class="$style.main">
-		<div :class="$style.header">
+		<div v-if="showProfile" :class="$style.header">
 			<MkUserName :user="user" :nowrap="true"/>
 		</div>
 		<div>
@@ -25,9 +25,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { ref } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import type { PollEditorModelValue } from '@/components/MkPollEditor.vue';
 import MkCwButton from '@/components/MkCwButton.vue';
+import { prefer } from '@/preferences.js';
 
 const showContent = ref(false);
 
@@ -38,7 +39,10 @@ const props = defineProps<{
 	useCw: boolean;
 	cw: string | null;
 	user: Misskey.entities.User;
+	showProfile?: boolean;
 }>();
+
+if (prefer.s.alwaysShowCw) showContent.value = true;
 </script>
 
 <style lang="scss" module>
@@ -58,6 +62,7 @@ const props = defineProps<{
 	height: 40px !important;
 	border-radius: 8px !important;
 	pointer-events: none !important;
+	background: var(--MI_THEME-panel);
 }
 
 .main {
@@ -78,7 +83,7 @@ const props = defineProps<{
 	font-weight: bold;
 	width: 100%;
 	overflow: clip;
-    text-overflow: ellipsis;
+	text-overflow: ellipsis;
 }
 
 @container (min-width: 350px) {

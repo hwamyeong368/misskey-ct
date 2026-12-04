@@ -48,7 +48,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { useTemplateRef, ref } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import MkInput from './MkInput.vue';
 import MkSwitch from './MkSwitch.vue';
 import MkButton from './MkButton.vue';
@@ -132,7 +132,7 @@ function enableAll(): void {
 }
 </script>
 
-<style module lang="scss">
+<style lang="scss" module>
 .adminPermissions {
 	margin: 8px -6px 0;
 	padding: 24px 6px 6px;

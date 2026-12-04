@@ -8,35 +8,39 @@ on:
     paths:
       - packages/frontend/**
       # for permissions
-      - packages/misskey-js/**
+      - packages/cherrypick-js/**
       # for e2e
       - packages/backend/**
       - .github/workflows/test-frontend.yml
-      - .github/misskey/test.yml
+      - .github/cherrypick/test.yml
+      - package.json
+      - scripts/prepare-frontend-e2e.mjs
   pull_request:
     branches-ignore:
       - master
     paths:
       - packages/frontend/**
       # for permissions
-      - packages/misskey-js/**
+      - packages/cherrypick-js/**
       # for e2e
       - packages/backend/**
       - .github/workflows/test-frontend.yml
-      - .github/misskey/test.yml
+      - .github/cherrypick/test.yml
+      - package.json
+      - scripts/prepare-frontend-e2e.mjs
 jobs:
   vitest:
     name: Unit tests (frontend)
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v7.0.1
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         submodules: true
     - name: Setup pnpm
-      uses: pnpm/action-setup@v6.1.1
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
     - name: Use Node.js
-      uses: actions/setup-node@v7.1.0
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version-file: '.node-version'
         cache: 'pnpm'
@@ -44,13 +48,13 @@ jobs:
     - name: Check pnpm-lock.yaml
       run: git diff --exit-code pnpm-lock.yaml
     - name: Copy Configure
-      run: cp .github/misskey/test.yml .config
+      run: cp .github/cherrypick/test.yml .config
     - name: Build
       run: pnpm build
     - name: Test
       run: pnpm --filter frontend test-and-coverage
     - name: Upload Coverage
-      uses: codecov/codecov-action@v7
+      uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
         files: ./packages/frontend/coverage/coverage-final.json
@@ -65,7 +69,7 @@ jobs:
         ports:
           - 54312:5432
         env:
-          POSTGRES_DB: test-misskey
+          POSTGRES_DB: test-cherrypick
           POSTGRES_HOST_AUTH_METHOD: trust
       redis:
         image: redis:8
@@ -73,28 +77,28 @@ jobs:
           - 56312:6379
 
     steps:
-    - uses: actions/checkout@v7.0.1
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         submodules: true
     - name: Setup pnpm
-      uses: pnpm/action-setup@v6.1.1
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
     - name: Use Node.js
-      uses: actions/setup-node@v7.1.0
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version-file: '.node-version'
         cache: 'pnpm'
     - run: pnpm i --frozen-lockfile
     - name: Copy Configure
-      run: cp .github/misskey/test.yml .config
+      run: cp .github/cherrypick/test.yml .config
     - name: Build
       run: pnpm build
     - name: Playwright install
       working-directory: packages/frontend
       run: pnpm exec playwright install --with-deps chromium
     - name: Test
-      run: pnpm start-server-and-test start:test http://localhost:61812 "pnpm --filter frontend test:e2e"
-      timeout-minutes: 15
-    - uses: actions/upload-artifact@v7
+      run: pnpm e2e
+      timeout-minutes: 30
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
       if: failure()
       with:
         name: playwright-e2e-artifacts

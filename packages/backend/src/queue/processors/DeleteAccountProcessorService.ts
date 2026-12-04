@@ -15,6 +15,8 @@ import { EmailService } from '@/core/EmailService.js';
 import { bindThis } from '@/decorators.js';
 import { SearchService } from '@/core/SearchService.js';
 import { PageService } from '@/core/PageService.js';
+import { UserEntityService } from '@/core/entities/UserEntityService.js';
+import { GlobalEventService } from '@/core/GlobalEventService.js';
 import { QueueLoggerService } from '../QueueLoggerService.js';
 import type * as Bull from 'bullmq';
 import type { DbUserDeleteJobData } from '../types.js';
@@ -39,11 +41,13 @@ export class DeleteAccountProcessorService {
 		@Inject(DI.pagesRepository)
 		private pagesRepository: PagesRepository,
 
+		private userEntityService: UserEntityService,
 		private driveService: DriveService,
 		private pageService: PageService,
 		private emailService: EmailService,
 		private queueLoggerService: QueueLoggerService,
 		private searchService: SearchService,
+		private globalEventService: GlobalEventService,
 	) {
 		this.logger = this.queueLoggerService.logger.createSubLogger('delete-account');
 	}
@@ -53,6 +57,7 @@ export class DeleteAccountProcessorService {
 		this.logger.info(`Deleting account of ${job.data.user.id} ...`);
 
 		const user = await this.usersRepository.findOneBy({ id: job.data.user.id });
+		const isRemote = user ? this.userEntityService.isRemoteUser(user) : false;
 		if (user == null) {
 			return;
 		}
@@ -85,7 +90,7 @@ export class DeleteAccountProcessorService {
 				}
 			}
 
-			this.logger.succ('All of notes deleted');
+			this.logger.succ(`All of notes deleted: ${job.data.user.id}`);
 		}
 
 		{ // Delete files
@@ -110,11 +115,11 @@ export class DeleteAccountProcessorService {
 				cursor = files.at(-1)?.id ?? null;
 
 				for (const file of files) {
-					await this.driveService.deleteFileSync(file);
+					await this.driveService.deleteFileSync(file, undefined, isRemote);
 				}
 			}
 
-			this.logger.succ('All of files deleted');
+			this.logger.succ(`All of files deleted: ${job.data.user.id}`);
 		}
 
 		{
@@ -153,8 +158,11 @@ export class DeleteAccountProcessorService {
 		// nop
 		} else {
 			await this.usersRepository.delete(job.data.user.id);
+
+			// Trigger CacheService
+			this.globalEventService.publishInternalEvent('remoteUserUpdated', { id: job.data.user.id });
 		}
 
-		return 'Account deleted';
+		return `[${job.data.user.id}] Account deleted`;
 	}
 }

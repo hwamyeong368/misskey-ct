@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <div :class="[$style.root, { [$style.children]: depth > 1 }]">
+	<div v-if="!hideLine" :class="$style.line"></div>
 	<div :class="$style.main">
 		<div v-if="note.channel" :class="$style.colorBar" :style="{ background: note.channel.color }"></div>
 		<EmAvatar :class="$style.avatar" :user="note.user" link preview/>
@@ -32,7 +33,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { ref } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import EmA from '@/components/EmA.vue';
 import EmAvatar from '@/components/EmAvatar.vue';
 import EmNoteHeader from '@/components/EmNoteHeader.vue';
@@ -41,6 +42,8 @@ import { notePage } from '@@/js/note.js';
 import { misskeyApi } from '@/misskey-api.js';
 import { i18n } from '@/i18n.js';
 import EmMfm from '@/components/EmMfm.js';
+
+const hideLine = ref(false);
 
 const props = withDefaults(defineProps<{
 	note: Misskey.entities.Note;
@@ -61,6 +64,7 @@ if (props.detail) {
 		limit: 5,
 	}).then(res => {
 		replies.value = res;
+		hideLine.value = true;
 	});
 }
 </script>
@@ -75,6 +79,13 @@ if (props.detail) {
 		padding: 10px 0 0 16px;
 		font-size: 1em;
 	}
+}
+
+.line {
+	position: absolute;
+	height: 100%;
+	left: 60px;
+	border-left: 2.5px dotted rgb(174, 174, 174);
 }
 
 .main {

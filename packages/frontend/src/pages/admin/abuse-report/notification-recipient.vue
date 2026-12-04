@@ -16,8 +16,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 				<MkSelect v-model="filterMethod" :items="filterMethodDef" style="flex: 1">
 					<template #label>{{ i18n.ts._abuseReport._notificationRecipient.recipientType }}</template>
 				</MkSelect>
-				<MkInput v-model="filterText" type="search" style="flex: 1">
+				<MkInput ref="filterTextEl" v-model="filterText" type="search" style="flex: 1">
 					<template #label>{{ i18n.ts._abuseReport._notificationRecipient.keywords }}</template>
+					<template v-if="filterText != ''" #suffix><button type="button" :class="$style.deleteBtn" tabindex="-1" @click="filterText = ''; filterTextEl?.focus();"><i class="ti ti-x"></i></button></template>
 				</MkInput>
 			</div>
 
@@ -38,8 +39,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script setup lang="ts">
-import { entities } from 'misskey-js';
-import { computed, defineAsyncComponent, onMounted, ref } from 'vue';
+import { entities } from 'cherrypick-js';
+import { computed, defineAsyncComponent, onMounted, ref, useTemplateRef } from 'vue';
 import XRecipient from './notification-recipient.item.vue';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import MkInput from '@/components/MkInput.vue';
@@ -90,6 +91,8 @@ const filteredRecipients = computed(() => {
 });
 const headerActions = computed(() => []);
 const headerTabs = computed(() => []);
+
+const filterTextEl = useTemplateRef('filterTextEl');
 
 async function onAddButtonClicked() {
 	await showEditor('create');
@@ -150,7 +153,7 @@ onMounted(async () => {
 });
 </script>
 
-<style module lang="scss">
+<style lang="scss" module>
 .root {
 	display: flex;
 	flex-direction: column;
@@ -176,5 +179,18 @@ onMounted(async () => {
 	flex-direction: column;
 	justify-content: flex-start;
 	align-items: stretch;
+}
+
+.deleteBtn {
+	position: relative;
+	z-index: 2;
+	margin: 0 auto;
+	border: none;
+	background: none;
+	color: inherit;
+	font-size: 0.8em;
+	cursor: pointer;
+	pointer-events: auto;
+	-webkit-tap-highlight-color: transparent;
 }
 </style>

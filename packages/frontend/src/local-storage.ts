@@ -5,7 +5,9 @@
 
 export type Keys = (
 	'v' |
+	'basedMisskeyVersion' |
 	'lastVersion' |
+	'lastBasedMisskeyVersion' |
 	'instance' |
 	'instanceCachedAt' |
 	'account' |
@@ -20,6 +22,7 @@ export type Keys = (
 	'colorScheme' |
 	'useSystemFont' |
 	'fontSize' |
+	'useBoldFont' |
 	'ui' |
 	'ui_temp' |
 	'bootloaderLocales' |
@@ -38,10 +41,13 @@ export type Keys = (
 	`ui:folder:${string}` |
 	`themes:${string}` | // DEPRECATED
 	`aiscript:${string}` |
+	`aiscriptSecure:${string}` |
 	'lastEmojisFetchedAt' | // DEPRECATED, stored in indexeddb (13.9.0~)
 	'emojis' | // DEPRECATED, stored in indexeddb (13.9.0~);
 	`channelLastReadedAt:${string}` |
-	`idbfallback::${string}`
+	`idbfallback::${string}` |
+	'neverShowNoteEditInfo' |
+	'showPushNotificationDialog'
 );
 
 // セッション毎に廃棄されるLocalStorage代替（セーフモードなどで使用できそう）

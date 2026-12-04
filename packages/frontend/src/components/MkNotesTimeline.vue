@@ -23,18 +23,18 @@ SPDX-License-Identifier: AGPL-3.0-only
 						<span style="height: 1em; width: 1px; background: var(--MI_THEME-divider);"></span>
 						<span>{{ getSeparatorInfo(paginator.items.value[i - 1].createdAt, note.createdAt)?.nextText }} <i class="ti ti-chevron-down"></i></span>
 					</div>
-					<MkNote :class="$style.note" :note="note" :withHardMute="true"/>
+					<MkNote :class="$style.note" :note="note" :withHardMute="true" :notification="notification" :forceShowReplyTargetNote="forceShowReplyTargetNote"/>
 					<div v-if="note._shouldInsertAd_" :class="$style.ad">
 						<MkAd :preferForms="['horizontal', 'horizontal-big']"/>
 					</div>
 				</div>
-				<div v-else-if="note._shouldInsertAd_" :class="{ '_gaps': !noGap }" :data-scroll-anchor="note.id">
-					<MkNote :class="$style.note" :note="note" :withHardMute="true"/>
+				<div v-else-if="note._shouldInsertAd_" :class="[$style.adWrapper, { '_gaps': !noGap }]" :data-scroll-anchor="note.id">
+					<MkNote :class="$style.note" :note="note" :withHardMute="true" :notification="notification" :forceShowReplyTargetNote="forceShowReplyTargetNote"/>
 					<div :class="$style.ad">
 						<MkAd :preferForms="['horizontal', 'horizontal-big']"/>
 					</div>
 				</div>
-				<MkNote v-else :class="$style.note" :note="note" :withHardMute="true" :data-scroll-anchor="note.id"/>
+				<MkNote v-else :class="$style.note" :note="note" :withHardMute="true" :data-scroll-anchor="note.id" :notification="notification" :forceShowReplyTargetNote="forceShowReplyTargetNote"/>
 			</template>
 		</div>
 	</template>
@@ -42,24 +42,29 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup generic="T extends IPaginator<Misskey.entities.Note>">
-import * as Misskey from 'misskey-js';
+import { onMounted } from 'vue';
+import * as Misskey from 'cherrypick-js';
 import type { MkPaginationOptions } from '@/components/MkPagination.vue';
 import type { IPaginator } from '@/utility/paginator.js';
 import MkNote from '@/components/MkNote.vue';
 import MkPagination from '@/components/MkPagination.vue';
 import { i18n } from '@/i18n.js';
-import { useGlobalEvent } from '@/events.js';
+import { globalEvents, useGlobalEvent } from '@/events.js';
 import { isSeparatorNeeded, getSeparatorInfo } from '@/utility/timeline-date-separate.js';
 
 const props = withDefaults(defineProps<MkPaginationOptions & {
 	paginator: T;
 	noGap?: boolean;
+	notification?: boolean;
+	forceShowReplyTargetNote?: boolean;
 }>(), {
 	autoLoad: true,
 	direction: 'down',
 	pullToRefresh: true,
 	withControl: true,
 	forceDisableInfiniteScroll: false,
+	notification: false,
+	forceShowReplyTargetNote: false,
 });
 
 defineSlots<{
@@ -74,6 +79,10 @@ function reload() {
 	return props.paginator.reload();
 }
 
+onMounted(() => {
+	globalEvents.on('reloadNotification', () => reload());
+});
+
 defineExpose({
 	reload,
 });
@@ -86,7 +95,7 @@ defineExpose({
 	&.noGap {
 		background: var(--MI_THEME-panel);
 
-		.note {
+		.note:where(:not([data-hidden-note])) {
 			border-bottom: solid 0.5px var(--MI_THEME-divider);
 		}
 
@@ -104,6 +113,11 @@ defineExpose({
 		.note {
 			background: var(--MI_THEME-panel);
 			border-radius: var(--MI-radius);
+		}
+
+		// 広告枠が空で非表示ノートしか残らないラッパーは、ラッパー自体の gap も打ち消す
+		.adWrapper:has(> [data-hidden-note]:first-child + :empty:last-child) {
+			margin-bottom: calc(var(--MI-margin) * -1);
 		}
 	}
 }

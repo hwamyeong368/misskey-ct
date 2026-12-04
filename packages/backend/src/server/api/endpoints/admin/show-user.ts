@@ -107,6 +107,7 @@ export const meta = {
 					scheduledNotePostFailed: { optional: true, ...notificationRecieveConfig },
 					receiveFollowRequest: { optional: true, ...notificationRecieveConfig },
 					followRequestAccepted: { optional: true, ...notificationRecieveConfig },
+					groupInvited: { optional: true, ...notificationRecieveConfig },
 					roleAssigned: { optional: true, ...notificationRecieveConfig },
 					chatRoomInvitationReceived: { optional: true, ...notificationRecieveConfig },
 					achievementEarned: { optional: true, ...notificationRecieveConfig },
@@ -182,6 +183,22 @@ export const meta = {
 						},
 					},
 				},
+			},
+			setFederationAvatarShape: {
+				type: 'boolean',
+				optional: false, nullable: true,
+			},
+			isSquareAvatars: {
+				type: 'boolean',
+				optional: false, nullable: true,
+			},
+			approved: {
+				type: 'boolean',
+				optional: false, nullable: false,
+			},
+			signupReason: {
+				type: 'string',
+				optional: false, nullable: true,
 			},
 			bridgeHomeVisibility: {
 				type: 'boolean',
@@ -268,6 +285,10 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 					expiresAt: a.expiresAt ? a.expiresAt.toISOString() : null,
 					roleId: a.roleId,
 				})),
+				setFederationAvatarShape: user.setFederationAvatarShape,
+				isSquareAvatars: user.isSquareAvatars,
+				approved: user.approved,
+				signupReason: user.signupReason,
 				bridgeHomeVisibility: profile.bridgeHomeVisibility,
 			};
 		});

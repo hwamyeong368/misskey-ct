@@ -75,8 +75,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<FormSlot>
 		<template #label><i class="ti ti-license"></i> {{ i18n.ts._role.policies }}</template>
 		<div class="_gaps_s">
-			<MkInput v-model="q" type="search">
+			<MkInput ref="queryEl" v-model="q" type="search">
 				<template #prefix><i class="ti ti-search"></i></template>
+				<template v-if="q != ''" #suffix><button type="button" class="_button" tabindex="-1" @click="q = ''; queryEl?.focus();"><i class="ti ti-x"></i></button></template>
 			</MkInput>
 
 			<XPolicyEditor
@@ -92,9 +93,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { watch, ref, computed } from 'vue';
+import { watch, ref, computed, useTemplateRef } from 'vue';
 import { throttle } from 'throttle-debounce';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import RolesEditorFormula from './RolesEditorFormula.vue';
 import type { MkSelectItem, GetMkSelectValueTypesFromDef } from '@/components/MkSelect.vue';
 import MkInput from '@/components/MkInput.vue';
@@ -109,6 +110,8 @@ import { i18n } from '@/i18n.js';
 import { instance } from '@/instance.js';
 import { deepClone } from '@/utility/clone.js';
 import type { PolicyMeta } from './roles.policy-editor.vue';
+
+const queryEl = useTemplateRef('queryEl');
 
 type RoleLike = Pick<Misskey.entities.Role, 'name' | 'description' | 'isAdministrator' | 'isModerator' | 'color' | 'iconUrl' | 'target' | 'isPublic' | 'isExplorable' | 'asBadge' | 'canEditMembersByModerator' | 'displayOrder' | 'preserveAssignmentOnMoveAccount'> & {
 	id?: Misskey.entities.Role['id'] | null;
@@ -210,5 +213,5 @@ const save = throttle(100, () => {
 	emit('update:modelValue', data);
 });
 
-watch(role, save, { deep: true });
+watch(() => JSON.stringify(role.value), save);
 </script>

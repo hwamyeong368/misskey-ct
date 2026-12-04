@@ -54,7 +54,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed, markRaw, onMounted, onUnmounted, useTemplateRef } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import type { Content } from '@/components/MkLightbox.item.vue';
 import type { MediaComponentExposes } from '@/types/media-component.js';
 import XBanner from '@/components/MkMediaBanner.vue';
@@ -70,6 +70,7 @@ const props = defineProps<{
 	mediaList: Misskey.entities.DriveFile[];
 	user?: Misskey.entities.User | null; // DriveFileのuserはnullになることがある。その場合に使用する所有者情報
 	raw?: boolean;
+	disableRightClick?: boolean;
 }>();
 
 const gallery = useTemplateRef('gallery');
@@ -176,6 +177,7 @@ async function openGallery(id?: string) {
 		defaultIndex: contents.findIndex(conten => conten.id === id),
 		contents: contents,
 		initiallyRevealedContentIds,
+		disableRightClick: props.disableRightClick,
 		user: props.user,
 	}, {
 		closed: () => dispose(),
@@ -289,4 +291,5 @@ defineExpose({
 		}
 	}
 }
+
 </style>

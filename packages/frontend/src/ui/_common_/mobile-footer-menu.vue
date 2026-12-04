@@ -4,35 +4,57 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<div ref="rootEl" :class="$style.root">
-	<button :class="$style.item" class="_button" @click="drawerMenuShowing = true">
+<div ref="rootEl" :class="[$style.root, { [$style.reduceAnimation]: !prefer.s.animation, [$style.showEl]: (showEl && ['hideFloatBtnNavBar', 'hide'].includes(<string>prefer.s.displayHeaderNavBarWhenScroll)) }]">
+	<button v-if="store.s.showMenuButtonInNavbar" :class="$style.item" class="_button" @click="drawerMenuShowing = true">
 		<div :class="$style.itemInner">
 			<i :class="$style.itemIcon" class="ti ti-menu-2"></i><span v-if="menuIndicated" :class="[$style.itemIndicator, { _blink: menuPulsing }]"><i class="_indicatorCircle"></i></span>
 		</div>
 	</button>
 
-	<button :class="$style.item" class="_button" @click="mainRouter.push('/')">
+	<button v-if="store.s.showHomeButtonInNavbar" :class="$style.item" class="_button" @click="clickHomeButton">
 		<div :class="$style.itemInner">
 			<i :class="$style.itemIcon" class="ti ti-home"></i>
 		</div>
 	</button>
 
-	<button :class="$style.item" class="_button" @click="mainRouter.push('/my/notifications')">
+	<button v-if="store.s.showExploreButtonInNavbar" :class="$style.item" class="_button" @click="clickExploreButton">
+		<div :class="$style.itemInner">
+			<i :class="$style.itemIcon" class="ti ti-hash"></i>
+		</div>
+	</button>
+
+	<button v-if="store.s.showSearchButtonInNavbar" :class="$style.item" class="_button" @click="clickSearchButton">
+		<div :class="$style.itemInner">
+			<i :class="$style.itemIcon" class="ti ti-search"></i>
+		</div>
+	</button>
+
+	<button v-if="store.s.showNotificationButtonInNavbar" :class="$style.item" class="_button" @click="clickNotificationButton">
 		<div :class="$style.itemInner">
 			<i :class="$style.itemIcon" class="ti ti-bell"></i>
 			<span v-if="$i?.hasUnreadNotification" :class="$style.itemIndicator" class="_blink">
-				<span class="_indicateCounter" :class="$style.itemIndicateValueIcon">{{ $i.unreadNotificationsCount > 99 ? '99+' : $i.unreadNotificationsCount }}</span>
+				<span v-if="prefer.s.showUnreadNotificationsCount" class="_indicateCounter" :class="$style.itemIndicateValueIcon">{{ $i.unreadNotificationsCount > 99 ? '99+' : $i.unreadNotificationsCount }}</span>
+				<i v-else class="_indicatorCircle"></i>
 			</span>
 		</div>
 	</button>
 
-	<button :class="$style.item" class="_button" @click="widgetsShowing = true">
+	<button v-if="store.s.showChatButtonInNavbar && $i != null && $i.policies.chatAvailability !== 'unavailable'" :class="$style.item" class="_button" @click="clickChatButton">
+		<div :class="$style.itemInner">
+			<i :class="$style.itemIcon" class="ti ti-messages"></i>
+			<span v-if="$i?.hasUnreadChatMessages" :class="[$style.itemIndicator, { _blink: $i?.hasUnreadChatNotifications ?? true }]">
+				<i class="_indicatorCircle"></i>
+			</span>
+		</div>
+	</button>
+
+	<button :class="$style.item" class="_button" @click="clickWidgetButton">
 		<div :class="$style.itemInner">
 			<i :class="$style.itemIcon" class="ti ti-apps"></i>
 		</div>
 	</button>
 
-	<button :class="[$style.item, $style.post]" class="_button" @click="os.post()">
+	<button :class="[$style.item, $style.post]" class="_button" @click="clickPostButton">
 		<div :class="$style.itemInner">
 			<i :class="$style.itemIcon" class="ti ti-pencil"></i>
 		</div>
@@ -41,16 +63,24 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, ref, useTemplateRef, watch } from 'vue';
+import { computed, useTemplateRef, watch } from 'vue';
+import { useMobileFooterHeight } from '@/composables/use-mobile-footer-height.js';
 import { $i } from '@/i.js';
 import * as os from '@/os.js';
 import { mainRouter } from '@/router.js';
 import { isNavbarItemPulsing, navbarItemDef } from '@/navbar.js';
+import { prefer } from '@/preferences.js';
+import { store } from '@/store.js';
+import { scrollToVisibility } from '@/utility/scroll-to-visibility.js';
+import { haptic } from '@/utility/haptic.js';
+
+const { showEl } = scrollToVisibility();
 
 const drawerMenuShowing = defineModel<boolean>('drawerMenuShowing');
 const widgetsShowing = defineModel<boolean>('widgetsShowing');
 
 const rootEl = useTemplateRef('rootEl');
+useMobileFooterHeight(rootEl);
 
 const menuPulsing = computed(() => Object.entries(navbarItemDef).some(([key, item]) => key !== 'notifications' && item.indicated && isNavbarItemPulsing(item)));
 const menuIndicated = computed(() => {
@@ -61,14 +91,45 @@ const menuIndicated = computed(() => {
 	return false;
 });
 
-const rootElHeight = ref(0);
+function clickHomeButton() {
+	haptic();
+	mainRouter.push('/');
+}
+
+function clickExploreButton() {
+	haptic();
+	mainRouter.push('/explore');
+}
+
+function clickSearchButton() {
+	haptic();
+	mainRouter.push('/search');
+}
+
+function clickNotificationButton() {
+	haptic();
+	mainRouter.push('/my/notifications');
+}
+
+function clickChatButton() {
+	haptic();
+	mainRouter.push('/chat');
+}
+
+function clickWidgetButton() {
+	haptic();
+	widgetsShowing.value = true;
+}
+
+function clickPostButton() {
+	haptic();
+	os.post();
+}
 
 watch(rootEl, () => {
 	if (rootEl.value) {
-		rootElHeight.value = rootEl.value.offsetHeight;
 		window.document.body.style.setProperty('--MI-minBottomSpacing', 'var(--MI-minBottomSpacingMobile)');
 	} else {
-		rootElHeight.value = 0;
 		window.document.body.style.setProperty('--MI-minBottomSpacing', '0px');
 	}
 }, {
@@ -88,6 +149,15 @@ watch(rootEl, () => {
 	background: var(--MI_THEME-navBg);
 	color: var(--MI_THEME-navFg);
 	border-top: solid 0.5px var(--MI_THEME-divider);
+	transition: opacity 0.5s, transform 0.5s;
+
+	&.reduceAnimation {
+		transition: opacity 0s, transform 0s;
+	}
+
+	&.showEl {
+		transform: translateY(84.55px);
+	}
 }
 
 .item {

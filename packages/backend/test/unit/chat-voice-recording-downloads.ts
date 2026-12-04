@@ -44,13 +44,13 @@ describe('chat/rooms/voice/recording-result', () => {
 	test('returns null when nothing is remembered', async () => {
 		const f = fixture();
 
-		await expect(f.resultEndpoint.exec({ requestId }, me, null, undefined)).resolves.toBeNull();
+		await expect(f.resultEndpoint.exec({ requestId }, me, null, null)).resolves.toBeNull();
 	});
 
 	test('returns the remembered drive file without converting again', async () => {
 		const f = fixture({ result: { fileId: 'final-file', remainingParts: [] } });
 
-		await expect(f.resultEndpoint.exec({ requestId }, me, null, undefined)).resolves.toEqual({ file: { id: 'final-file' }, download: null });
+		await expect(f.resultEndpoint.exec({ requestId }, me, null, null)).resolves.toEqual({ file: { id: 'final-file' }, download: null });
 		expect(f.driveFilesRepository.findOneBy).toHaveBeenCalledWith({ id: 'final-file', userId: 'me' });
 	});
 
@@ -61,7 +61,7 @@ describe('chat/rooms/voice/recording-result', () => {
 			download: { id: downloadId, userId: 'me', path: '/tmp/kept', name: 'room.mp4', size: 10 },
 		});
 
-		await expect(f.resultEndpoint.exec({ requestId }, me, null, undefined))
+		await expect(f.resultEndpoint.exec({ requestId }, me, null, null))
 			.resolves.toEqual({ file: null, download: { id: downloadId, name: 'room.mp4', size: 10, reason: 'tooLarge' } });
 	});
 
@@ -72,7 +72,7 @@ describe('chat/rooms/voice/recording-result', () => {
 			download: { id: downloadId, userId: 'me', path: '/tmp/kept', name: 'room.mp4', size: 10 },
 		});
 
-		await expect(f.resultEndpoint.exec({ requestId }, me, null, undefined)).resolves.toBeNull();
+		await expect(f.resultEndpoint.exec({ requestId }, me, null, null)).resolves.toBeNull();
 	});
 });
 
@@ -80,7 +80,7 @@ describe('chat/rooms/voice/recording-discard', () => {
 	test('discards a kept download owned by the caller', async () => {
 		const f = fixture({ download: { id: downloadId, userId: 'me', path: '/tmp/kept', name: 'room.mp4', size: 10 } });
 
-		await f.discardEndpoint.exec({ id: downloadId }, me, null, undefined);
+		await f.discardEndpoint.exec({ id: downloadId }, me, null, null);
 
 		expect(f.recordingStorage.removeDownload).toHaveBeenCalledWith(downloadId);
 	});
@@ -88,21 +88,21 @@ describe('chat/rooms/voice/recording-discard', () => {
 	test('treats an already gone download as success', async () => {
 		const f = fixture();
 
-		await expect(f.discardEndpoint.exec({ id: downloadId }, me, null, undefined)).resolves.toBeUndefined();
+		await expect(f.discardEndpoint.exec({ id: downloadId }, me, null, null)).resolves.toBeUndefined();
 		expect(f.recordingStorage.removeDownload).not.toHaveBeenCalled();
 	});
 
 	test('does not reveal or delete another user\'s kept download', async () => {
 		const f = fixture({ download: { id: downloadId, userId: 'someone-else', path: '/tmp/kept', name: 'room.mp4', size: 10 } });
 
-		await expect(f.discardEndpoint.exec({ id: downloadId }, me, null, undefined)).rejects.toMatchObject({ code: 'NO_SUCH_DOWNLOAD' });
+		await expect(f.discardEndpoint.exec({ id: downloadId }, me, null, null)).rejects.toMatchObject({ code: 'NO_SUCH_DOWNLOAD' });
 		expect(f.recordingStorage.removeDownload).not.toHaveBeenCalled();
 	});
 
 	test('discards temporary recording parts owned by the caller', async () => {
 		const f = fixture({ part: { id: partId, userId: 'me' } });
 
-		await f.discardEndpoint.exec({ partIds: [partId] }, me, null, undefined);
+		await f.discardEndpoint.exec({ partIds: [partId] }, me, null, null);
 
 		expect(f.recordingStorage.removePart).toHaveBeenCalledWith(partId);
 	});
@@ -110,14 +110,14 @@ describe('chat/rooms/voice/recording-discard', () => {
 	test('treats an already gone part as success', async () => {
 		const f = fixture();
 
-		await expect(f.discardEndpoint.exec({ partIds: [partId] }, me, null, undefined)).resolves.toBeUndefined();
+		await expect(f.discardEndpoint.exec({ partIds: [partId] }, me, null, null)).resolves.toBeUndefined();
 		expect(f.recordingStorage.removePart).not.toHaveBeenCalled();
 	});
 
 	test('does not delete another user\'s temporary part', async () => {
 		const f = fixture({ part: { id: partId, userId: 'someone-else' } });
 
-		await expect(f.discardEndpoint.exec({ partIds: [partId] }, me, null, undefined)).rejects.toMatchObject({ code: 'NO_SUCH_PART' });
+		await expect(f.discardEndpoint.exec({ partIds: [partId] }, me, null, null)).rejects.toMatchObject({ code: 'NO_SUCH_PART' });
 		expect(f.recordingStorage.removePart).not.toHaveBeenCalled();
 	});
 });

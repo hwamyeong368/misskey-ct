@@ -4,10 +4,10 @@ on:
   workflow_run:
     types: [completed]
     workflows:
-      - Check Misskey JS autogen # check-misskey-js-autogen.yml
+      - Check Misskey JS autogen # check-cherrypick-js-autogen.yml
 
 jobs:
-  comment-misskey-js-autogen:
+  comment-cherrypick-js-autogen:
     runs-on: ubuntu-latest
     # No code is cloned or executed here, so it is safe to hold pull-requests: write
     if: ${{ github.event.workflow_run.event == 'pull_request' }}
@@ -22,7 +22,7 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: misskey-js-autogen-result
+          name: cherrypick-js-autogen-result
           path: result
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
@@ -52,14 +52,14 @@ jobs:
         uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b # v3
         with:
           pr-number: ${{ steps.load-result.outputs.pr-number }}
-          comment-tag: check-misskey-js-autogen
+          comment-tag: check-cherrypick-js-autogen
           message: |-
             Thank you for sending us a great Pull Request! 👍
-            Please regenerate misskey-js type definitions! 🙏
+            Please regenerate cherrypick-js type definitions! 🙏
 
             example:
             ```sh
-            pnpm run build-misskey-js-with-types
+            pnpm run build-cherrypick-js-with-types
             ```
 
       - name: send message
@@ -67,7 +67,7 @@ jobs:
         uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b # v3
         with:
           pr-number: ${{ steps.load-result.outputs.pr-number }}
-          comment-tag: check-misskey-js-autogen
+          comment-tag: check-cherrypick-js-autogen
           mode: delete
           message: "Thank you!"
           create_if_not_exists: false

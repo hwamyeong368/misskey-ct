@@ -40,7 +40,7 @@ docker-compose.yml
 .devcontainer/compose.yml
 !/.devcontainer/compose.yml
 
-# misskey
+# cherrypick
 /build
 built
 built-test

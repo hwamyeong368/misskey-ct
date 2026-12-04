@@ -173,6 +173,7 @@ async function runStep(args) {
 }
 
 if (process.argv.includes('--migrate')) {
+	await runStep(['./scripts/bridge_from_misskey.js']);
 	await runStep([require.resolve('typeorm/cli.js'), 'migration:run', '-d', 'ormconfig.js']);
 }
 

@@ -2,11 +2,22 @@
  * SPDX-FileCopyrightText: Chalk <chalkpe@gmail.com>
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-
-import { describe, expect, test, vi } from 'vitest';
+import { randomUUID } from 'node:crypto';
+import pg from 'pg';
+import { DataSource } from 'typeorm';
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { VoiceRelayConsumerService, type RelayCall } from '@/core/VoiceRelayConsumerService.js';
 import { VoiceRelayError } from '@/core/VoiceRelayClient.js';
+import { VoiceRelayStorage } from '@/core/VoiceRelayStorage.js';
+import { VoiceBackendService } from '@/core/VoiceBackendService.js';
 import type { Config } from '@/config.js';
+import { loadConfig } from '@/config.js';
+
+function backendPid(client: pg.PoolClient): number {
+	const pid: unknown = Reflect.get(client, 'processID');
+	if (typeof pid !== 'number') throw new Error('PostgreSQL client has no backend process ID');
+	return pid;
+}
 
 const provider = (id: string) => ({ id, origin: `https://${id}.test`, enabled: true, validated: true });
 const call = (roomId: string, id: string): RelayCall => ({ roomId, generation: roomId, provider: provider(id), remoteId: roomId, state: 'active', slots: 1 });
@@ -29,22 +40,11 @@ describe('voice relay regressions', () => {
 		const blocked = new Promise<void>(resolve => { unblock = resolve; });
 		const renewed: string[] = [];
 		const { consumer } = fixture([call('slow-room', 'slow'), call('healthy-room', 'healthy')], async (p, _method, path) => {
-			if (path.endsWith('/lease')) {
-				if (p.id === 'slow') await blocked;
-				renewed.push(p.id);
-				return { id: p.id === 'slow' ? 'slow-room' : 'healthy-room', generation: p.id === 'slow' ? 'slow-room' : 'healthy-room', state: 'active' };
-			}
+			if (path.endsWith('/lease')) { if (p.id === 'slow') await blocked; renewed.push(p.id); return { id: p.id === 'slow' ? 'slow-room' : 'healthy-room', generation: p.id === 'slow' ? 'slow-room' : 'healthy-room', state: 'active' }; }
 			return { events: [], cursor: '0', gap: false };
 		});
-		try {
-			await consumer.poll();
-			await vi.waitFor(() => expect(renewed).toContain('healthy'));
-			expect(renewed).not.toContain('slow');
-		} finally {
-			unblock();
-		}
+		try { await consumer.poll(); await vi.waitFor(() => expect(renewed).toContain('healthy')); expect(renewed).not.toContain('slow'); } finally { unblock(); }
 	});
-
 	test('failed event feed marks every current room of that provider unavailable', async () => {
 		const calls = [call('one', 'broken'), call('two', 'broken')];
 		calls.forEach(c => { c.renewedAt = Date.now(); });
@@ -56,28 +56,23 @@ describe('voice relay regressions', () => {
 			const room = path.includes('/one/') ? 'one' : 'two';
 			return { allocationId: room, generation: room, state: 'active', participants: [], revision: '1' };
 		});
-		const changed: string[] = [];
-		consumer.changes.on('change', room => changed.push(room));
+		const changed: string[] = []; consumer.changes.on('change', room => changed.push(room));
 		await (consumer as any).pollProvider(calls);
 		expect(values.get('allocation:one').unavailable).toBe(true);
 		expect(values.get('allocation:two').unavailable).toBe(true);
 		expect(values.get('allocation:three').unavailable).toBeUndefined();
 		expect(changed.sort()).toEqual(['one', 'two']);
-		failing = false;
-		await (consumer as any).pollProvider(calls);
+		failing = false; await (consumer as any).pollProvider(calls);
 		expect(values.get('allocation:one').unavailable).toBe(false);
 		expect(values.get('allocation:two').unavailable).toBe(false);
 	});
-
 	test('ambiguous allocation timeout retries the same generation and provider', async () => {
 		const pending = { ...call('pending', 'relay'), state: 'pending' as const, remoteId: undefined };
-		let posts = 0;
-		const generations: string[] = [];
+		let posts = 0; const generations: string[] = [];
 		const { consumer, values } = fixture([pending], async (_p, method, path, body) => {
 			if (method === 'GET' && path.includes('/allocations?')) throw new VoiceRelayError('NOT_FOUND', 404);
 			if (method === 'POST' && path.endsWith('/allocations')) {
-				generations.push(body.generation);
-				posts++;
+				generations.push(body.generation); posts++;
 				if (posts === 1) throw new VoiceRelayError('PROVIDER_UNAVAILABLE');
 				return { id: 'remote', generation: body.generation, reservedSlots: 1, state: 'active' };
 			}
@@ -88,16 +83,10 @@ describe('voice relay regressions', () => {
 		expect((await consumer.ensure('pending', 1)).remoteId).toBe('remote');
 		expect(generations).toEqual(['pending', 'pending']);
 	});
-
 	test('429 ending is retained and retried before the room can be reassigned', async () => {
-		const current = call('one', 'relay');
-		let deletions = 0;
+		const current = call('one', 'relay'); let deletions = 0;
 		const { consumer, values } = fixture([current], async (_p, method, path) => {
-			if (method === 'DELETE') {
-				deletions++;
-				if (deletions === 1) throw new VoiceRelayError('RATE_LIMITED', 429);
-				return { id: 'one', generation: 'one', state: 'ended' };
-			}
+			if (method === 'DELETE') { deletions++; if (deletions === 1) throw new VoiceRelayError('RATE_LIMITED', 429); return { id: 'one', generation: 'one', state: 'ended' }; }
 			if (path.endsWith('/snapshot')) return { allocationId: 'one', generation: 'one', state: 'active', participants: [], revision: '1' };
 			if (path.endsWith('/events')) return { events: [], cursor: '1', gap: false };
 			throw new Error('unexpected request');
@@ -108,6 +97,80 @@ describe('voice relay regressions', () => {
 		await (consumer as any).pollProvider([current]);
 		expect(deletions).toBe(2);
 		expect(values.get('allocation:one').state).toBe('ended');
+	});
+});
+
+describe.skipIf(!process.env.VOICE_RELAY_TEST_DATABASE_URL)('voice relay storage with PostgreSQL', () => {
+	const url = new URL(process.env.VOICE_RELAY_TEST_DATABASE_URL ?? 'postgres://localhost/test');
+	const schema = `storage_${randomUUID().replaceAll('-', '')}`;
+	const schemaAdmin = new pg.Pool({ connectionString: url.toString() });
+	let config: Config;
+	beforeAll(async () => { config = { ...loadConfig(), db: { host: url.hostname, port: Number(url.port), db: url.pathname.slice(1), user: decodeURIComponent(url.username), pass: decodeURIComponent(url.password), extra: { options: `-c search_path=${schema}` } } }; await schemaAdmin.query(`CREATE SCHEMA ${schema}`); });
+	afterAll(async () => { await schemaAdmin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`); await schemaAdmin.end(); });
+	test('configured connection options select the isolated schema', async () => {
+		const storage = new VoiceRelayStorage(config);
+		try { expect((await storage.query('SELECT current_schema() AS schema')).rows[0].schema).toBe(schema); } finally { await storage.onApplicationShutdown(); }
+	});
+	test('idle backend termination is handled and the pool recovers', async () => {
+		const storage = new VoiceRelayStorage(config); const admin = new pg.Pool({ connectionString: url.toString() });
+		try {
+			const client = await storage.pool.connect(); const pid = backendPid(client); client.release();
+			const hasHandler = storage.pool.listenerCount('error') > 0;
+			storage.pool.on('error', () => {});
+			await admin.query('SELECT pg_terminate_backend($1)', [pid]);
+			await vi.waitFor(() => expect(storage.pool.totalCount).toBe(0));
+			expect((await storage.query('SELECT 1 AS n')).rows[0].n).toBe(1);
+			expect(hasHandler).toBe(true);
+		} finally { await storage.onApplicationShutdown(); await admin.end(); }
+	});
+	test('checked-out backend termination is handled and discarded', async () => {
+		const storage = new VoiceRelayStorage(config); const admin = new pg.Pool({ connectionString: url.toString() });
+		let client: pg.PoolClient | undefined;
+		storage.pool.on('acquire', c => { client = c; });
+		try {
+			await expect(storage.lock('checked-out-test', async () => {
+				client!.on('error', () => {});
+				await admin.query('SELECT pg_terminate_backend($1)', [backendPid(client!)]);
+				await vi.waitFor(() => expect((client as any)._queryable).toBe(false));
+			})).rejects.toThrow();
+			expect(storage.pool.totalCount).toBe(0);
+			expect((await storage.query('SELECT 1 AS n')).rows[0].n).toBe(1);
+		} finally { await storage.onApplicationShutdown(); await admin.end(); }
+	});
+	test('unlock failure releases and discards the connection', async () => {
+		const storage = new VoiceRelayStorage(config);
+		let client: pg.PoolClient | undefined;
+		try {
+			client = await storage.pool.connect(); const original = client.query.bind(client);
+			vi.spyOn(client, 'query').mockImplementation(((sql: string, ...args: any[]) => sql.includes('pg_advisory_unlock') ? Promise.reject(new Error('unlock failed')) : (original as any)(sql, ...args)) as any);
+			client.release();
+			await expect(storage.lock('unlock-test', async () => {})).rejects.toThrow('unlock failed');
+			expect(storage.pool.totalCount).toBe(0);
+			expect((await storage.query('SELECT 1 AS n')).rows[0].n).toBe(1);
+		} finally { if (storage.pool.totalCount && !storage.pool.idleCount) client?.release(true); await storage.onApplicationShutdown(); }
+	});
+	test('consumer admissions share provider pool headroom', async () => {
+		const storage = new VoiceRelayStorage(config);
+		(storage.pool.options as any).connectionTimeoutMillis = 300;
+		let unblock!: () => void; const hold = new Promise<void>(resolve => { unblock = resolve; });
+		const relay = { storage, rtc: async (raw: string) => { const id = new URL(raw, 'https://local.test').searchParams.get('access_token')!; return { roomId: id, generation: 'g', remoteId: id }; }, get: async (id: string) => ({ state: 'active', generation: 'g', remoteId: id }) } as any;
+		const voice = new VoiceBackendService({ ...config, url: 'https://local.test' }, relay, new DataSource({ type: 'postgres', url: url.toString() }));
+		let entered = 0;
+		const attempts = Array.from({ length: 6 }, (_, i) => voice.withRtcAdmission(`/rtc?access_token=room${i}`, async () => { entered++; await hold; }));
+		const settled = Promise.allSettled(attempts);
+		try { await vi.waitFor(() => expect(entered).toBeGreaterThanOrEqual(4)); expect((await storage.pool.query('SELECT 1 AS n')).rows[0].n).toBe(1); } finally { unblock(); await settled; await storage.onApplicationShutdown(); }
+	});
+
+	test('consumer preserves the original error when unlock also fails', async () => {
+		const storage = new VoiceRelayStorage(config); let client: pg.PoolClient | undefined;
+		try {
+			client = await storage.pool.connect(); const query = client.query.bind(client);
+			vi.spyOn(client, 'query').mockImplementation(((sql: string, ...args: any[]) => sql.includes('pg_advisory_unlock') ? Promise.reject(new Error('unlock failed')) : (query as any)(sql, ...args)) as any);
+			client.release();
+			const run = async () => { throw new Error('original failure'); };
+			await expect(storage.lock('failure', run)).rejects.toThrow('original failure');
+			expect((await storage.pool.query('SELECT 1 AS n')).rows[0].n).toBe(1);
+		} finally { await storage.onApplicationShutdown(); }
 	});
 });
 
@@ -199,10 +262,7 @@ test('confirmed capacity rejection moves to the next provider', async () => {
 	const { consumer, values } = fixture([], async (p, method, path, body) => {
 		if (path.endsWith('/capacity')) return { protocolVersion: 1, enabled: true, accepting: true, maxSlots: 10, reservedSlots: 0, remainingSlots: 10, remainingRooms: 10 };
 		if (method === 'GET') throw new VoiceRelayError('NOT_FOUND', 404);
-		if (!rejected) {
-			rejected = p.id;
-			throw new VoiceRelayError('CAPACITY_EXCEEDED', 429);
-		}
+		if (!rejected) { rejected = p.id; throw new VoiceRelayError('CAPACITY_EXCEEDED', 429); }
 		expect(p.id).not.toBe(rejected);
 		return { id: 'remote', generation: body.generation, state: 'active', reservedSlots: body.slots };
 	});
@@ -244,53 +304,46 @@ test('provider secret can be saved, retained on edit and replaced without appear
 });
 
 test('an old connection check cannot validate a newly replaced secret', async () => {
-	const { consumer, values } = fixture([], async () => ({}));
-	Object.assign(consumer, { config: { url: 'https://consumer.test' } });
-	Object.assign(consumer.client, { originOf: (origin: string) => origin });
-	const draft = { id: 'rotation', origin: 'https://relay.test', enabled: true };
-	await consumer.saveProvider({ ...draft, secret: 'a'.repeat(64) } as any);
-	let release!: () => void;
-	const gate = new Promise<void>(resolve => { release = resolve; });
-	let entered!: () => void;
-	const started = new Promise<void>(resolve => { entered = resolve; });
-	vi.spyOn(consumer, 'capacity').mockImplementation(async () => {
-		entered();
-		await gate;
-		return { enabled: true, accepting: true, maxSlots: 10, reservedSlots: 0, remainingSlots: 10, remainingRooms: 1 };
-	});
-	const check = consumer.checkProvider('rotation');
-	await started;
-	await consumer.saveProvider({ ...draft, secret: 'b'.repeat(64) } as any);
-	release();
-	await check;
-	expect(values.get('providers')[0].validated).toBe(false);
+ const { consumer, values } = fixture([], async () => ({}));
+ Object.assign(consumer, { config: { url: 'https://consumer.test' } });
+ Object.assign(consumer.client, { originOf: (origin: string) => origin });
+ const draft = { id: 'rotation', origin: 'https://relay.test', enabled: true };
+ await consumer.saveProvider({ ...draft, secret: 'a'.repeat(64) } as any);
+ let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; });
+ let entered!: () => void; const started = new Promise<void>(resolve => { entered = resolve; });
+ vi.spyOn(consumer, 'capacity').mockImplementation(async () => { entered(); await gate; return { enabled: true, accepting: true, maxSlots: 10, reservedSlots: 0, remainingSlots: 10, remainingRooms: 1 }; });
+ const check = consumer.checkProvider('rotation');
+ await started;
+ await consumer.saveProvider({ ...draft, secret: 'b'.repeat(64) } as any);
+ release(); await check;
+ expect(values.get('providers')[0].validated).toBe(false);
 });
 
 test('pending capacity recovery fences the old generation before selecting another provider', async () => {
-	const pending = { ...call('move', 'old'), state: 'pending' as const, remoteId: undefined };
-	const operations: string[] = [];
-	const { consumer, values } = fixture([pending], async (p, method, path, body) => {
-		operations.push(`${p.id}:${method}:${path.split('?')[0]}`);
-		if (path.endsWith('/capacity')) return { protocolVersion: 1, enabled: true, accepting: p.id !== 'old', maxSlots: 10, reservedSlots: 0, remainingSlots: 10, remainingRooms: 10, capabilities: { cancelPending: true } };
-		if (method === 'GET') throw new VoiceRelayError('NOT_FOUND', 404);
-		if (path.endsWith('/allocations/cancel')) return { state: 'ended' };
-		if (p.id === 'old') throw new VoiceRelayError('CAPACITY_EXCEEDED', 429);
-		return { id: 'new-remote', generation: body.generation, state: 'active', reservedSlots: body.slots };
-	});
-	values.set('providers', [provider('old'), provider('new')]);
-	const result = await consumer.ensure('move', 1);
-	expect(result.provider.id).toBe('new');
-	expect(result.generation).not.toBe(pending.generation);
-	expect(operations.indexOf('old:POST:/voice-relay/v1/allocations/cancel')).toBeLessThan(operations.indexOf('new:POST:/voice-relay/v1/allocations'));
+ const pending = { ...call('move', 'old'), state: 'pending' as const, remoteId: undefined };
+ const operations: string[] = [];
+ const { consumer, values } = fixture([pending], async (p, method, path, body) => {
+  operations.push(`${p.id}:${method}:${path.split('?')[0]}`);
+  if (path.endsWith('/capacity')) return { protocolVersion: 1, enabled: true, accepting: p.id !== 'old', maxSlots: 10, reservedSlots: 0, remainingSlots: 10, remainingRooms: 10, capabilities: { cancelPending: true } };
+  if (method === 'GET') throw new VoiceRelayError('NOT_FOUND', 404);
+  if (path.endsWith('/allocations/cancel')) return { state: 'ended' };
+  if (p.id === 'old') throw new VoiceRelayError('CAPACITY_EXCEEDED', 429);
+  return { id: 'new-remote', generation: body.generation, state: 'active', reservedSlots: body.slots };
+ });
+ values.set('providers', [provider('old'), provider('new')]);
+ const result = await consumer.ensure('move', 1);
+ expect(result.provider.id).toBe('new');
+ expect(result.generation).not.toBe(pending.generation);
+ expect(operations.indexOf('old:POST:/voice-relay/v1/allocations/cancel')).toBeLessThan(operations.indexOf('new:POST:/voice-relay/v1/allocations'));
 });
 
 test('failed pending cancellation keeps the original provider and generation', async () => {
-	const pending = { ...call('stuck', 'old'), state: 'pending' as const, remoteId: undefined };
-	const { consumer, values } = fixture([pending], async (_p, method, path) => {
-		if (path.endsWith('/capacity')) return { protocolVersion: 1, enabled: true, accepting: true, maxSlots: 10, reservedSlots: 0, remainingSlots: 10, remainingRooms: 10, capabilities: { cancelPending: true } };
-		if (method === 'GET') throw new VoiceRelayError('NOT_FOUND', 404);
-		throw new VoiceRelayError('PROVIDER_UNAVAILABLE', 503);
-	});
-	await expect(consumer.end('stuck')).rejects.toMatchObject({ code: 'PROVIDER_UNAVAILABLE' });
-	expect(values.get('allocation:stuck')).toMatchObject({ state: 'pending', generation: 'stuck', provider: { id: 'old' } });
+ const pending = { ...call('stuck', 'old'), state: 'pending' as const, remoteId: undefined };
+ const { consumer, values } = fixture([pending], async (_p, method, path) => {
+  if (path.endsWith('/capacity')) return { protocolVersion: 1, enabled: true, accepting: true, maxSlots: 10, reservedSlots: 0, remainingSlots: 10, remainingRooms: 10, capabilities: { cancelPending: true } };
+  if (method === 'GET') throw new VoiceRelayError('NOT_FOUND', 404);
+  throw new VoiceRelayError('PROVIDER_UNAVAILABLE', 503);
+ });
+ await expect(consumer.end('stuck')).rejects.toMatchObject({ code: 'PROVIDER_UNAVAILABLE' });
+ expect(values.get('allocation:stuck')).toMatchObject({ state: 'pending', generation: 'stuck', provider: { id: 'old' } });
 });

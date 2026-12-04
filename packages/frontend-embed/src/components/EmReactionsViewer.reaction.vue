@@ -15,7 +15,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import EmReactionIcon from '@/components/EmReactionIcon.vue';
 
 const props = defineProps<{
@@ -29,11 +29,11 @@ const props = defineProps<{
 <style lang="scss" module>
 .root {
 	display: inline-flex;
-	height: 42px;
+	height: 38px;
 	margin: 2px;
-	padding: 0 6px;
-	font-size: 1.5em;
-	border-radius: 6px;
+	padding: 0 12px;
+	font-size: 1.35em;
+	border-radius: 999px;
 	align-items: center;
 	justify-content: center;
 
@@ -41,7 +41,7 @@ const props = defineProps<{
 		background: var(--MI_THEME-buttonBg);
 
 		&:hover {
-			background: rgba(0, 0, 0, 0.1);
+			background: var(--MI_THEME-buttonHoverBg, rgba(0, 0, 0, 0.1));
 		}
 	}
 
@@ -50,24 +50,24 @@ const props = defineProps<{
 	}
 
 	&.small {
-		height: 32px;
+		height: 30px;
 		font-size: 1em;
-		border-radius: 4px;
 
 		> .count {
 			font-size: 0.9em;
-			line-height: 32px;
+			line-height: 22px;
 		}
 	}
 
 	&.large {
-		height: 52px;
-		font-size: 2em;
-		border-radius: 8px;
+		height: 46px;
+		font-size: 1.8em;
+		border-radius: 4px 16px;
 
 		> .count {
 			font-size: 0.6em;
-			line-height: 52px;
+			line-height: 50px;
+			margin: 0 0 0 8px;
 		}
 	}
 
@@ -92,8 +92,8 @@ const props = defineProps<{
 }
 
 .count {
-	font-size: 0.7em;
-	line-height: 42px;
-	margin: 0 0 0 4px;
+	font-size: 0.9em;
+	line-height: 32px;
+	margin: 0 0 0 5px;
 }
 </style>

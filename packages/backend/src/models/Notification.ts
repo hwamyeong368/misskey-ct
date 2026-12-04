@@ -6,12 +6,13 @@
 import { userExportableEntities } from '@/types.js';
 import { MiUser } from './User.js';
 import { MiNote } from './Note.js';
+import { MiUserGroupInvitation } from './UserGroupInvitation.js';
 import { MiAccessToken } from './AccessToken.js';
 import { MiRole } from './Role.js';
 import { MiDriveFile } from './DriveFile.js';
 import { MiNoteDraft } from './NoteDraft.js';
 
-// misskey-js の notificationTypes と同期すべし
+// cherrypick-js の notificationTypes と同期すべし
 export type MiNotification = {
 	type: 'note';
 	id: string;
@@ -94,6 +95,12 @@ export type MiNotification = {
 	notifierId: MiUser['id'];
 	message: string | null;
 } | {
+	type: 'groupInvited';
+	id: string;
+	createdAt: string;
+	notifierId: MiUser['id'];
+	userGroupInvitationId: MiUserGroupInvitation['id'];
+} | {
 	type: 'roleAssigned';
 	id: string;
 	createdAt: string;
@@ -119,6 +126,7 @@ export type MiNotification = {
 	type: 'login';
 	id: string;
 	createdAt: string;
+	userIp: string;
 } | {
 	type: 'createToken';
 	id: string;
@@ -170,4 +178,10 @@ export type MiGroupedNotification = MiNotification | {
 	createdAt: string;
 	noteId: MiNote['id'];
 	userIds: string[];
+} | {
+	type: 'note:grouped';
+	id: string;
+	createdAt: string;
+	notifierIds: MiUser['id'][];
+	noteIds: string[];
 };

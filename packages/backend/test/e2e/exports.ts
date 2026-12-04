@@ -9,7 +9,7 @@ import * as assert from 'assert';
 import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest';
 import { api, origin, port, post, signup, startJobQueue, uploadFile } from '../utils.js';
 import type { INestApplicationContext } from '@nestjs/common';
-import type * as misskey from 'misskey-js';
+import type * as misskey from 'cherrypick-js';
 
 describe('export-clips', () => {
 	let queue: INestApplicationContext;

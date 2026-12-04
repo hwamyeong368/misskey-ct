@@ -8,18 +8,645 @@ export interface Locale extends ILocale {
      */
     "_lang_": string;
     /**
+     * このアカウントを承認してもよろしいですか？
+     */
+    "approveConfirm": string;
+    /**
+     * 新規ユーザーの承認が必要
+     */
+    "approvalRequiredForSignup": string;
+    /**
+     * 承認する
+     */
+    "approveAccount": string;
+    /**
+     * 拒否と削除
+     */
+    "denyAccount": string;
+    /**
+     * 承認済み
+     */
+    "approved": string;
+    /**
+     * 承認されていない
+     */
+    "notApproved": string;
+    /**
+     * 承認状況
+     */
+    "approvalStatus": string;
+    /**
+     * このインスタンスは、登録理由を指定したユーザーのみを受け入れています。
+     */
+    "approvalRequiredToRegister": string;
+    /**
+     * 承認待ちのユーザーがいる。
+     */
+    "pendingUserApprovals": string;
+    /**
+     * 登録承認
+     */
+    "approvals": string;
+    /**
+     * このアカウントは永久に削除されます。続けましょうか？
+     */
+    "deleteThisAccountConfirm": string;
+    /**
+     * 登録理由
+     */
+    "signupReason": string;
+    /**
+     * 内容比較
+     */
+    "compareContent": string;
+    /**
+     * 修正履歴
+     */
+    "editHistory": string;
+    /**
+     * 全リノート解除
+     */
+    "unRenoteAll": string;
+    /**
+     * 全リノート解除
+     */
+    "unRenoteAllConfirm": string;
+    /**
+     * このノートのすべてのリノットを削除しようとしています。実行しますか？
+     */
+    "unRenoteAllConfirmDescription": string;
+    /**
+     * 既にリノートしました
+     */
+    "alreadyRenotedConfirm": string;
+    /**
+     * このノートは既にリノートしました。もう一度リノートしますか？
+     */
+    "alreadyRenotedConfirmDescription": string;
+    /**
+     * Mastodonなど、一部のソフトウェアは最初のリノートのみを処理するため、それ以降のリノートは表示されないことがあります。
+     */
+    "alreadyRenotedConfirmCaption": string;
+    /**
+     * ノート自動削除
+     */
+    "autoDeleteNotes": string;
+    /**
+     * 指定した期間が経過したノートを自動的に削除します。
+     */
+    "autoDeleteNotesDescription": string;
+    /**
+     * 自動削除期間
+     */
+    "autoDeleteNotesAfterDays": string;
+    /**
+     * この期間が経過したノートが自動的に削除されます。無効にするには空欄にしてください。
+     */
+    "autoDeleteNotesAfterDaysDescription": string;
+    /**
+     * お気に入りのノートを保護
+     */
+    "autoDeleteKeepFavorites": string;
+    /**
+     * お気に入りに追加したノートは自動削除されません。
+     */
+    "autoDeleteKeepFavoritesDescription": string;
+    /**
+     * この操作は取り消せません。削除されたノートは復元できません。
+     */
+    "autoDeleteNotesWarning": string;
+    /**
+     * {x}に削除が予約されています
+     */
+    "scheduledToDeleteOnX": ParameterizedString<"x">;
+    /**
+     * ノートの本文を離して表示
+     */
+    "showGapBodyOfTheNote": string;
+    /**
+     * {user}さんに返信
+     */
+    "replyTo": ParameterizedString<"user">;
+    /**
+     * すべてのリノートの省略
+     */
+    "forceCollapseAllRenotes": string;
+    /**
+     * キャット付きのみ
+     */
+    "showCatOnly": string;
+    /**
+     * Playへの追加許可
+     */
+    "additionalPermissionsForFlash": string;
+    /**
+     * このPlayは以下の権限を要求しています
+     */
+    "thisFlashRequiresTheFollowingPermissions": string;
+    /**
+     * このPlayによるアカウントへのアクセスを許可しますか？
+     */
+    "doYouWantToAllowThisPlayToAccessYourAccount": string;
+    /**
+     * プロフィールを翻訳する
+     */
+    "translateProfile": string;
+    /**
+     * 外部サイトへのリンク警告 除外リスト
+     */
+    "trustedLinkUrlPatterns": string;
+    /**
+     * スペースで区切るとAND指定になり、改行で区切るとOR指定になります。スラッシュで囲むと正規表現になります。ドメイン名だけ書くと後方一致になります。
+     */
+    "trustedLinkUrlPatternsDescription": string;
+    /**
+     * 開く
+     */
+    "open": string;
+    /**
+     * 私または相手がリノートしたすべてのノートをたたんで表示します。
+     */
+    "forceCollapseAllRenotesDescription": string;
+    /**
+     * robots.txtの上書き
+     */
+    "overrideRobotsTxt": string;
+    /**
+     * robots.txtの内容を上書きします。最大2048文字です。
+     */
+    "overrideRobotsTxtDescription": string;
+    /**
+     * アイコンの形設定の連合
+     */
+    "setFederationAvatarShape": string;
+    /**
+     * この設定をオンにすると、自分のアイコンの形(円形、四角形)をローカルユーザ及び遠隔ユーザに連合させることができ、対応するサーバのユーザは、機能を使用している場合は、そのユーザが指定したアイコンの形に見えるようになります。 オフにすると、すべてのユーザーが私が設定したアイコンの形に見えます。
+     */
+    "setFederationAvatarShapeDescription": string;
+    /**
+     * キーボードショートカット
+     */
+    "keyboardShortcuts": string;
+    /**
+     * アカウント整理
+     */
+    "truncateAccount": string;
+    /**
+     * ダイレクトメッセージと固定されたノートに関連付けられているファイルを除くすべてのノートとファイルが削除されます。それでも続行しますか？
+     */
+    "truncateAccountConfirm": string;
+    /**
+     * バブルタイムライン
+     */
+    "bubbleTimeline": string;
+    /**
+     * このオプションを有効にし、モデレーションに移動して、表示するサーバを設定します。
+     */
+    "bubbleTimelineDescription": string;
+    /**
+     * バブルタイムラインに表示するサーバのホスト名を改行で区切って設定します。
+     */
+    "bubbleInstancesDescription": string;
+    /**
+     * いいねボタンで使うリアクションを選択
+     */
+    "selectReaction": string;
+    /**
+     * モデレーターが一定期間非アクティブになったとき、新規登録を無効化
+     */
+    "disableRegistrationWhenInactive": string;
+    /**
+     * モデレーターが一定期間非アクティブになったとき、「パブリック投稿の許可」を無効化
+     */
+    "disablePublicNoteWhenInactive": string;
+    /**
+     * ブロックされています
+     */
+    "youBlocked": string;
+    /**
+     * {user}さんのフォローやポストの表示はできません。
+     */
+    "youBlockedDescription": ParameterizedString<"user">;
+    /**
+     * {n}個の投稿が予約されたノートがあります。
+     */
+    "thereIsSchedulePost": ParameterizedString<"n">;
+    /**
+     * 一定時間が経過した後に接続したときに歓迎メッセージを表示
+     */
+    "welcomeBackToast": string;
+    /**
+     * 入力された文字数が多すぎます
+     */
+    "invalidTextLengthError": string;
+    /**
+     * 文字数が{limitValue}文字に制限されています。現在入力された文字数は{value}文字です。
+     */
+    "invalidTextLengthDescription": ParameterizedString<"limitValue" | "value">;
+    /**
+     * 返信を自動でもっと見る
+     */
+    "autoLoadMoreReplies": string;
+    /**
+     * 会話を自動でもっと見る
+     */
+    "autoLoadMoreConversation": string;
+    /**
+     * 自動翻訳
+     */
+    "useAutoTranslate": string;
+    /**
+     * 自動翻訳機能を有効にすると、タイムラインのすべてのノートが自動的に翻訳され、これにより翻訳サービス提供者が設定したAPI制限ポリシーにより、翻訳機能を一時的に使用できなくなる可能性があります。
+     *
+     * <b>それでも続けましょうか？</b>
+     */
+    "useAutoTranslateDescription": string;
+    /**
+     * サーバー管理者が{name}を使用できないように設定しました。
+     * {name}を使用するには、サーバー管理者にお問い合わせください。
+     */
+    "cantUseThisFunctionDescription": ParameterizedString<"name">;
+    /**
+     * 有効にすると、再利用できるときに{name}を適用します。
+     */
+    "cantUseThisFunctionCaption": ParameterizedString<"name">;
+    /**
+     * ノートを作成
+     */
+    "postNote": string;
+    /**
+     * 下のナビゲーションバー
+     */
+    "bottomNavbar": string;
+    /**
+     * この設定は、モバイル環境でのみ使用できます。
+     */
+    "bottomNavbarDescription": string;
+    /**
+     * ノートの削除を予約
+     */
+    "scheduledNoteDelete": string;
+    /**
+     * QRコードを取得
+     */
+    "getQRCode": string;
+    /**
+     * カスタムスプラッシュテキスト
+     */
+    "customSplashText": string;
+    /**
+     * ロード画面に表示されるテキストを設定します。改行で区切って複数設定できます。
+     */
+    "customSplashTextDescription": string;
+    /**
+     * キャプション未設定案内
+     */
+    "showNoAltWarning": string;
+    /**
+     * 画像に代替テキストが設定されていない場合に警告を表示する
+     */
+    "showNoAltWarningDescription": string;
+    /**
+     * メディアタブをグリッドレイアウトに変更
+     */
+    "filesGridLayoutInUserPage": string;
+    /**
+     * この設定をオンにすると、ユーザーページのメディアタブがアルバム形式で表示されます。
+     * オフにすると、元のノートのタイムラインに変更されます。
+     */
+    "filesGridLayoutInUserPageDescription": string;
+    /**
+     * 返信対象ノートを表示
+     */
+    "showReplyTargetNote": string;
+    /**
+     * 返信対象ノートを半透明に表示
+     */
+    "showReplyTargetNoteInSemiTransparent": string;
+    /**
+     * ノートにアクションボタンを表示
+     */
+    "noteFooterButton": string;
+    /**
+     * 返信のスマート省略
+     */
+    "collapseReplies": string;
+    /**
+     * 返信で作成されたノートをたたんで表示します。
+     * リアクションしたノートは影響を受けません。
+     */
+    "collapseRepliesDescription": string;
+    /**
+     * {user}が返信を作成しました
+     */
+    "repliedBy": ParameterizedString<"user">;
+    /**
+     * 内容の長いノートを省略して表示
+     */
+    "collapseLongNoteContent": string;
+    /**
+     * 「内容を隠す」で設定した内容を常に表示する
+     */
+    "alwaysShowCw": string;
+    /**
+     * リノートの公開範囲を指定
+     */
+    "forceRenoteVisibilitySelector": string;
+    /**
+     * CherryPick研究室
+     */
+    "cherrypickLabs": string;
+    /**
+     * まだ開発中の機能を試してみませんか。一部の機能はちゃんと動かないかもしれません。
+     */
+    "cherrypickLabsDescription": string;
+    /**
+     * リンクをコピーしました！
+     */
+    "copiedLink": string;
+    /**
+     * 内容をコピーしました！
+     */
+    "copiedContent": string;
+    /**
+     * ようこそ！
+     */
+    "welcome": string;
+    /**
+     * CherryPickへの移行が完了しました！
+     */
+    "cherrypickMigrated": string;
+    /**
+     * キャッシュクリアのご案内
+     */
+    "cherrypickMigratedCacheClearTitle": string;
+    /**
+     * このサーバーは<b>Misskey</b>または<b>CherryPick v4.3.0以前</b>のバージョンから移行されました。
+     * バージョン管理方式が異なり、残っているキャッシュが問題を引き起こす可能性があるため、移行後、最初の接続時にキャッシュを削除する作業を行う必要があります。
+     *
+     * この作業は最初一度だけ行われます。
+     */
+    "cherrypickMigratedCacheClear": string;
+    /**
+     * リノートの公開範囲オプションを表示
+     */
+    "showRenoteVisibilitySelector": string;
+    /**
+     * この機能は現在使用できません。
+     */
+    "cannotBeUsedFunc": string;
+    /**
+     * 大きさ
+     */
+    "scale": string;
+    /**
+     * 不透明度
+     */
+    "opacity": string;
+    /**
+     * 編集済み: {date} {time}
+     */
+    "noteUpdatedAt": ParameterizedString<"date" | "time">;
+    /**
+     * リアクションを編集
+     */
+    "editReaction": string;
+    /**
+     * リアクションを削除
+     */
+    "removeReaction": string;
+    /**
+     * ニャ化を表示しない
+     */
+    "noNyaization": string;
+    /**
+     * ニャ化を含めて表示する
+     */
+    "revertNoNyaization": string;
+    /**
+     * テキストのソースを表示する
+     */
+    "viewTextSource": string;
+    /**
+     * ノート編集を続行しますか？
+     */
+    "disableNoteEditConfirm": string;
+    /**
+     * ノート編集に対応しているソフトウェア<small>（Mastodon、CherryPick、FireFishなど）</small>でのみ、編集された内容と履歴を見ることができます。
+     * ノート編集に対応していないソフトウェアでは、ノートを編集する前の内容が表示されるので、すべての連合サーバーで修正した内容を反映させたい場合は、<b>「削除して編集」</b>でノートを書き直してください。
+     */
+    "disableNoteEditConfirmWarn": string;
+    /**
+     * ノートを編集する
+     */
+    "disableNoteEditOk": string;
+    /**
+     * センシティブなメディアを開くとき
+     */
+    "nsfwOpenBehavior": string;
+    /**
+     * プロフィールを表示
+     */
+    "previewNoteProfile": string;
+    /**
+     * ノートを編集しました。
+     */
+    "noteEdited": string;
+    /**
+     * ノートの保存しました。
+     */
+    "noteDrafted": string;
+    /**
+     * ノートの投稿を予約しました。
+     */
+    "createSchedulePost": string;
+    /**
+     * モーダル背景色を削除
+     */
+    "removeModalBgColorForBlur": string;
+    /**
+     * このリリースをスキップする
+     */
+    "skipThisVersion": string;
+    /**
+     * プレリリース版の通知を受け取る
+     */
+    "enableReceivePrerelease": string;
+    /**
+     * 未発売バージョンのCherryPickを利用しています！
+     */
+    "youAreRunningBetaClient": string;
+    /**
+     * CherryPickアップデート
+     */
+    "cherrypickUpdate": string;
+    /**
+     * すべてのメディアノートを省略して表示
+     */
+    "allMediaNoteCollapse": string;
+    /**
+     * 「インタラクト時に再生」に設定すると、画像の上にマウスを置いたり、画像をタッチすると再生されます。
+     */
+    "showingAnimatedImagesDescription": string;
+    /**
+     * 返信に投稿フォームを表示する
+     */
+    "showFixedPostFormInReplies": string;
+    /**
+     * デスクトップとタブレット環境でのみ表示されます。
+     */
+    "showFixedPostFormInRepliesDescription": string;
+    /**
+     * リノートと引用ボタンを分けて表示する
+     */
+    "renoteQuoteButtonSeparation": string;
+    /**
+     * 通知で返信があるノートの親ノートを表示する
+     */
+    "showReplyInNotification": string;
+    /**
+     * ノートに詳細表示ボタンを表示する
+     */
+    "infoButtonForNoteActions": string;
+    /**
+     * オプション「ノートの操作部をホバー時のみ表示する」をオンにしたときに適用されます。
+     */
+    "infoButtonForNoteActionsDescription": string;
+    /**
+     * 「サーバーのマシン情報を公開する」設定がオフになっています。
+     * サーバーメトリクスを表示するには、「コントロールパネル → その他」で「サーバーのマシン情報を公開する」設定を有効にしてください。
+     */
+    "disabledServerMachineStats": string;
+    /**
+     * 初期設定のリプレイ
+     */
+    "replayUserSetupDialog": string;
+    /**
+     * チュートリアルのリプレイ
+     */
+    "replayTutorial": string;
+    /**
+     * にゃん！
+     */
+    "nya": string;
+    /**
+     * 一つだけ追加
+     */
+    "addSingle": string;
+    /**
+     * 複数追加
+     */
+    "addMultiple": string;
+    /**
+     * サブノートにアクションボタンを表示
+     */
+    "showSubNoteFooterButton": string;
+    /**
+     * この設定を有効にすると、返信があるノートの親ノートにアクションボタンを表示します。
+     */
+    "showSubNoteFooterButtonDescription": string;
+    /**
+     * フォローしました！
+     */
+    "alreadyFollowed": string;
+    /**
+     * ノート時刻を日付で表示
+     */
+    "enableMarkByDate": string;
+    /**
+     * Renoteしますか？
+     */
+    "renoteConfirm": string;
+    /**
+     * この設定は「設定 → CherryPick」で変更できます。
+     */
+    "renoteConfirmDescription": string;
+    /**
+     * 全ての招待コードを失効する
+     */
+    "inviteRevoke": string;
+    /**
+     * 本当に全ての招待コードを失効させますか？
+     */
+    "inviteRevokeConfirm": string;
+    /**
+     * 絶対時刻表記を使用する
+     */
+    "enableAbsoluteTime": string;
+    /**
+     * ノートを公開しました。
+     */
+    "posted": string;
+    /**
+     * ノートを翻訳する
+     */
+    "translateNote": string;
+    /**
+     * ノート本文に翻訳ボタンを表示
+     */
+    "showTranslateButtonInNote": string;
+    /**
+     * ニックネームを編集
+     */
+    "editNickName": string;
+    /**
+     * ノートでアイコンを隠す
+     */
+    "hideAvatarsInNote": string;
+    /**
+     * バナー画像の表示
+     */
+    "displayBanner": string;
+    /**
+     * ページの更新が必要なとき
+     */
+    "requireRefresh": string;
+    /**
+     * リソースを多く使用するため、デバイスの温度が高くなり、バッテリーの消耗が速くなる可能性があります
+     */
+    "performanceWarning": string;
+    /**
+     * 光敏感性発作を起こす可能性があります
+     */
+    "photosensitiveSeizuresWarning": string;
+    /**
+     * 文字を太くする
+     */
+    "useBoldFont": string;
+    /**
+     * 新しいノート通知を表示するとき
+     */
+    "newNoteReceivedNotification": string;
+    /**
+     * 右クリックを禁止
+     */
+    "disableRightClick": string;
+    /**
+     * キャッシュをクリアしましょうか？
+     */
+    "cherrypickUpdatedCacheClearTitle": string;
+    /**
+     * テーマや色、ロケールなどの変更が正しく反映されない可能性があるため、クライアントが更新されたら<b>キャッシュをクリアすることをお勧め</b>します。
+     * アカウントログイン状態はそのまま維持されます！
+     */
+    "cherrypickUpdatedCacheClear": string;
+    /**
+     * あとでキャッシュをクリアするには、<b>設定</b> → <b>キャッシュをクリア</b>でできます！
+     */
+    "cherrypickUpdatedCacheClearLater": string;
+    /**
      * ノートでつながるネットワーク
      */
     "headlineMisskey": string;
     /**
-     * ようこそ！Misskeyは、オープンソースの分散型マイクロブログサービスです。
+     * ようこそ！CherryPickは、オープンソースの分散型マイクロブログサービスです。
      * 「ノート」を作成して、いま起こっていることを共有したり、あなたについて皆に発信しよう📡
      * 「リアクション」機能で、皆のノートに素早く反応を追加することもできます👍
      * 新しい世界を探検しよう🚀
      */
     "introMisskey": string;
     /**
-     * {name}は、オープンソースのプラットフォーム<b>Misskey</b>のサーバーのひとつです。
+     * {name}は、オープンソースのプラットフォーム<b>CherryPick</b>のサーバーのひとつです。
      */
     "poweredByMisskeyDescription": ParameterizedString<"name">;
     /**
@@ -55,8 +682,8 @@ export interface Locale extends ILocale {
      */
     "initialPasswordIsIncorrect": string;
     /**
-     * Misskeyを自分でインストールした場合は、設定ファイルに入力したパスワードを使用してください。
-     * Misskeyのホスティングサービスなどを使用している場合は、提供されたパスワードを使用してください。
+     * CherryPickを自分でインストールした場合は、設定ファイルに入力したパスワードを使用してください。
+     * CherryPickのホスティングサービスなどを使用している場合は、提供されたパスワードを使用してください。
      * パスワードを設定していない場合は、空欄にしたまま続行してください。
      */
     "initialPasswordForSetupDescription": string;
@@ -149,6 +776,14 @@ export interface Locale extends ILocale {
      */
     "logout": string;
     /**
+     * 全アカウントをログアウト
+     */
+    "logoutAll": string;
+    /**
+     * このデバイスに追加した全てのアカウントをログアウトしますか？
+     */
+    "logoutAllConfirm": string;
+    /**
      * 新規登録
      */
     "signup": string;
@@ -160,6 +795,10 @@ export interface Locale extends ILocale {
      * 保存
      */
     "save": string;
+    /**
+     * 保存しない
+     */
+    "dontSave": string;
     /**
      * ユーザー
      */
@@ -228,6 +867,14 @@ export interface Locale extends ILocale {
      * このノートを削除してもう一度編集しますか？このノートへのリアクション、リノート、返信も全て削除されます。
      */
     "deleteAndEditConfirm": string;
+    /**
+     * 内容をコピーして編集
+     */
+    "copyAndEdit": string;
+    /**
+     * このノートをコピーして編集しましょうか？ノートに含まれているメディアも一緒にコピーされます。
+     */
+    "copyAndEditConfirm": string;
     /**
      * リストに追加
      */
@@ -313,6 +960,10 @@ export interface Locale extends ILocale {
      */
     "mentions": string;
     /**
+     * 新規投稿
+     */
+    "newNotes": string;
+    /**
      * 指名
      */
     "directNotes": string;
@@ -336,6 +987,10 @@ export interface Locale extends ILocale {
      * ダウンロード
      */
     "download": string;
+    /**
+     * ドラッグして順序を変更
+     */
+    "dragToReorder": string;
     /**
      * ファイル「{name}」を削除しますか？このファイルを使用した一部のコンテンツも削除されます。
      */
@@ -441,6 +1096,18 @@ export interface Locale extends ILocale {
      */
     "defaultNoteVisibility": string;
     /**
+     * Bridgy Fed(bsky.brid.gy)にホーム公開範囲の投稿を伝える
+     */
+    "bridgeHomeVisibility": string;
+    /**
+     * デフォルトでは、Bridgy Fedはホーム公開範囲ノートをBlueskyに転送しないように実装されています。この設定を有効にすると、ホーム公開範囲ノートがBridgy Fedに転送されます。
+     */
+    "bridgeHomeVisibilityDescription1": string;
+    /**
+     * Bridgy Fedにホーム公開範囲ノートを転送する場合、フル公開範囲に切り替えられて転送されることに注意してください。
+     */
+    "bridgeHomeVisibilityDescription2": string;
+    /**
      * フォロー
      */
     "follow": string;
@@ -480,6 +1147,14 @@ export interface Locale extends ILocale {
      * {name} にリノートしました。
      */
     "renotedToX": ParameterizedString<"name">;
+    /**
+     * ノートを引用しました。
+     */
+    "quoted": string;
+    /**
+     * 返信を投稿しました。
+     */
+    "replied": string;
     /**
      * この投稿はリノートできません。
      */
@@ -524,6 +1199,10 @@ export interface Locale extends ILocale {
      * クリックして表示
      */
     "clickToShow": string;
+    /**
+     * ダブルクリックして表示
+     */
+    "doubleClickToShow": string;
     /**
      * センシティブ
      */
@@ -604,6 +1283,14 @@ export interface Locale extends ILocale {
      * リノートをミュート
      */
     "renoteMute": string;
+    /**
+     * アバター装飾をミュート
+     */
+    "avatarDecoMute": string;
+    /**
+     * アバター装飾のミュートを解除
+     */
+    "avatarDecoUnmute": string;
     /**
      * リノートのミュートを解除
      */
@@ -733,7 +1420,7 @@ export interface Locale extends ILocale {
      */
     "flagAsBot": string;
     /**
-     * このアカウントがプログラムによって運用される場合は、このフラグをオンにします。オンにすると、反応の連鎖を防ぐためのフラグとして他の開発者に役立ったり、Misskeyのシステム上での扱いがBotに合ったものになります。
+     * このアカウントがプログラムによって運用される場合は、このフラグをオンにします。オンにすると、反応の連鎖を防ぐためのフラグとして他の開発者に役立ったり、CherryPickのシステム上での扱いがBotに合ったものになります。
      */
     "flagAsBotDescription": string;
     /**
@@ -836,6 +1523,18 @@ export interface Locale extends ILocale {
      * ユーザーを選択
      */
     "selectUser": string;
+    /**
+     * 選択中: {n}人
+     */
+    "selectedUsersCount": ParameterizedString<"n">;
+    /**
+     * 複数選択できます。検索し直しても選んだ人は残ります。
+     */
+    "canSelectMultipleUsers": string;
+    /**
+     * {x}さんを選択から外す
+     */
+    "removeFromSelection": ParameterizedString<"x">;
     /**
      * 宛先
      */
@@ -1833,7 +2532,7 @@ export interface Locale extends ILocale {
      */
     "about": string;
     /**
-     * Misskeyについて
+     * CherryPickについて
      */
     "aboutMisskey": string;
     /**
@@ -1969,9 +2668,33 @@ export interface Locale extends ILocale {
      */
     "close": string;
     /**
+     * グループ
+     */
+    "group": string;
+    /**
+     * グループ
+     */
+    "groups": string;
+    /**
+     * グループを作成
+     */
+    "createGroup": string;
+    /**
+     * 所有グループ
+     */
+    "ownedGroups": string;
+    /**
+     * 参加しているグループ
+     */
+    "joinedGroups": string;
+    /**
      * 招待
      */
     "invites": string;
+    /**
+     * グループ名
+     */
+    "groupName": string;
     /**
      * メンバー
      */
@@ -2004,6 +2727,10 @@ export interface Locale extends ILocale {
      * {user}のノート
      */
     "noteOf": ParameterizedString<"user">;
+    /**
+     * グループに招待
+     */
+    "inviteToGroup": string;
     /**
      * 引用付き
      */
@@ -2101,6 +2828,10 @@ export interface Locale extends ILocale {
      */
     "uiLanguage": string;
     /**
+     * グループに招待されました
+     */
+    "groupInvited": string;
+    /**
      * {x}について
      */
     "aboutX": ParameterizedString<"x">;
@@ -2129,6 +2860,14 @@ export interface Locale extends ILocale {
      */
     "popup": string;
     /**
+     * グループがありません
+     */
+    "youHaveNoGroups": string;
+    /**
+     * 既存のグループに招待してもらうか、新しくグループを作成してください。
+     */
+    "joinOrCreateGroup": string;
+    /**
      * ノートのアクションをホバー時のみ表示する
      */
     "showNoteActionsOnlyHover": string;
@@ -2145,13 +2884,21 @@ export interface Locale extends ILocale {
      */
     "signinHistory": string;
     /**
-     * 高度なMFMを有効にする
+     * 高度なMFCを有効にする
      */
     "enableAdvancedMfm": string;
     /**
-     * 動きのあるMFMを有効にする
+     * 有効にすると、動きのあるMFCのようなさまざまなMFC機能が使用できます。
+     */
+    "enableAdvancedMfmDescription": string;
+    /**
+     * 動きのあるMFCを有効にする
      */
     "enableAnimatedMfm": string;
+    /**
+     * 有効にすると、MFC文法または絵文字を使用するテキストが動きます。
+     */
+    "enableAnimatedMfmDescription": string;
     /**
      * やっています
      */
@@ -2357,6 +3104,10 @@ export interface Locale extends ILocale {
      */
     "newNoteRecived": string;
     /**
+     * {n}個の新しいノートがあります
+     */
+    "newNoteRecivedCount": ParameterizedString<"n">;
+    /**
      * 新しいノート
      */
     "newNote": string;
@@ -2401,7 +3152,7 @@ export interface Locale extends ILocale {
      */
     "notUseSound": string;
     /**
-     * Misskeyがアクティブな時のみサウンドを出力する
+     * CherryPickがアクティブな時のみサウンドを出力する
      */
     "useSoundOnlyWhenActive": string;
     /**
@@ -2469,7 +3220,7 @@ export interface Locale extends ILocale {
      */
     "scratchpad": string;
     /**
-     * スクラッチパッドは、AiScriptの実験環境を提供します。Misskeyと対話するコードの記述、実行、結果の確認ができます。
+     * スクラッチパッドは、AiScriptの実験環境を提供します。CherryPickと対話するコードの記述、実行、結果の確認ができます。
      */
     "scratchpadDescription": string;
     /**
@@ -2639,7 +3390,7 @@ export interface Locale extends ILocale {
     /**
      * ポストを展開する
      */
-    "expandTweet": string;
+    "expandPost": string;
     /**
      * テーマエディター
      */
@@ -2857,7 +3608,7 @@ export interface Locale extends ILocale {
      */
     "copy": string;
     /**
-     * クリップボードにコピーされました
+     * クリップボードにコピーされました！
      */
     "copiedToClipboard": string;
     /**
@@ -3057,7 +3808,7 @@ export interface Locale extends ILocale {
      */
     "private": string;
     /**
-     * Misskeyは有志によって様々な言語に翻訳されています。{link}で翻訳に協力できます。
+     * CherryPickは有志によって様々な言語に翻訳されています。{link}で翻訳に協力できます。
      */
     "i18nInfo": ParameterizedString<"link">;
     /**
@@ -3145,6 +3896,10 @@ export interface Locale extends ILocale {
      */
     "alwaysMarkSensitive": string;
     /**
+     * ロールの設定により、常にオンになっています。
+     */
+    "alwaysMarkSensitiveLockedByRole": string;
+    /**
      * 添付画像のサムネイルをオリジナル画質にする
      */
     "loadRawImages": string;
@@ -3152,6 +3907,10 @@ export interface Locale extends ILocale {
      * アニメーション画像を再生しない
      */
     "disableShowingAnimatedImages": string;
+    /**
+     * 無効にすると、動く画像が再生されます。光敏感性発作を起こすことがありますので、ご注意ください。
+     */
+    "disableShowingAnimatedImagesDescription": string;
     /**
      * この設定に関わらずアニメーション画像が再生されないときは、ブラウザ・OSのアクセシビリティ設定や省電力設定等が干渉している場合があります。
      */
@@ -3162,6 +3921,7 @@ export interface Locale extends ILocale {
     "highlightSensitiveMedia": string;
     /**
      * 確認のメールを送信しました。メールに記載されたリンクにアクセスして、設定を完了してください。
+     * もしメールが来なかったらスパムメールボックスを確認してください。
      */
     "verificationEmailSent": string;
     /**
@@ -3221,6 +3981,10 @@ export interface Locale extends ILocale {
      */
     "makeExplorableDescription": string;
     /**
+     * タイムラインのノートを離して表示
+     */
+    "showGapBetweenNotesInTimeline": string;
+    /**
      * 複製
      */
     "duplicate": string;
@@ -3244,6 +4008,10 @@ export interface Locale extends ILocale {
      * 設定はページリロード後に反映されます。
      */
     "reloadToApplySetting": string;
+    /**
+     * 設定はページリロード後に反映されます。
+     */
+    "reloadToApplySetting2": string;
     /**
      * 反映には再起動が必要です。
      */
@@ -3277,7 +4045,7 @@ export interface Locale extends ILocale {
      */
     "sendErrorReports": string;
     /**
-     * オンにすると、問題が発生したときにエラーの詳細情報がMisskeyに共有され、ソフトウェアの品質向上に役立てることができます。エラー情報には、OSのバージョン、ブラウザの種類、行動履歴などが含まれます。
+     * オンにすると、問題が発生したときにエラーの詳細情報がCherryPickに共有され、ソフトウェアの品質向上に役立てることができます。エラー情報には、OSのバージョン、ブラウザの種類、行動履歴などが含まれます。
      */
     "sendErrorReportsDescription": string;
     /**
@@ -3349,11 +4117,11 @@ export interface Locale extends ILocale {
      */
     "latestVersion": string;
     /**
-     * お使いのクライアントは最新です。
+     * CherryPickは最新です。
      */
     "youAreRunningUpToDateClient": string;
     /**
-     * 新しいバージョンのクライアントが利用可能です。
+     * 新しいバージョンのCherryPickが利用可能です。
      */
     "newVersionOfClientAvailable": string;
     /**
@@ -3396,6 +4164,10 @@ export interface Locale extends ILocale {
      * 右クリックでリアクションピッカーを開く
      */
     "useReactionPickerForContextMenu": string;
+    /**
+     * ノートを長押ししてメニューを開く
+     */
+    "openNoteMenuOnLongPress": string;
     /**
      * {users}が入力中
      */
@@ -3653,11 +4425,15 @@ export interface Locale extends ILocale {
      */
     "useBlurEffect": string;
     /**
+     * 有効にすると、より美しいテーマを使用できます！
+     */
+    "useBlurEffectDescription": string;
+    /**
      * 詳しく
      */
     "learnMore": string;
     /**
-     * Misskeyが更新されました！
+     * CherryPickが更新されました！
      */
     "misskeyUpdated": string;
     /**
@@ -3805,6 +4581,14 @@ export interface Locale extends ILocale {
      */
     "hide": string;
     /**
+     * グループから抜ける
+     */
+    "leaveGroup": string;
+    /**
+     * 「{name}」から抜けますか？
+     */
+    "leaveGroupConfirm": ParameterizedString<"name">;
+    /**
      * モバイルデバイスのときドロワーで表示
      */
     "useDrawerReactionPickerForMobile": string;
@@ -3836,6 +4620,10 @@ export interface Locale extends ILocale {
      * テーマカラー
      */
     "themeColor": string;
+    /**
+     * ファイルサイズ（フォルダーは新しい順）
+     */
+    "driveSortSize": string;
     /**
      * サイズ
      */
@@ -4081,6 +4869,10 @@ export interface Locale extends ILocale {
      */
     "cannotUploadBecauseUnallowedFileType": string;
     /**
+     * サーバーに接続できないためアップロードできません。ネットワークの状態を確認してから、もう一度お試しください。
+     */
+    "cannotUploadBecauseNetworkError": string;
+    /**
      * アップロード先のフォルダが見つかりません。既定アップロード先の設定を確認してください。
      */
     "cannotUploadBecauseNoSuchFolder": string;
@@ -4096,6 +4888,14 @@ export interface Locale extends ILocale {
      * 利用可能な場合は、機械学習を利用して自動でメディアにセンシティブフラグを設定します。この機能をオフにしても、サーバーによっては自動で設定されることがあります。
      */
     "enableAutoSensitiveDescription": string;
+    /**
+     * ノートを削除するとき添付ファイルも一緒に削除
+     */
+    "autoDeleteNoteFiles": string;
+    /**
+     * そのノートでしか使っていない添付ファイルを、ドライブからも一緒に削除します。他のアプリで「削除して編集」をすると、添付ファイルが消えることがあります。
+     */
+    "autoDeleteNoteFilesDescription": string;
     /**
      * ユーザーのメールアドレスのバリデーションを、捨てアドかどうかや実際に通信可能かどうかなどを判定しより積極的に行います。オフにすると単に文字列として正しいかどうかのみチェックされます。
      */
@@ -4217,11 +5017,11 @@ export interface Locale extends ILocale {
      */
     "remindMeLater": string;
     /**
-     * Misskeyを気に入っていただけましたか？
+     * CherryPickを気に入っていただけましたか？
      */
     "didYouLikeMisskey": string;
     /**
-     * Misskeyは{host}が使用している無料のソフトウェアです。これからも開発を続けられるように、ぜひ寄付をお願いします！
+     * CherryPickは{host}が使用している無料のソフトウェアです。これからも開発を続けられるように、ぜひ寄付をお願いします！
      */
     "pleaseDonate": ParameterizedString<"host">;
     /**
@@ -4344,6 +5144,10 @@ export interface Locale extends ILocale {
      * リアクションやリノートをしたことがあるノートをたたんで表示します。
      */
     "collapseRenotesDescription": string;
+    /**
+     * 特定のMFC構文を含むノートを省略して表示
+     */
+    "collapseDefault": string;
     /**
      * サーバー内部エラー
      */
@@ -4561,6 +5365,18 @@ export interface Locale extends ILocale {
      */
     "forceShowAds": string;
     /**
+     * イベント
+     */
+    "event": string;
+    /**
+     * イベント
+     */
+    "events": string;
+    /**
+     * 倒叙
+     */
+    "reverseChronological": string;
+    /**
      * メモを追加
      */
     "addMemo": string;
@@ -4737,7 +5553,7 @@ export interface Locale extends ILocale {
      */
     "later": string;
     /**
-     * Misskeyへ
+     * CherryPickへ
      */
     "goToMisskey": string;
     /**
@@ -4848,6 +5664,18 @@ export interface Locale extends ILocale {
      * 「{x}」の内容をよく読み、同意します。
      */
     "iHaveReadXCarefullyAndAgree": ParameterizedString<"x">;
+    /**
+     * 通報の通知メールを発送しないようにする
+     */
+    "doNotSendNotificationEmailsForAbuseReport": string;
+    /**
+     * 通報通知を受け取るためのメールアドレス
+     */
+    "emailToReceiveAbuseReport": string;
+    /**
+     * 通報通知を受け取るためのメールアドレスを指定します。ここの入力欄を空にするとメールサーバーのメールアドレスが使用されます。
+     */
+    "emailToReceiveAbuseReportCaption": string;
     /**
      * ダイアログ
      */
@@ -4993,7 +5821,7 @@ export interface Locale extends ILocale {
      */
     "repositoryUrl": string;
     /**
-     * ソースコードが公開されているリポジトリがある場合、そのURLを記入します。Misskeyを現状のまま（ソースコードにいかなる変更も加えずに）使用している場合は https://github.com/misskey-dev/misskey と記入します。
+     * ソースコードが公開されているリポジトリがある場合、そのURLを記入します。CherryPickを現状のまま（ソースコードにいかなる変更も加えずに）使用している場合は https://github.com/chalkpe/cherrypick と記入します。
      */
     "repositoryUrlDescription": string;
     /**
@@ -5008,6 +5836,10 @@ export interface Locale extends ILocale {
      * フィードバックURL
      */
     "feedbackUrl": string;
+    /**
+     * お問い合わせ
+     */
+    "support": string;
     /**
      * 運営者情報
      */
@@ -5117,7 +5949,7 @@ export interface Locale extends ILocale {
      */
     "addMfmFunction": string;
     /**
-     * 高度なMFMのピッカーを表示する
+     * 高度なMFCのピッカーを表示する
      */
     "enableQuickAddMfmFunction": string;
     /**
@@ -5677,6 +6509,18 @@ export interface Locale extends ILocale {
      */
     "zeroPadding": string;
     /**
+     * 下書き一覧
+     */
+    "draftNoteList": string;
+    /**
+     * 下書きで保存
+     */
+    "saveAsDraft": string;
+    /**
+     * 未読の通知の数を表示する
+     */
+    "showUnreadNotificationsCount": string;
+    /**
      * 設定項目はありません
      */
     "nothingToConfigure": string;
@@ -5728,6 +6572,30 @@ export interface Locale extends ILocale {
      * ピクセルアート拡大モード
      */
     "pixelatedZoom": string;
+    "_nsfwOpenBehavior": {
+        /**
+         * タップして開く
+         */
+        "click": string;
+        /**
+         * 二回タップして開く
+         */
+        "doubleClick": string;
+    };
+    "_showingAnimatedImages": {
+        /**
+         * 常に再生
+         */
+        "always": string;
+        /**
+         * インタラクト時に再生
+         */
+        "interaction": string;
+        /**
+         * 一定時間経過すると再生
+         */
+        "inactive": string;
+    };
     "_imageEditing": {
         "_vars": {
             /**
@@ -5923,14 +6791,180 @@ export interface Locale extends ILocale {
         "oldest": string;
     };
     "_chat": {
+        "_channels": {
+            /**
+             * チャンネル
+             */
+            "channels": string;
+            /**
+             * チャンネル形式に切り替える
+             */
+            "convert": string;
+            /**
+             * これまでの会話はすべて #general チャンネルに移動します。
+             */
+            "convertHistory": string;
+            /**
+             * 切り替え後は単一の会話に戻せません。
+             */
+            "convertPermanent": string;
+            /**
+             * チャンネルの管理
+             */
+            "manage": string;
+            /**
+             * チャンネルを作成
+             */
+            "create": string;
+            /**
+             * チャンネル名
+             */
+            "name": string;
+            /**
+             * チャンネル名は前後の空白を除いて1〜128文字で入力してください。
+             */
+            "nameLimit": string;
+            /**
+             * チャンネルは128個まで作成できます。
+             */
+            "limit": string;
+            /**
+             * #{name} チャンネルとすべてのメッセージを完全に削除しますか？添付ファイルの原本はドライブに残ります。
+             */
+            "deleteConfirm": ParameterizedString<"name">;
+            /**
+             * このチャンネルを削除すると、旧バージョンのサーバーやアプリとは会話できなくなります。
+             */
+            "legacyDeleteWarning": string;
+            /**
+             * 最後のチャンネルは削除できません。
+             */
+            "lastChannel": string;
+            /**
+             * 削除されたチャンネル
+             */
+            "deleted": string;
+            /**
+             * チャンネルが削除されたため、残っている先頭のチャンネルに移動します。
+             */
+            "deletedNotice": string;
+            /**
+             * すべてのチャンネル
+             */
+            "all": string;
+            /**
+             * 上へ移動
+             */
+            "moveUp": string;
+            /**
+             * 下へ移動
+             */
+            "moveDown": string;
+            /**
+             * チャンネル一覧
+             */
+            "openList": string;
+            /**
+             * セクション
+             */
+            "section": string;
+            /**
+             * セクションを作成
+             */
+            "createSection": string;
+            /**
+             * セクション名
+             */
+            "sectionName": string;
+            /**
+             * セクション名は前後の空白を除いて1〜128文字で入力してください。
+             */
+            "sectionNameLimit": string;
+            /**
+             * セクションは128個まで作成できます。
+             */
+            "sectionLimit": string;
+            /**
+             * {name} セクションを削除しますか？
+             */
+            "deleteSectionConfirm": ParameterizedString<"name">;
+            /**
+             * セクション内のチャンネルはセクションの外に移動します。
+             */
+            "deleteSectionChannelsNotice": string;
+            /**
+             * セクションへ移動
+             */
+            "moveSection": string;
+            /**
+             * セクションなし
+             */
+            "noSection": string;
+            /**
+             * このセクションにチャンネルを作成
+             */
+            "createChannelInSection": string;
+        };
+        /**
+         * すべて受け取る
+         */
+        "notificationAll": string;
+        /**
+         * メンションのみ
+         */
+        "notificationMentions": string;
+        /**
+         * 通知しない
+         */
+        "notificationNone": string;
+        /**
+         * グループの設定に従う
+         */
+        "notificationInherit": string;
+        /**
+         * グループ全体を既読にする
+         */
+        "readAllRoom": string;
+        /**
+         * 合計
+         */
+        "diceTotal": string;
+        /**
+         * ロールの内訳
+         */
+        "diceDetails": string;
+        /**
+         * ダイスの式を読み取れませんでした。記法を確認して修正してください。
+         */
+        "diceInvalid": string;
+        /**
+         * ロールが計算の上限を超えました。ダイスの数や繰り返しを減らしてください。
+         */
+        "diceLimit": string;
+        /**
+         * 今はダイスを振れません。少し待ってからもう一度送信してください。
+         */
+        "diceBusy": string;
         /**
          * メッセージ
          */
         "messages": string;
         /**
+         * メッセージに添付できるファイルは{max}個までです
+         */
+        "tooManyFiles": ParameterizedString<"max">;
+        /**
          * まだメッセージはありません
          */
         "noMessagesYet": string;
+        /**
+         * グループを開く
+         */
+        "openRoom": string;
+        /**
+         * まだメッセージはありません
+         */
+        "noMessagesInRoom": string;
         /**
          * 新しいメッセージ
          */
@@ -6001,9 +7035,9 @@ export interface Locale extends ILocale {
          */
         "join": string;
         /**
-         * 無視
+         * 拒否
          */
-        "ignore": string;
+        "reject": string;
         /**
          * グループから退出
          */
@@ -6012,6 +7046,10 @@ export interface Locale extends ILocale {
          * メンバー
          */
         "members": string;
+        /**
+         * グループオーナー
+         */
+        "roomOwner": string;
         /**
          * メッセージを検索
          */
@@ -6045,7 +7083,19 @@ export interface Locale extends ILocale {
          */
         "chatIsReadOnlyForThisAccountOrServer": string;
         /**
-         * 相手のアカウントでダイレクトメッセージが使えない状態になっています。
+         * このグループはアーカイブされているため、新たに書き込むことはできません。
+         */
+        "thisRoomIsArchived": string;
+        /**
+         * {name}をアーカイブしますか？
+         */
+        "archiveRoomConfirmTitle": ParameterizedString<"name">;
+        /**
+         * アーカイブすると、メンバー全員がメッセージの送信・編集・削除やリアクションをできなくなり、通話も終了します。これまでのメッセージは読むことができ、後からアーカイブを解除できます。
+         */
+        "archiveRoomConfirmDescription": string;
+        /**
+         * 相手のアカウントでダイレクトメッセージが使えない状態になっています。ダイレクトメッセージを送るとユーザー指定ノートで送信され、相手がユーザー指定ノートに返信すればここで見ることができます。
          */
         "chatNotAvailableInOtherAccount": string;
         /**
@@ -6114,6 +7164,276 @@ export interface Locale extends ILocale {
              */
             "none": string;
         };
+        /**
+         * 削除されたメッセージ
+         */
+        "deletedMessage": string;
+        /**
+         * 不明なユーザー
+         */
+        "unknownUser": string;
+        /**
+         * これ以上取得できません
+         */
+        "cannotFetchMoreHistory": string;
+        /**
+         * グループが削除されました
+         */
+        "roomDeleted": string;
+        /**
+         * グループから外す
+         */
+        "kickMember": string;
+        /**
+         * {name}さんを「{room}」から外しますか？このグループのメッセージは見られなくなり、再参加を許可するまで戻れません。
+         */
+        "kickMemberConfirm": ParameterizedString<"name" | "room">;
+        /**
+         * 「{name}」から退出しますか？このグループのメッセージは見られなくなり、戻るには再度招待が必要です。
+         */
+        "leaveRoomConfirm": ParameterizedString<"name">;
+        /**
+         * 「{name}」を削除しますか？すべてのメンバーからグループとメッセージが消え、元に戻せません。
+         */
+        "deleteRoomConfirm": ParameterizedString<"name">;
+        /**
+         * このメッセージが見つかりません。すでに削除された可能性があります。
+         */
+        "messageUnavailable": string;
+        /**
+         * 処理できませんでした。しばらくしてからもう一度お試しください。
+         */
+        "actionFailed": string;
+        /**
+         * このユーザーにはメッセージを送れません。
+         */
+        "cannotChatWithUser": string;
+        /**
+         * このユーザーは招待できません。
+         */
+        "cannotInviteUser": string;
+        /**
+         * このユーザーはすでにこのグループのメンバーです。
+         */
+        "alreadyMember": string;
+        /**
+         * このユーザーはすでに招待済みです。
+         */
+        "alreadyInvited": string;
+        /**
+         * このグループは満員です。
+         */
+        "roomIsFull": string;
+        /**
+         * 参加しました
+         */
+        "invitationJoined": string;
+        /**
+         * 拒否しました
+         */
+        "invitationRejected": string;
+        /**
+         * この招待はすでに処理されたか、取り消されました。
+         */
+        "invitationGone": string;
+        /**
+         * 招待した人:
+         */
+        "invitedBy": string;
+        /**
+         * {n}人を招待できませんでした
+         */
+        "inviteFailedUsers": ParameterizedString<"n">;
+        /**
+         * {n}人は招待しました。
+         */
+        "inviteSentUsers": ParameterizedString<"n">;
+        /**
+         * グループの情報と削除
+         */
+        "roomInfoAndDelete": string;
+        /**
+         * {n}人が参加しています。
+         */
+        "roomMembersJoined": ParameterizedString<"n">;
+        /**
+         * {n}人を招待しました。承認するとこのグループに参加します。状況はメンバータブで確認できます。
+         */
+        "roomInvitationsWaiting": ParameterizedString<"n">;
+        /**
+         * メンバーを見る
+         */
+        "viewMembers": string;
+        /**
+         * このメンバーはすでにグループにいません。
+         */
+        "memberAlreadyGone": string;
+        /**
+         * 外したユーザー
+         */
+        "bannedUsers": string;
+        /**
+         * 再参加を許可
+         */
+        "pardon": string;
+        /**
+         * {name}さんの再参加を許可しますか？再び招待したり、参加したりできるようになります。
+         */
+        "pardonConfirm": ParameterizedString<"name">;
+        /**
+         * グループのオーナーに外されたため、このグループには再参加できません。
+         */
+        "bannedFromRoom": string;
+        /**
+         * このグループから外したユーザーです。再参加を許可すると招待できます。
+         */
+        "cannotInviteBannedUser": string;
+        /**
+         * このユーザーはすでに再参加が許可されています。
+         */
+        "banAlreadyLifted": string;
+        /**
+         * メッセージを編集中
+         */
+        "editingMessage": string;
+        /**
+         * 返信
+         */
+        "reply": string;
+        /**
+         * {name}さんに返信中
+         */
+        "replyingTo": ParameterizedString<"name">;
+        /**
+         * 元のメッセージへ移動
+         */
+        "replyJump": string;
+        /**
+         * 添付ファイル
+         */
+        "replyAttachment": string;
+        /**
+         * 返信先のメッセージが見つかりません。返信を取り消して、もう一度送ってください。
+         */
+        "replyTargetNotFound": string;
+        /**
+         * 元のメッセージを見つけられませんでした。
+         */
+        "replyOriginalNotFound": string;
+        /**
+         * 元のメッセージ
+         */
+        "replyOriginalTitle": string;
+        /**
+         * このグループには参加していません。
+         */
+        "removedFromRoom": string;
+        /**
+         * このグループを開けません。削除されたか、参加していないグループです。
+         */
+        "roomUnavailable": string;
+        /**
+         * {x}さんに送信された招待をキャンセルしますか？
+         */
+        "invitationCancelAreYouSure": ParameterizedString<"x">;
+        /**
+         * {x}さんへの招待をキャンセル
+         */
+        "cancelInvitationTo": ParameterizedString<"x">;
+        "_inviteLink": {
+            /**
+             * 招待リンク
+             */
+            "title": string;
+            /**
+             * グループへの招待
+             */
+            "pageTitle": string;
+            /**
+             * リンクを知っている人は誰でも、承認なしでこのグループに参加できます。無効化するまで使い続けられます。
+             */
+            "description": string;
+            /**
+             * 発行した招待リンクはありません。
+             */
+            "none": string;
+            /**
+             * 招待リンクを発行
+             */
+            "create": string;
+            /**
+             * 招待リンクを無効化
+             */
+            "revoke": string;
+            /**
+             * 招待リンクを無効化しますか？このリンクからは参加できなくなります。
+             */
+            "revokeConfirm": string;
+            /**
+             * アーカイブされたグループは、アーカイブを解除すると招待リンクを発行・無効化できます。
+             */
+            "archivedNote": string;
+            /**
+             * 招待リンクはすでにあります。新しいリンクが必要な場合は、先に今のリンクを無効化してください。
+             */
+            "alreadyExists": string;
+            /**
+             * この招待リンクはすでに無効化されています。
+             */
+            "alreadyRevoked": string;
+            /**
+             * メンバー{n}人
+             */
+            "membersCount": ParameterizedString<"n">;
+            /**
+             * グループを開く
+             */
+            "openRoom": string;
+            /**
+             * 参加をリクエストしました。グループがあるサーバーの応答を待っています。
+             */
+            "pending": string;
+            /**
+             * 参加リクエスト中
+             */
+            "pendingButton": string;
+            /**
+             * このグループに招待されています。グループを開いて招待を承認してください。
+             */
+            "invited": string;
+            /**
+             * 招待リンクが見つかりません。無効化されたか、グループが削除された可能性があります。
+             */
+            "notFound": string;
+            /**
+             * 正しい招待リンクではありません。
+             */
+            "invalidLink": string;
+            /**
+             * 招待リンクが無効化されたか、グループが削除されたため参加できません。
+             */
+            "refusedRevoked": string;
+            /**
+             * アーカイブされたグループのため参加できません。
+             */
+            "refusedArchived": string;
+            /**
+             * グループオーナーにグループから外されたアカウントのため、このグループには再参加できません。
+             */
+            "refusedBanned": string;
+            /**
+             * グループオーナーがこのアカウントをブロックしているため参加できません。
+             */
+            "refusedBlocked": string;
+            /**
+             * グループがあるサーバーが参加を拒否しました。
+             */
+            "refusedUnknown": string;
+            /**
+             * このサーバーからはこのグループに参加できません。リンクを開いて、グループがあるサーバーで確認してください。
+             */
+            "remoteJoinUnavailable": string;
+        };
     };
     "_emojiPalette": {
         /**
@@ -6134,6 +7454,14 @@ export interface Locale extends ILocale {
         "paletteForReaction": string;
     };
     "_settings": {
+        /**
+         * 柔らかい転換アニメーション
+         */
+        "smoothTransitionAnimations": string;
+        /**
+         * CherryPickの独自機能、パッチ、UIに関する設定を行えます。
+         */
+        "cherrypickBanner": string;
         /**
          * ドライブの管理と設定、使用量の確認、ファイルをアップロードする際の設定を行えます。
          */
@@ -6664,6 +7992,207 @@ export interface Locale extends ILocale {
          */
         "silenceDescription": string;
     };
+    "_group": {
+        /**
+         * グループオーナー
+         */
+        "leader": string;
+        /**
+         * 追放
+         */
+        "banish": string;
+        /**
+         * 本当に"{name}"さんを"{group}"から追放しますか？
+         */
+        "banishConfirm": ParameterizedString<"name" | "group">;
+    };
+    "_cherrypick": {
+        /**
+         * 独自機能
+         */
+        "function": string;
+        /**
+         * CherryPickが追加する独自機能を有効または無効にします。
+         */
+        "functionDescription": string;
+        /**
+         * ニックネーム機能
+         */
+        "nickname": string;
+        /**
+         * ユーザーページにて、ユーザーの名前をクリック/タップすることで好きなものに変更できるようになります。変更は自分にのみ反映されます。
+         * 頻繁に名前を変更するユーザーを識別するときなどに使えます。
+         */
+        "nicknameDescription": string;
+        /**
+         * Enterキーを押して送信
+         */
+        "useEnterToSend": string;
+        /**
+         * オプションを有効にすると、行替えはShift＋Enterキーでできます。チャットを送信するときはオプションの影響を受けません。
+         */
+        "useEnterToSendDescription": string;
+        /**
+         * ショートカットキーで公開範囲を切り替える
+         */
+        "postFormVisibilityHotkey": string;
+        /**
+         * ノートを作成する際、Ctrl(control) + Shiftキーを押すと公開範囲を切り替えることができます。ローカルのみショートカットキーは、Ctrl(commandまたはcontrol) + Alt(option)キーです。
+         */
+        "postFormVisibilityHotkeyDescription": string;
+        /**
+         * Renoteするときに確認ポップアップを表示
+         */
+        "showRenoteConfirmPopup": string;
+        /**
+         * この設定は「全般 → リノートと引用ボタンを分けて表示する」設定がオンになっている必要があります。
+         */
+        "showRenoteConfirmPopupDescription": string;
+        /**
+         * クリックでノートの詳細を開く
+         */
+        "expandOnNoteClick": string;
+        /**
+         * オフの場合、ノートメニューの[詳細]をクリックするか、日付をクリックして開けます。
+         */
+        "expandOnNoteClickDescription": string;
+        /**
+         * ノートをクリックして開くとき
+         */
+        "expandOnNoteClickBehavior": string;
+        "_expandOnNoteClickBehavior": {
+            /**
+             * クリックして開く
+             */
+            "click": string;
+            /**
+             * ダブルクリックで開く
+             */
+            "doubleClick": string;
+        };
+        /**
+         * スクロール時の要素表示（ヘッダー、フローティングボタン、ナビゲーションバー）
+         */
+        "displayHeaderNavBarWhenScroll": string;
+        "_displayHeaderNavBarWhenScroll": {
+            /**
+             * 全て表示
+             */
+            "all": string;
+            /**
+             * ヘッダーだけを隠す
+             */
+            "hideHeaderOnly": string;
+            /**
+             * ヘッダーとフローティングボタンを隠す
+             */
+            "hideHeaderFloatBtn": string;
+            /**
+             * フローティングボタンだけを隠す
+             */
+            "hideFloatBtnOnly": string;
+            /**
+             * フローティングボタンとナビゲーションバーを隠す
+             */
+            "hideFloatBtnNavBar": string;
+            /**
+             * 全て隠す
+             */
+            "hide": string;
+        };
+        /**
+         * パッチ
+         */
+        "patch": string;
+        /**
+         * Misskeyの機能に変更を加えます。
+         */
+        "patchDescription": string;
+        /**
+         * リモートのカスタム絵文字リアクションでも、このサーバーに同じ名前の絵文字があればリアクションできるようにする
+         */
+        "reactableRemoteReaction": string;
+        /**
+         * 既にフォローしている場合、通知欄にフォローボタンを表示しない
+         */
+        "showFollowingMessageInsteadOfButton": string;
+        /**
+         * モバイル環境でヘッダーのデザインを変更
+         */
+        "mobileHeaderChange": string;
+        /**
+         * ノート作成画面の「ノート」ボタンを「にゃ！」に変更する
+         */
+        "renameTheButtonInPostFormToNya": string;
+        /**
+         * にゃあにゃんにゃんにゃんにゃにゃん？
+         */
+        "renameTheButtonInPostFormToNyaDescription": string;
+        /**
+         * ウィジェット領域を有効化
+         */
+        "enableWidgetsArea": string;
+        /**
+         * ウィジェット領域を無効化
+         */
+        "disableWidgetsArea": string;
+        /**
+         * 通知領域を有効化
+         */
+        "friendlyUiEnableNotificationsArea": string;
+        /**
+         * 通知領域を無効化
+         */
+        "friendlyUiDisableNotificationsArea": string;
+        /**
+         * 長押しでアカウントメニューを開く
+         */
+        "enableLongPressOpenAccountMenu": string;
+        /**
+         * 画面下部のタイムラインタブを長押しして開くことができます。
+         */
+        "enableLongPressOpenAccountMenuDescription": string;
+        /**
+         * フローティングボタンにアイコンのデコレーションを表示
+         */
+        "friendlyUiShowAvatarDecorationsInNavBtn": string;
+    };
+    "_bannerDisplay": {
+        /**
+         * 全て
+         */
+        "all": string;
+        /**
+         * 上部と下部
+         */
+        "topBottom": string;
+        /**
+         * 上部（サーバーバナー）
+         */
+        "top": string;
+        /**
+         * 下部（プロフィールバナー）
+         */
+        "bottom": string;
+        /**
+         * バックグラウンド
+         */
+        "bg": string;
+        /**
+         * 隠す
+         */
+        "hide": string;
+    };
+    "_requireRefreshBehavior": {
+        /**
+         * ダイアログで通知
+         */
+        "dialog": string;
+        /**
+         * 控えめに通知
+         */
+        "quiet": string;
+    };
     "_initialAccountSetting": {
         /**
          * アカウントの作成が完了しました！
@@ -6685,6 +8214,18 @@ export interface Locale extends ILocale {
          * プライバシー設定
          */
         "privacySetting": string;
+        /**
+         * フォントサイズ設定
+         */
+        "fontSizeSetting": string;
+        /**
+         * ぼかし効果設定
+         */
+        "blurEffectsSetting": string;
+        /**
+         * MFCとアニメーション画像設定
+         */
+        "mfmAndAnimatedImagesSetting": string;
         /**
          * これらの設定は後から変更できます。
          */
@@ -6710,7 +8251,7 @@ export interface Locale extends ILocale {
          */
         "haveFun": ParameterizedString<"name">;
         /**
-         * このまま{name}(Misskey)の使い方についてのチュートリアルに進むこともできますが、ここで中断してすぐに使い始めることもできます。
+         * このまま{name}(CherryPick)の使い方についてのチュートリアルに進むこともできますが、ここで中断してすぐに使い始めることもできます。
          */
         "youCanContinueTutorial": ParameterizedString<"name">;
         /**
@@ -6721,6 +8262,10 @@ export interface Locale extends ILocale {
          * 初期設定をスキップしますか？
          */
         "skipAreYouSure": string;
+        /**
+         * 今すぐ初期設定を中断しても、[もっと！ → ヘルプ → 初期設定のリプレイ]から再開することができます。
+         */
+        "skipAreYouSureDescription": string;
         /**
          * 初期設定をあとでやり直しますか？
          */
@@ -6749,7 +8294,7 @@ export interface Locale extends ILocale {
              */
             "title": string;
             /**
-             * ここでは、Misskeyの基本的な使い方や機能を確認できます。
+             * ここでは、CherryPickの基本的な使い方や機能を確認できます。
              */
             "description": string;
         };
@@ -6759,7 +8304,7 @@ export interface Locale extends ILocale {
              */
             "title": string;
             /**
-             * Misskeyでの投稿は「ノート」と呼びます。ノートはタイムラインに時系列で並んでいて、リアルタイムで更新されていきます。
+             * CherryPickでの投稿は「ノート」と呼びます。ノートはタイムラインに時系列で並んでいて、リアルタイムで更新されていきます。
              */
             "description": string;
             /**
@@ -6771,9 +8316,17 @@ export interface Locale extends ILocale {
              */
             "renote": string;
             /**
+             * ハートリアクションを送ることができます。「いいね！」を素早く残したいときに便利です。
+             */
+            "like": string;
+            /**
              * リアクションをつけることができます。詳しくは次のページで解説します。
              */
             "reaction": string;
+            /**
+             * 引用を付けることができます。何らかの内容に基づき意見を付け加えたいときに便利です。
+             */
+            "quote": string;
             /**
              * ノートの詳細を表示したり、リンクをコピーしたりなどの様々な操作が行えます。
              */
@@ -6811,7 +8364,7 @@ export interface Locale extends ILocale {
              */
             "title": string;
             /**
-             * Misskeyには、使い方に応じて複数のタイムラインが用意されています（サーバーによってはいずれかが無効になっていることがあります）。
+             * CherryPickには、使い方に応じて複数のタイムラインが用意されています（サーバーによってはいずれかが無効になっていることがあります）。
              */
             "description1": string;
             /**
@@ -6831,6 +8384,14 @@ export interface Locale extends ILocale {
              */
             "global": string;
             /**
+             * メディアを含むホームタイムラインとローカルタイムラインの投稿が表示されます。
+             */
+            "media": string;
+            /**
+             * 管理者が設定したサーバーの投稿を見ることができます。
+             */
+            "bubble": string;
+            /**
              * それぞれのタイムラインは、画面上部でいつでも切り替えられます。
              */
             "description2": string;
@@ -6845,7 +8406,7 @@ export interface Locale extends ILocale {
              */
             "title": string;
             /**
-             * Misskeyにノートを投稿する際には、様々なオプションの設定が可能です。投稿フォームはこのようになっています。
+             * CherryPickにノートを投稿する際には、様々なオプションの設定が可能です。投稿フォームはこのようになっています。
              */
             "description1": string;
             "_visibility": {
@@ -6945,7 +8506,7 @@ export interface Locale extends ILocale {
              */
             "title": string;
             /**
-             * ここで紹介した機能はほんの一部にすぎません。Misskeyの使い方をより詳しく知るには、{link}をご覧ください。
+             * ここで紹介した機能はほんの一部にすぎません。CherryPickの使い方をより詳しく知るには、{link}をご覧ください。
              */
             "description": ParameterizedString<"link">;
         };
@@ -6967,12 +8528,122 @@ export interface Locale extends ILocale {
          * グローバルタイムラインでは、接続している他のすべてのサーバーからの投稿を見られます。
          */
         "global": string;
+        /**
+         * メディアタイムラインでは、メディアを含むホームタイムラインとローカルタイムラインの投稿が表示されます。
+         */
+        "media": string;
+        /**
+         * バブルタイムラインでは、管理者が設定したサーバーの投稿を見ることができます。
+         */
+        "bubble": string;
     };
     "_serverRules": {
         /**
          * 新規登録前に表示する、サーバーの簡潔なルールを設定します。内容は利用規約の要約とすることを推奨します。
          */
         "description": string;
+    };
+    "_event": {
+        /**
+         * 開始日時
+         */
+        "startDateTime": string;
+        /**
+         * 終了日時
+         */
+        "endDateTime": string;
+        /**
+         * 開始日
+         */
+        "startDate": string;
+        /**
+         * 終了日
+         */
+        "endDate": string;
+        /**
+         * 開始時刻
+         */
+        "startTime": string;
+        /**
+         * 終了時刻
+         */
+        "endTime": string;
+        /**
+         * 属性
+         */
+        "detailName": string;
+        /**
+         * 値
+         */
+        "detailValue": string;
+        /**
+         * 所在地
+         */
+        "location": string;
+        /**
+         * ドアタイム
+         */
+        "doorTime": string;
+        /**
+         * 主催者
+         */
+        "organizer": string;
+        /**
+         * 主催者リンク
+         */
+        "organizerLink": string;
+        /**
+         * オーディエンス
+         */
+        "audience": string;
+        /**
+         * 言語
+         */
+        "language": string;
+        /**
+         * 年齢層
+         */
+        "ageRange": string;
+        /**
+         * チケット
+         */
+        "ticketsUrl": string;
+        /**
+         * 無料
+         */
+        "isFree": string;
+        /**
+         * 価格
+         */
+        "price": string;
+        /**
+         * 可用性
+         */
+        "availability": string;
+        /**
+         * から
+         */
+        "from": string;
+        /**
+         * まで
+         */
+        "until": string;
+        /**
+         * アベイラビリティ開始
+         */
+        "availabilityStart": string;
+        /**
+         * アベイラビリティ終了
+         */
+        "availabilityEnd": string;
+        /**
+         * キーワード
+         */
+        "keywords": string;
+        /**
+         * 出演者
+         */
+        "performers": string;
     };
     "_serverSettings": {
         /**
@@ -7100,6 +8771,30 @@ export interface Locale extends ILocale {
          */
         "allowExternalApRedirect_description": string;
         /**
+         * 他のサーバーの通話への参加を許可
+         */
+        "enableRemoteVoiceCall": string;
+        /**
+         * Cloudflare TURN
+         */
+        "voiceCallCloudflareTurn": string;
+        /**
+         * LiveKitがNATやファイアウォールの内側にあるときに使います。このサーバーが通話の参加者（他のサーバーのユーザーを含む）に短時間だけ有効なTURNの資格情報を渡します。TURNを経由した通信はCloudflareのアカウントに課金されます。
+         */
+        "voiceCallCloudflareTurnDescription": string;
+        /**
+         * TURNキーID
+         */
+        "voiceCallCloudflareTurnKeyId": string;
+        /**
+         * APIトークン
+         */
+        "voiceCallCloudflareTurnApiToken": string;
+        /**
+         * ここでキーを変更・削除しても、発行済みの資格情報は最大24時間有効なままです。すぐに使えなくするには、Cloudflareのダッシュボードでキーを無効化するかローテーションしてください。
+         */
+        "voiceCallCloudflareTurnKeyChangeDescription": string;
+        /**
          * 非利用者に対するユーザー作成コンテンツの公開範囲
          */
         "userGeneratedContentsVisibilityForVisitor": string;
@@ -7186,7 +8881,7 @@ export interface Locale extends ILocale {
          * フォロワーの移行は自動ですが、フォローの移行は手動で行う必要があります。移行前にこのアカウントでフォローエクスポートし、移行後すぐに移行先アカウントでインポートを行なってください。
          * リスト・ミュート・ブロックについても同様ですので、手動で移行する必要があります。
          *
-         * （この説明はこのサーバー（Misskey v13.12.0以降）の仕様です。Mastodonなどの他のActivityPubソフトウェアでは挙動が異なる場合があります。）
+         * （この説明はこのサーバー（CherryPick v13.12.0以降）の仕様です。Mastodonなどの他のActivityPubソフトウェアでは挙動が異なる場合があります。）
          */
         "moveAccountDescription": string;
         /**
@@ -7226,7 +8921,7 @@ export interface Locale extends ILocale {
         "_types": {
             "_notes1": {
                 /**
-                 * just setting up my msky
+                 * just setting up my crpk
                  */
                 "title": string;
                 /**
@@ -7234,7 +8929,7 @@ export interface Locale extends ILocale {
                  */
                 "description": string;
                 /**
-                 * 良いMisskeyライフを！
+                 * 良いCherryPickライフを！
                  */
                 "flavor": string;
             };
@@ -7402,7 +9097,7 @@ export interface Locale extends ILocale {
                  */
                 "description": string;
                 /**
-                 * 今日からね僕は ミスキストってことで
+                 * 今日からね僕は チェリーピキストってことで
                  */
                 "flavor": string;
             };
@@ -7558,7 +9253,7 @@ export interface Locale extends ILocale {
                  */
                 "description": string;
                 /**
-                 * Misskeyを使ってくれてありがとう！
+                 * CherryPickを使ってくれてありがとう！
                  */
                 "flavor": string;
             };
@@ -7756,17 +9451,17 @@ export interface Locale extends ILocale {
                  */
                 "description": string;
             };
-            "_iLoveMisskey": {
+            "_iLoveCherryPick": {
                 /**
-                 * I Love Misskey
+                 * I Love CherryPick
                  */
                 "title": string;
                 /**
-                 * "I ❤ #Misskey"を投稿した
+                 * "I ❤ #CherryPick"を投稿した
                  */
                 "description": string;
                 /**
-                 * Misskeyを使ってくださりありがとうございます！ by 開発チーム
+                 * CherryPickを使ってくださりありがとうございます！ by 開発チーム
                  */
                 "flavor": string;
             };
@@ -7792,7 +9487,7 @@ export interface Locale extends ILocale {
             };
             "_client60min": {
                 /**
-                 * Misskeyの見すぎ
+                 * CherryPickの見すぎ
                  */
                 "title": string;
                 /**
@@ -7938,6 +9633,16 @@ export interface Locale extends ILocale {
                  */
                 "description": string;
             };
+            "_setNameToNoriDev": {
+                /**
+                 * 神様コンプレックス（CherryPick）
+                 */
+                "title": string;
+                /**
+                 * 名前を noridev に設定した
+                 */
+                "description": string;
+            };
             "_passedSinceAccountCreated1": {
                 /**
                  * 一周年
@@ -8032,7 +9737,7 @@ export interface Locale extends ILocale {
             };
             "_tutorialCompleted": {
                 /**
-                 * Misskey初心者講座 修了証
+                 * CherryPick初心者講座 修了証
                  */
                 "title": string;
                 /**
@@ -8065,6 +9770,350 @@ export interface Locale extends ILocale {
                 "flavor": string;
             };
         };
+    };
+    "_voiceCall": {
+        /**
+         * 参加者を表示
+         */
+        "showParticipants": string;
+        /**
+         * 参加者を隠す
+         */
+        "hideParticipants": string;
+        /**
+         * チャットを開く
+         */
+        "openChat": string;
+        /**
+         * チャットを閉じる
+         */
+        "closeChat": string;
+        /**
+         * ほか{n}人
+         */
+        "otherParticipants": ParameterizedString<"n">;
+        /**
+         * マイクオン
+         */
+        "micOn": string;
+        /**
+         * マイク入力を検出
+         */
+        "micInputDetected": string;
+        /**
+         * マイクオフ
+         */
+        "micMuted": string;
+        /**
+         * スピーカーオフ
+         */
+        "deafened": string;
+        /**
+         * マイクを使用できません。
+         */
+        "micUnavailable": string;
+        /**
+         * 通話サーバーに接続できませんでした。
+         */
+        "connectionFailed": string;
+        /**
+         * このグループのサーバーは通話に対応していません。
+         */
+        "remoteHostUnsupported": string;
+        /**
+         * 別のタブで通話に参加しました。
+         */
+        "joinedFromAnotherTab": string;
+        /**
+         * 通話から外されました。
+         */
+        "removedFromCall": string;
+        /**
+         * 通話が終了しました。
+         */
+        "callEnded": string;
+        /**
+         * 通話に参加
+         */
+        "join": string;
+        /**
+         * 通話を開始
+         */
+        "start": string;
+        /**
+         * 通話から退出
+         */
+        "leave": string;
+        /**
+         * マイクをオフ
+         */
+        "mute": string;
+        /**
+         * マイクをオン
+         */
+        "unmute": string;
+        /**
+         * スピーカーをオフ
+         */
+        "deafen": string;
+        /**
+         * スピーカーをオン
+         */
+        "undeafen": string;
+        /**
+         * 通話中
+         */
+        "inCall": string;
+        /**
+         * 接続中…
+         */
+        "connecting": string;
+        /**
+         * 再接続中…
+         */
+        "reconnecting": string;
+        /**
+         * タップして音声を再生
+         */
+        "enableAudio": string;
+        /**
+         * グループに戻る
+         */
+        "backToRoom": string;
+        /**
+         * 通話設定
+         */
+        "settings": string;
+        /**
+         * マイク
+         */
+        "inputDevice": string;
+        /**
+         * スピーカー
+         */
+        "outputDevice": string;
+        /**
+         * エコーキャンセル
+         */
+        "echoCancellation": string;
+        /**
+         * ノイズ抑制
+         */
+        "noiseSuppression": string;
+        /**
+         * 自動音量調整
+         */
+        "autoGainControl": string;
+        /**
+         * 画面を共有
+         */
+        "shareScreen": string;
+        /**
+         * 共有を停止
+         */
+        "stopSharing": string;
+        /**
+         * 共有を見る
+         */
+        "watchStream": string;
+        /**
+         * 視聴をやめる
+         */
+        "stopWatching": string;
+        /**
+         * 画面共有中
+         */
+        "sharingScreen": string;
+        /**
+         * 音声も共有
+         */
+        "shareAudio": string;
+        /**
+         * 共有画質
+         */
+        "screenShareQuality": string;
+        /**
+         * 画面共有を開始できませんでした。
+         */
+        "screenShareFailed": string;
+        /**
+         * 画面共有が許可されていません。ブラウザやOSの設定で画面の共有を許可してください。
+         */
+        "screenSharePermissionDenied": string;
+        /**
+         * 全画面
+         */
+        "fullscreen": string;
+        /**
+         * ピクチャーインピクチャー
+         */
+        "pictureInPicture": string;
+        /**
+         * {name}さんの共有画面を見る
+         */
+        "watchScreenOf": ParameterizedString<"name">;
+        /**
+         * {name}さんの共有画面
+         */
+        "screenShareOf": ParameterizedString<"name">;
+        /**
+         * 大きく表示
+         */
+        "focusScreen": string;
+        "_quality": {
+            /**
+             * くっきり (1080p 15fps)
+             */
+            "sharp": string;
+            /**
+             * なめらか (720p 30fps)
+             */
+            "smooth": string;
+            /**
+             * 高画質 (1080p 30fps)
+             */
+            "high": string;
+        };
+        /**
+         * 声の音量
+         */
+        "voiceVolume": string;
+        /**
+         * 共有画面の音量
+         */
+        "screenShareVolume": string;
+        /**
+         * 強制ミュート
+         */
+        "forceMute": string;
+        /**
+         * 通話から外す
+         */
+        "kick": string;
+        /**
+         * {name}さんを通話から外しますか？
+         */
+        "kickConfirm": ParameterizedString<"name">;
+        /**
+         * {n}人が通話中
+         */
+        "inCallCount": ParameterizedString<"n">;
+        /**
+         * チャットを左に移動
+         */
+        "moveChatLeft": string;
+        /**
+         * チャットを右に移動
+         */
+        "moveChatRight": string;
+        /**
+         * 録画ファイルをドライブに保存しました
+         */
+        "recordingSaved": string;
+        /**
+         * 通話録画
+         */
+        "recordingFolderName": string;
+        /**
+         * 録画ファイルをドライブの「{folder}」フォルダーに保存しました
+         */
+        "recordingSavedToFolder": ParameterizedString<"folder">;
+        /**
+         * 録画ファイルをこの端末に保存できませんでした
+         */
+        "recordingDownloadFailed": string;
+        /**
+         * 録画を開始
+         */
+        "startRecording": string;
+        /**
+         * 録画を停止
+         */
+        "stopRecording": string;
+        /**
+         * 録画中
+         */
+        "recording": string;
+        /**
+         * この通話は録画されています
+         */
+        "recordingInProgress": string;
+        /**
+         * この通話は録画されています。参加すると、あなたの声や共有した画面も録画に残ります。参加しますか？
+         */
+        "recordingJoinNotice": string;
+        /**
+         * {name}さんが録画を開始しました
+         */
+        "recordingStartedBy": ParameterizedString<"name">;
+        /**
+         * 録画が終了しました
+         */
+        "recordingStopped": string;
+        /**
+         * {stopped}さんの録画が終了し、{started}さんが録画を開始しました
+         */
+        "recordingStoppedAndStarted": ParameterizedString<"stopped" | "started">;
+        /**
+         * 録画ファイルを {n} 個ドライブに保存できませんでした。どうしますか？
+         */
+        "recordingSaveFailed": ParameterizedString<"n">;
+        /**
+         * 録画ファイルを {n} 個変換できませんでした。どうしますか？
+         */
+        "recordingConversionFailed": ParameterizedString<"n">;
+        /**
+         * 録画の一部を保存できませんでした。どうしますか？
+         */
+        "recordingMixedFailure": string;
+        /**
+         * 変換後のファイルがファイルサイズの上限を超えています。
+         */
+        "recordingConversionTooLarge": string;
+        /**
+         * 変換後のファイルを保存するドライブの空き容量がありません。
+         */
+        "recordingConversionNoFreeSpace": string;
+        /**
+         * この端末に保存
+         */
+        "recordingSaveToDevice": string;
+        /**
+         * 破棄
+         */
+        "recordingDiscard": string;
+        /**
+         * 保存できなかった録画を破棄しますか？元に戻せません。
+         */
+        "recordingDiscardConfirm": string;
+        /**
+         * 保存できなかった録画を破棄しますか？ドライブにアップロード済みの元のファイルも削除されます。元に戻せません。
+         */
+        "recordingDiscardConfirmUploaded": string;
+        /**
+         * 元のファイルを {n} 個削除できませんでした。もう一度破棄してください。
+         */
+        "recordingDiscardDeleteFailed": ParameterizedString<"n">;
+        /**
+         * 録画 {n} 件を破棄できませんでした。もう一度破棄してください。
+         */
+        "recordingDiscardFailed": ParameterizedString<"n">;
+        /**
+         * サーバーが録画を受け付けなかったため、録画を開始できませんでした
+         */
+        "recordingStartRejected": string;
+        /**
+         * サーバーが録画を受け付けなかったため、録画を停止しました
+         */
+        "recordingRejected": string;
+        /**
+         * 通話の録画を許可
+         */
+        "allowRecording": string;
+        /**
+         * オンにすると、参加者が通話 (声と共有画面) を録画できます。録画が始まると全員に知らされます。
+         */
+        "allowRecordingDescription": string;
     };
     "_role": {
         /**
@@ -8197,6 +10246,52 @@ export interface Locale extends ILocale {
          * オンにすると、管理者に加えてモデレーターもこのロールへユーザーをアサイン/アサイン解除できるようになります。オフにすると管理者のみが行えます。
          */
         "descriptionOfCanEditMembersByModerator": string;
+        "_tierFix": {
+            /**
+             * 重複するロールがあります
+             */
+            "overlapTitle": string;
+            /**
+             * 今の条件では複数のロールが同時に付与されます。重複しないように次のとおり条件を修正しますか？
+             */
+            "overlapText": string;
+            /**
+             * 条件を修正
+             */
+            "fixConditions": string;
+            /**
+             * そのまま保存
+             */
+            "saveAsIs": string;
+            /**
+             * {min}以上
+             */
+            "rangeFrom": ParameterizedString<"min">;
+            /**
+             * {min}〜{max}
+             */
+            "range": ParameterizedString<"min" | "max">;
+            /**
+             * 権限が下がります
+             */
+            "loweredTitle": string;
+            /**
+             * より難しい条件なのに、既存のロールより権限が下がります。下がる部分だけコピーしますか？
+             */
+            "loweredText": string;
+            /**
+             * 下がる部分だけコピー
+             */
+            "copyLowered": string;
+            /**
+             * コピーしない
+             */
+            "doNotCopy": string;
+            /**
+             * 無制限
+             */
+            "unlimited": string;
+        };
         /**
          * 優先度
          */
@@ -8225,9 +10320,25 @@ export interface Locale extends ILocale {
              */
             "ltlAvailable": string;
             /**
+             * バブルタイムラインの閲覧
+             */
+            "btlAvailable": string;
+            /**
              * パブリック投稿の許可
              */
             "canPublicNote": string;
+            /**
+             * ノートの編集
+             */
+            "canEditNote": string;
+            /**
+             * 音声通話への参加
+             */
+            "canVoiceCall": string;
+            /**
+             * 画面共有
+             */
+            "canScreenShare": string;
             /**
              * ノート内の最大メンション数
              */
@@ -8337,6 +10448,18 @@ export interface Locale extends ILocale {
              */
             "canUseTranslator": string;
             /**
+             * 自動翻訳機能の利用
+             */
+            "canUseAutoTranslate": string;
+            /**
+             * 自動翻訳機能を有効にしたユーザーは、タイムラインのすべてのノートが自動的に翻訳され、これにより翻訳サービス提供者が設定したAPI制限に非常に早く到達し、翻訳機能を一時的に使用できなくなる可能性があります。
+             * これは、サーバー内のすべてのユーザーがAPIを一時的に使用できなくなる可能性があることを意味します。
+             * また、翻訳サービスの提供者によっては、APIの使用による料金が過度に発生する可能性があります。
+             *
+             * <b>それでも続けましょうか？</b>
+             */
+            "canUseAutoTranslateDescription": string;
+            /**
              * チャンネルの作成
              */
             "canCreateChannel": string;
@@ -8352,6 +10475,10 @@ export interface Locale extends ILocale {
              * ブロックのインポートを許可
              */
             "canImportBlocking": string;
+            /**
+             * クリップのインポートを許可
+             */
+            "canImportClips": string;
             /**
              * フォローのインポートを許可
              */
@@ -8392,6 +10519,10 @@ export interface Locale extends ILocale {
              * ウォーターマーク機能の使用可否
              */
             "watermarkAvailable": string;
+            /**
+             * アイコンの形設定の連合を許可
+             */
+            "canSetFederationAvatarShape": string;
         };
         "_condition": {
             /**
@@ -8471,6 +10602,20 @@ export interface Locale extends ILocale {
              */
             "not": string;
         };
+    };
+    "_newNoteReceivedNotificationBehavior": {
+        /**
+         * デフォルト
+         */
+        "default": string;
+        /**
+         * ノート数表示
+         */
+        "count": string;
+        /**
+         * 表示なし
+         */
+        "none": string;
     };
     "_sensitiveMediaDetection": {
         /**
@@ -8588,9 +10733,43 @@ export interface Locale extends ILocale {
          */
         "emailAddressInfo": string;
         /**
-         * 入力されたメールアドレス({email})宛に確認のメールが送信されました。メールに記載されたリンクにアクセスすると、アカウントの作成が完了します。メールに記載されているリンクの有効期限は30分です。
+         * 入力されたメールアドレス({email})宛に確認のメールが送信されました。メールに記載されたリンクにアクセスすると、アカウントの作成が完了します。
+         * もしメールが来なかったらスパムメールボックスを確認してください。
+         * メールに記載されているリンクの有効期限は24時間です。
          */
         "emailSent": ParameterizedString<"email">;
+        /**
+         * アカウントが作成され、承認待ちの状態です。
+         */
+        "approvalPending": string;
+        /**
+         * インスタンスに参加したい理由を入力してください。
+         */
+        "reasonInfo": string;
+        /**
+         * 確認リンクの有効期限が切れています
+         */
+        "verificationLinkExpired": string;
+        /**
+         * 確認メールを再送信すると、登録時に入力したメールアドレス宛に新しいリンクが届きます。
+         */
+        "verificationLinkExpiredDescription": string;
+        /**
+         * 確認メールを再送信
+         */
+        "resendVerificationEmail": string;
+        /**
+         * 登録時に入力したメールアドレス宛に新しい確認メールを送信しました。メールに記載されているリンクの有効期限は24時間です。
+         */
+        "verificationEmailResent": string;
+        /**
+         * このリンクは既に使用されたか、無効です。アカウントの作成が完了している場合はログインしてください。
+         */
+        "verificationLinkInvalid": string;
+        /**
+         * 確認メールを再送信できません。お手数ですが、もう一度最初から登録してください。
+         */
+        "cannotResendVerificationEmail": string;
     };
     "_accountDelete": {
         /**
@@ -8814,7 +10993,7 @@ export interface Locale extends ILocale {
     };
     "_aboutMisskey": {
         /**
-         * Misskeyはsyuiloによって2014年から開発されている、オープンソースのソフトウェアです。
+         * CherryPickは、Misskeyをベースに2021年から開発中のカスタマイズオープンソースのソフトウェアです。
          */
         "about": string;
         /**
@@ -8834,7 +11013,7 @@ export interface Locale extends ILocale {
          */
         "original": string;
         /**
-         * {name}はオリジナルのMisskeyを改変したバージョンを使用しています。
+         * {name}はオリジナルのCherryPickを改変したバージョンを使用しています。
          */
         "thisIsModifiedVersion": ParameterizedString<"name">;
         /**
@@ -8857,6 +11036,26 @@ export interface Locale extends ILocale {
          * プロジェクトメンバー
          */
         "projectMembers": string;
+        "_kokonect": {
+            /**
+             * サーバ状態
+             */
+            "serverStatus": string;
+            /**
+             * ココネクトに寄付
+             */
+            "donate": string;
+        };
+        "_cherrypick": {
+            /**
+             * CherryPickを翻訳
+             */
+            "translation": string;
+            /**
+             * リレーサーバー
+             */
+            "relayServer": string;
+        };
     };
     "_displayOfSensitiveMedia": {
         /**
@@ -8871,6 +11070,316 @@ export interface Locale extends ILocale {
          * 常にメディアを隠す
          */
         "force": string;
+    };
+    "_mfc": {
+        /**
+         * MFCチートシート
+         */
+        "cheatSheet": string;
+        /**
+         * MFCは、CherryPick内の様々な場所で使用できる専用のマークアップ言語です。ここでは、MFCで使用可能な構文一覧が確認できます。
+         */
+        "intro": string;
+        /**
+         * CherryPickでFediverseの世界が広がります
+         */
+        "dummy": string;
+        /**
+         * メンション
+         */
+        "mention": string;
+        /**
+         * アットマーク + ユーザー名で、特定のユーザーを示すことができます。
+         */
+        "mentionDescription": string;
+        /**
+         * ハッシュタグ
+         */
+        "hashtag": string;
+        /**
+         * ナンバーサイン + タグで、ハッシュタグを示すことができます。
+         */
+        "hashtagDescription": string;
+        /**
+         * URL
+         */
+        "url": string;
+        /**
+         * URLを示すことができます。
+         */
+        "urlDescription": string;
+        /**
+         * リンク
+         */
+        "link": string;
+        /**
+         * 文章の特定の範囲を、URLに紐づけることができます。
+         */
+        "linkDescription": string;
+        /**
+         * 太字
+         */
+        "bold": string;
+        /**
+         * 文字を太く表示して強調することができます。
+         */
+        "boldDescription": string;
+        /**
+         * 目立たなく
+         */
+        "small": string;
+        /**
+         * 内容を小さく・薄く表示させることができます。
+         */
+        "smallDescription": string;
+        /**
+         * 中央寄せ
+         */
+        "center": string;
+        /**
+         * 内容を中央寄せで表示させることができます。
+         */
+        "centerDescription": string;
+        /**
+         * コード(インライン)
+         */
+        "inlineCode": string;
+        /**
+         * プログラムなどのコードをインラインでシンタックスハイライトします。
+         */
+        "inlineCodeDescription": string;
+        /**
+         * コード(ブロック)
+         */
+        "blockCode": string;
+        /**
+         * 複数行のプログラムなどのコードをブロックでシンタックスハイライトします。
+         */
+        "blockCodeDescription": string;
+        /**
+         * 数式(インライン)
+         */
+        "inlineMath": string;
+        /**
+         * 数式(KaTeX)をインラインで表示します。
+         */
+        "inlineMathDescription": string;
+        /**
+         * 数式(ブロック)
+         */
+        "blockMath": string;
+        /**
+         * 複数行の数式(KaTeX)をブロックで表示します。
+         */
+        "blockMathDescription": string;
+        /**
+         * 引用
+         */
+        "quote": string;
+        /**
+         * 内容が引用であることを示すことができます。
+         */
+        "quoteDescription": string;
+        /**
+         * カスタム絵文字
+         */
+        "emoji": string;
+        /**
+         * コロンでカスタム絵文字名を囲むと、カスタム絵文字を表示させることができます。
+         */
+        "emojiDescription": string;
+        /**
+         * 検索
+         */
+        "search": string;
+        /**
+         * 入力済み検索ボックスを表示させることができます。
+         */
+        "searchDescription": string;
+        /**
+         * 反転
+         */
+        "flip": string;
+        /**
+         * 内容を上下または左右に反転させます。
+         */
+        "flipDescription": string;
+        /**
+         * アニメーション(びよんびよん)
+         */
+        "jelly": string;
+        /**
+         * びよんびよんするアニメーションを与えます。
+         */
+        "jellyDescription": string;
+        /**
+         * アニメーション(じゃーん)
+         */
+        "tada": string;
+        /**
+         * ジャーン！という感じのアニメーションを与えます。
+         */
+        "tadaDescription": string;
+        /**
+         * アニメーション(ジャンプ)
+         */
+        "jump": string;
+        /**
+         * 飛び跳ねるようなアニメーションを与えます。
+         */
+        "jumpDescription": string;
+        /**
+         * アニメーション(バウンド)
+         */
+        "bounce": string;
+        /**
+         * ぽよんぽよん弾むようなアニメーションを与えます。
+         */
+        "bounceDescription": string;
+        /**
+         * アニメーション(ぶるぶる)
+         */
+        "shake": string;
+        /**
+         * ぶるぶる震えるアニメーションを与えます。
+         */
+        "shakeDescription": string;
+        /**
+         * アニメーション(ブレ)
+         */
+        "twitch": string;
+        /**
+         * 激しくブレるアニメーションを与えます。
+         */
+        "twitchDescription": string;
+        /**
+         * アニメーション(回転)
+         */
+        "spin": string;
+        /**
+         * 回転するアニメーションを与えます。
+         */
+        "spinDescription": string;
+        /**
+         * 大きく
+         */
+        "x2": string;
+        /**
+         * 内容を大きく表示します。
+         */
+        "x2Description": string;
+        /**
+         * とても大きく
+         */
+        "x3": string;
+        /**
+         * 内容をとても大きく表示します。
+         */
+        "x3Description": string;
+        /**
+         * 究極に大きく
+         */
+        "x4": string;
+        /**
+         * 内容を究極に大きく表示します。
+         */
+        "x4Description": string;
+        /**
+         * ぼかし
+         */
+        "blur": string;
+        /**
+         * 内容をぼかすことができます。ポインターを上に乗せるとはっきり見えるようになります。
+         */
+        "blurDescription": string;
+        /**
+         * フォント
+         */
+        "font": string;
+        /**
+         * 内容のフォントを指定することができます。
+         */
+        "fontDescription": string;
+        /**
+         * レインボー
+         */
+        "rainbow": string;
+        /**
+         * 内容をレインボーにします。
+         */
+        "rainbowDescription": string;
+        /**
+         * キラキラ
+         */
+        "sparkle": string;
+        /**
+         * キラキラしたパーティクルのエフェクトを追加します。
+         */
+        "sparkleDescription": string;
+        /**
+         * フェード
+         */
+        "fade": string;
+        /**
+         * ゆっくりと現れたり消えたりする効果を追加します。
+         */
+        "fadeDescription": string;
+        /**
+         * 回転
+         */
+        "rotate": string;
+        /**
+         * 指定した角度で回転させます。
+         */
+        "rotateDescription": string;
+        /**
+         * 位置
+         */
+        "position": string;
+        /**
+         * 指定した位置に移動させます。
+         */
+        "positionDescription": string;
+        /**
+         * スケール
+         */
+        "scale": string;
+        /**
+         * 指定した値で緩めます。
+         */
+        "scaleDescription": string;
+        /**
+         * 描画色
+         */
+        "fg": string;
+        /**
+         * 指定した値で描画色を指定します。
+         */
+        "fgDescription": string;
+        /**
+         * 背景色
+         */
+        "bg": string;
+        /**
+         * 指定した値で背景色を指定します。
+         */
+        "bgDescription": string;
+        /**
+         * プレーン
+         */
+        "plain": string;
+        /**
+         * 内側の構文を全て無効にします。
+         */
+        "plainDescription": string;
+        /**
+         * ルビ
+         */
+        "ruby": string;
+        /**
+         * 文字の上にルビを表示します。
+         */
+        "rubyDescription": string;
     };
     "_instanceTicker": {
         /**
@@ -8899,6 +11408,10 @@ export interface Locale extends ILocale {
          * 控えめに警告
          */
         "quiet": string;
+        /**
+         * 警告なし
+         */
+        "none": string;
     };
     "_channel": {
         /**
@@ -9274,6 +11787,14 @@ export interface Locale extends ILocale {
          */
         "noteMy": string;
         /**
+         * 予約投稿
+         */
+        "noteSchedulePost": string;
+        /**
+         * ノートを編集
+         */
+        "noteEdited": string;
+        /**
          * 通知
          */
         "notification": string;
@@ -9308,7 +11829,7 @@ export interface Locale extends ILocale {
          */
         "driveFileDurationWarn": string;
         /**
-         * 長い音声を使用するとMisskeyの使用に支障をきたす可能性があります。それでも続行しますか？
+         * 長い音声を使用するとCherryPickの使用に支障をきたす可能性があります。それでも続行しますか？
          */
         "driveFileDurationWarnDescription": string;
         /**
@@ -9873,6 +12394,14 @@ export interface Locale extends ILocale {
          * ダイレクトメッセージを閲覧する
          */
         "read:chat": string;
+        /**
+         * 新規ユーザー登録承認
+         */
+        "write:admin:approve-user": string;
+        /**
+         * 新規ユーザー登録拒否
+         */
+        "write:admin:decline-user": string;
     };
     "_auth": {
         /**
@@ -9945,6 +12474,10 @@ export interface Locale extends ILocale {
          * 指定したリストのユーザーのノート
          */
         "userList": string;
+        /**
+         * 指定したグループのユーザーのノート
+         */
+        "userGroup": string;
         /**
          * 指定した一人または複数のユーザーを除いた全てのノート
          */
@@ -10103,6 +12636,78 @@ export interface Locale extends ILocale {
          * ダイレクトメッセージ
          */
         "chat": string;
+        /**
+         * 検索
+         */
+        "search": string;
+        /**
+         * サイコロ
+         */
+        "dice": string;
+        /**
+         * 天気
+         */
+        "weather": string;
+        /**
+         * ランダム抽選
+         */
+        "raffle": string;
+        /**
+         * 保存できるのは{max}文字までです。現在{n}文字です。
+         */
+        "contentTooLong": ParameterizedString<"max" | "n">;
+        /**
+         * 「{x}」ウィジェットを削除しますか？書いた内容も一緒に削除されます。
+         */
+        "removeWithContentConfirm": ParameterizedString<"x">;
+        "_raffle": {
+            /**
+             * 候補リスト
+             */
+            "candidates": string;
+            /**
+             * 1行に1つずつ入力してください
+             */
+            "placeholder": string;
+            /**
+             * 抽選する
+             */
+            "draw": string;
+            /**
+             * {n}回目の抽選
+             */
+            "drawCount": ParameterizedString<"n">;
+        };
+        /**
+         * チェックリスト
+         */
+        "checklist": string;
+        "_checklist": {
+            /**
+             * 項目を追加
+             */
+            "addItem": string;
+            /**
+             * ドラッグして並べ替え
+             */
+            "reorder": string;
+            /**
+             * 並べ替え
+             */
+            "reorderItem": string;
+            /**
+             * 上へ移動
+             */
+            "moveUp": string;
+            /**
+             * 下へ移動
+             */
+            "moveDown": string;
+            /**
+             * 項目は{n}個まで追加できます
+             */
+            "maxItems": ParameterizedString<"n">;
+        };
     };
     "_widgetOptions": {
         /**
@@ -10397,6 +13002,26 @@ export interface Locale extends ILocale {
          * ファイルはまだアップロードされていません。ファイルのメニューから、リネームや画像のクロップ、ウォーターマークの付与、圧縮の有無などを設定できます。ファイルはノート投稿時に自動でアップロードされます。
          */
         "uploaderTip": string;
+        /**
+         * アカウントを切り替えるには、添付したドライブのファイルを先に取り外してください。
+         */
+        "detachFilesToChangeAccount": string;
+        /**
+         * 投稿するアカウントのドライブからファイルを選ぶか、添付ファイルを所有しているアカウントに切り替えてください。
+         */
+        "attachmentAccountMismatch": string;
+        /**
+         * 下書きの宛先を{count}件読み込めませんでした。投稿や保存の前に取り除いてください。
+         */
+        "unavailableDraftRecipients": ParameterizedString<"count">;
+        /**
+         * 読み込めなかった宛先を取り除く
+         */
+        "removeUnavailableDraftRecipients": string;
+        /**
+         * ノートを作成するにはログインが必要です。
+         */
+        "signinRequiredPlaceholder": string;
         /**
          * このノートに返信...
          */
@@ -10715,6 +13340,14 @@ export interface Locale extends ILocale {
          * グローバル
          */
         "global": string;
+        /**
+         * メディア
+         */
+        "media": string;
+        /**
+         * バブル
+         */
+        "bubble": string;
     };
     "_play": {
         /**
@@ -11000,6 +13633,10 @@ export interface Locale extends ILocale {
          */
         "youGotQuote": ParameterizedString<"name">;
         /**
+         * {name}が反応しました
+         */
+        "youGotReact": ParameterizedString<"name">;
+        /**
          * {name}がリノートしました
          */
         "youRenoted": ParameterizedString<"name">;
@@ -11015,6 +13652,10 @@ export interface Locale extends ILocale {
          * フォローリクエストが承認されました
          */
         "yourFollowRequestAccepted": string;
+        /**
+         * {userName}があなたをグループに招待しました
+         */
+        "youWereInvitedToGroup": ParameterizedString<"userName">;
         /**
          * アンケートの結果が出ました
          */
@@ -11080,6 +13721,10 @@ export interface Locale extends ILocale {
          */
         "renotedBySomeUsers": ParameterizedString<"n">;
         /**
+         * {n}件の新しい投稿があります
+         */
+        "notedBySomeUsers": ParameterizedString<"n">;
+        /**
          * {n}人にフォローされました
          */
         "followedBySomeUsers": ParameterizedString<"n">;
@@ -11095,6 +13740,11 @@ export interface Locale extends ILocale {
          * ログインがありました
          */
         "login": string;
+        /**
+         * {ip}でログインされました。
+         * 承認されていない機器であれば、セキュリティのために「{text}」を通じてすべての機器でログアウトを行ってください。
+         */
+        "loginDescription": ParameterizedString<"ip" | "text">;
         /**
          * アクセストークンが作成されました
          */
@@ -11149,6 +13799,14 @@ export interface Locale extends ILocale {
              */
             "scheduledNotePostFailed": string;
             /**
+             * ノート整理の中断
+             */
+            "noteCleanupProtectionFailed": string;
+            /**
+             * ノート整理の完了
+             */
+            "noteCleanupCompleted": string;
+            /**
              * フォロー申請を受け取った
              */
             "receiveFollowRequest": string;
@@ -11156,6 +13814,10 @@ export interface Locale extends ILocale {
              * フォローが受理された
              */
             "followRequestAccepted": string;
+            /**
+             * グループに招待された
+             */
+            "groupInvited": string;
             /**
              * ロールが付与された
              */
@@ -11180,6 +13842,10 @@ export interface Locale extends ILocale {
              * アクセストークンの作成
              */
             "createToken": string;
+            /**
+             * 予約投稿に失敗
+             */
+            "scheduleNote": string;
             /**
              * 通知のテスト
              */
@@ -11331,6 +13997,10 @@ export interface Locale extends ILocale {
              */
             "switchProfile_description": string;
         };
+        /**
+         * カラムを削除しますか？カラム内のウィジェットに書いた内容も一緒に削除されます。
+         */
+        "removeColumnWithContentConfirm": string;
         "_columns": {
             /**
              * メイン
@@ -11411,6 +14081,42 @@ export interface Locale extends ILocale {
          * 追加日が古い順
          */
         "orderByCreatedAtAsc": string;
+        /**
+         * 未使用のファイルのみ表示
+         */
+        "unusedOnly": string;
+        /**
+         * ノート、下書き、チャット、ギャラリー、ページ、プロフィールなどのどこにも添付されていないファイルを、フォルダに関係なく表示します。本文にURLとして直接貼り付けたファイルは検出できません。
+         */
+        "unusedOnlyDescription": string;
+        /**
+         * すべて選択
+         */
+        "selectAll": string;
+        /**
+         * 選択を解除
+         */
+        "deselectAll": string;
+        /**
+         * 選択したファイルを削除
+         */
+        "deleteSelected": string;
+        /**
+         * {n}件を選択中 ({size})
+         */
+        "selectedFilesSummary": ParameterizedString<"n" | "size">;
+        /**
+         * 選択した{n}件のファイル ({size}) を削除しますか？この操作は取り消せません。
+         */
+        "deleteSelectedConfirm": ParameterizedString<"n" | "size">;
+        /**
+         * 一部のファイルを削除できませんでした。削除できなかったファイルは選択されたままです。
+         */
+        "deleteSelectedFailed": string;
+        /**
+         * {n}件のファイルは一覧を表示した後に使用されたため、削除しませんでした。
+         */
+        "deleteSelectedSkipped": ParameterizedString<"n">;
     };
     "_webhookSettings": {
         /**
@@ -11488,6 +14194,10 @@ export interface Locale extends ILocale {
              * モデレーターが一定期間非アクティブだったため、システムにより招待制へと変更されたとき
              */
             "inactiveModeratorsInvitationOnlyChanged": string;
+            /**
+             * モデレーターが一定期間非アクティブだったため、システムによりパブリック投稿へと変更されたとき
+             */
+            "inactiveModeratorsDisablePublicNoteChanged": string;
         };
         /**
          * Webhookを削除しますか？
@@ -11551,6 +14261,10 @@ export interface Locale extends ILocale {
         };
     };
     "_moderationLogTypes": {
+        /**
+         * ノートの公開範囲を変更
+         */
+        "updateNote": string;
         /**
          * ジョブキューをクリア
          */
@@ -11763,6 +14477,14 @@ export interface Locale extends ILocale {
          * プロキシアカウントの説明を更新
          */
         "updateProxyAccountDescription": string;
+        /**
+         * 承認済み
+         */
+        "approve": string;
+        /**
+         * 拒否
+         */
+        "decline": string;
     };
     "_fileViewer": {
         /**
@@ -11838,6 +14560,10 @@ export interface Locale extends ILocale {
              * ファイル整合性の確認
              */
             "hashVerify": string;
+            /**
+             * 確認済み
+             */
+            "hashVerified": string;
         };
         "_errors": {
             "_invalidParams": {
@@ -11973,7 +14699,7 @@ export interface Locale extends ILocale {
              */
             "title": string;
             /**
-             * MFMなどでコードハイライト記法が使われている場合、タップするまで読み込まれなくなります。コードハイライトではハイライトする言語ごとにその定義ファイルを読み込む必要がありますが、それらが自動で読み込まれなくなるため、通信量の削減が見込めます。
+             * MFCなどでコードハイライト記法が使われている場合、タップするまで読み込まれなくなります。コードハイライトではハイライトする言語ごとにその定義ファイルを読み込む必要がありますが、それらが自動で読み込まれなくなるため、通信量の削減が見込めます。
              */
             "description": string;
         };
@@ -12162,6 +14888,10 @@ export interface Locale extends ILocale {
          */
         "showBoardLabels": string;
         /**
+         * 相手のリアクションを表示
+         */
+        "showReaction": string;
+        /**
          * 石をアイコンにする
          */
         "useAvatarAsStone": string;
@@ -12230,7 +14960,7 @@ export interface Locale extends ILocale {
          */
         "summaryProxy": string;
         /**
-         * Misskey本体ではなく、サマリープロキシを使用してプレビューを生成します。
+         * CherryPick本体ではなく、サマリープロキシを使用してプレビューを生成します。
          */
         "summaryProxyDescription": string;
         /**
@@ -12547,9 +15277,13 @@ export interface Locale extends ILocale {
          */
         "description2": string;
         /**
-         * 詳しくはこちらをご確認ください。 {link}
+         * 貼り付けようとする項目が何なのか正確に理解しているのであれば、私たちと一緒にCherryPickを開発するのはいかがでしょうか？ {link}
          */
         "description3": ParameterizedString<"link">;
+        /**
+         * 詳しくはこちらをご確認ください。 {link}
+         */
+        "description4": ParameterizedString<"link">;
     };
     "_followRequest": {
         /**
@@ -12703,7 +15437,7 @@ export interface Locale extends ILocale {
          */
         "otherOption3": string;
         /**
-         * Misskeyをセーフモードで起動
+         * CherryPickをセーフモードで起動
          */
         "otherOption4": string;
     };
@@ -12733,7 +15467,7 @@ export interface Locale extends ILocale {
          */
         "pleaseSelectUser": string;
         /**
-         * 例: misskey.example.com
+         * 例: cherrypick.example.com
          */
         "serverHostPlaceholder": string;
         /**
@@ -12747,7 +15481,7 @@ export interface Locale extends ILocale {
     };
     "_serverSetupWizard": {
         /**
-         * Misskeyのインストールが完了しました！
+         * CherryPickのインストールが完了しました！
          */
         "installCompleted": string;
         /**
@@ -12771,7 +15505,7 @@ export interface Locale extends ILocale {
          */
         "settingsYouMakeHereCanBeChangedLater": string;
         /**
-         * Misskeyをどのように使いますか？
+         * CherryPickをどのように使いますか？
          */
         "howWillYouUseMisskey": string;
         "_use": {
@@ -12900,7 +15634,7 @@ export interface Locale extends ILocale {
         "donationRequest": string;
         "_donationRequest": {
             /**
-             * Misskeyは有志によって開発されている無料のソフトウェアです。
+             * CherryPickは有志によって開発されている無料のソフトウェアです。
              */
             "text1": string;
             /**
@@ -13477,8 +16211,1056 @@ export interface Locale extends ILocale {
          */
         "raw": string;
         /**
-         * MFM
+         * MFC
          */
         "mfm": string;
+    };
+    "_abuse": {
+        "_resolver": {
+            /**
+             * 一時間
+             */
+            "1hour": string;
+            /**
+             * 半日
+             */
+            "12hours": string;
+            /**
+             * 一日
+             */
+            "1day": string;
+            /**
+             * 一週間
+             */
+            "1week": string;
+            /**
+             * 一ヶ月
+             */
+            "1month": string;
+            /**
+             * 三ヶ月
+             */
+            "3months": string;
+            /**
+             * 六ヶ月
+             */
+            "6months": string;
+            /**
+             * 一年
+             */
+            "1year": string;
+            /**
+             * 無期限
+             */
+            "indefinitely": string;
+            /**
+             * この条件の有効期限
+             */
+            "expiresAt": string;
+            /**
+             * 通報先のパターン
+             */
+            "targetUserPattern": string;
+            /**
+             * 通報元のパターン
+             */
+            "reporterPattern": string;
+            /**
+             * 通報内容のパターン
+             */
+            "reportContentPattern": string;
+        };
+        /**
+         * 一覧
+         */
+        "list": string;
+        /**
+         * リソルバー
+         */
+        "resolver": string;
+    };
+    "_externalNavigationWarning": {
+        /**
+         * 外部サイトに移動します
+         */
+        "title": string;
+        /**
+         * {host}を離れて外部サイトに移動します
+         */
+        "description": ParameterizedString<"host">;
+        /**
+         * このデバイスで今後このドメインを信頼する
+         */
+        "trustThisDomain": string;
+        /**
+         * 外部サイトに移動する際の警告
+         */
+        "externalNavigationWarning": string;
+        /**
+         * 外部サイトに移動する際の警告を表示
+         */
+        "enableExternalNavigationWarning": string;
+        /**
+         * 信頼するドメインリスト
+         */
+        "trustedDomainList": string;
+        /**
+         * `http://`と`https://`を省略して入力してください。
+         */
+        "trustedDomainListDescription": string;
+        /**
+         * 改行で区切って設定します
+         */
+        "trustedDomainListDescription2": string;
+        /**
+         * 信頼するドメインリストのリセット
+         */
+        "deleteTrustedDomainList": string;
+    };
+    "_altWarning": {
+        /**
+         * ファイルに代替テキストが設定されていません。
+         */
+        "noAltWarning": string;
+        /**
+         * この設定は「設定 → アピアランス」で変更できます。
+         */
+        "noAltWarningDescription": string;
+    };
+    "_dice": {
+        /**
+         * サイコロを振る
+         */
+        "rollDice": string;
+        /**
+         * サイコロの数
+         */
+        "diceCount": string;
+        /**
+         * サイコロの面数
+         */
+        "diceFaces": string;
+    };
+    "_scheduledNoteDelete": {
+        /**
+         * 期限
+         */
+        "expiration": string;
+        /**
+         * 日時指定
+         */
+        "at": string;
+        /**
+         * 経過指定
+         */
+        "after": string;
+        /**
+         * 期日
+         */
+        "deadlineDate": string;
+        /**
+         * 時間
+         */
+        "deadlineTime": string;
+        /**
+         * 期間
+         */
+        "duration": string;
+    };
+    "_getQRCode": {
+        /**
+         * QRコードをスキャンする
+         */
+        "title": string;
+        /**
+         * 以下のQRコードをスキャンまたは共有できます。
+         */
+        "description": string;
+    };
+    "_searchSite": {
+        /**
+         * 検索エンジン
+         */
+        "title": string;
+        /**
+         * MFCの検索構文で検索できるサイトを変更します。
+         */
+        "description": string;
+        /**
+         * その他の検索エンジン
+         */
+        "otherSearchEngine": string;
+        /**
+         * その他の検索エンジンを使用します。
+         */
+        "otherDescription": string;
+        /**
+         * 検索クエリ
+         */
+        "query": string;
+        /**
+         * 検索エンジンが使用するクエリを入力します。(例: https://www.google.com/search?q=test の場合qを入れる)
+         */
+        "queryDescription": string;
+    };
+    "_accountTruncate": {
+        /**
+         * アカウントの整理
+         */
+        "accountDelete": string;
+        /**
+         * アカウントの整理は負荷のかかる処理であるため、作成したコンテンツの数やアップロードしたファイルの数が多いと完了までに時間がかかることがあります。
+         */
+        "mayTakeTime": string;
+        /**
+         * アカウントの整理が完了する際は、登録してあったメールアドレス宛に通知を送信します。
+         */
+        "sendEmail": string;
+        /**
+         * アカウント整理をリクエスト
+         */
+        "requestAccountTruncate": string;
+        /**
+         * 整理処理が開始されました。
+         */
+        "started": string;
+        /**
+         * 整理が進行中
+         */
+        "inProgress": string;
+    };
+    "_keyboardShortCut": {
+        /**
+         * キーボードショートカット
+         */
+        "title": string;
+        /**
+         * クライアント上で使えるキーボードショートカットの一覧です。
+         */
+        "description": string;
+        /**
+         * ショートカット一覧
+         */
+        "list": string;
+        "_category": {
+            /**
+             * 一般
+             */
+            "general": string;
+            /**
+             * 投稿フォーム
+             */
+            "postForm": string;
+        };
+        "_general": {
+            /**
+             * 投稿フォームを開く
+             */
+            "openPostForm": string;
+            /**
+             * ダークモードを切り替える
+             */
+            "toggleDarkMode": string;
+            /**
+             * 検索ページに移動
+             */
+            "redirectToSearch": string;
+            /**
+             * キーボードショートカット一覧を見る
+             */
+            "viewKeyboardShortCutList": string;
+        };
+        "_postForm": {
+            /**
+             * 公開範囲を切り替える
+             */
+            "toggleVisibility": string;
+            /**
+             * 連合なしを切り替える
+             */
+            "toggleLocalOnly": string;
+            /**
+             * この機能は「設定 → CherryPick」から該当の機能を有効にすることで利用できます。
+             */
+            "featureWarn": string;
+            /**
+             * 投稿する
+             */
+            "sendPost": string;
+        };
+    };
+    "_weather": {
+        /**
+         * 湿度
+         */
+        "humidity": string;
+        /**
+         * 気圧
+         */
+        "pressure": string;
+        /**
+         * 降水量
+         */
+        "precipitation": string;
+    };
+    "_deliveryTargetControl": {
+        /**
+         * 配送先制御
+         */
+        "deliveryTargetControl": string;
+        /**
+         * 選択したサーバーのみに配送
+         */
+        "deliveryTargetInclude": string;
+        /**
+         * 選択したサーバーを除外して配送
+         */
+        "deliveryTargetExclude": string;
+        /**
+         * リモートサーバーのフォロワーがいません
+         */
+        "noFollowersFromRemoteServers": string;
+        /**
+         * サーバー一覧の読み込みに失敗しました
+         */
+        "loadError": string;
+        /**
+         * {count}人のフォロワー
+         */
+        "followersCount": ParameterizedString<"count">;
+        /**
+         * {count}件見つかりました（全{total}件中）
+         */
+        "searchResults": ParameterizedString<"count" | "total">;
+        /**
+         * 一部のサーバーにのみ公開
+         */
+        "deliveryTargetsInclude": string;
+        /**
+         * 一部のサーバーに非公開
+         */
+        "deliveryTargetsExclude": string;
+        /**
+         * 配送先が選択されています
+         */
+        "hasDeliveryTargets": string;
+    };
+    "_noteVisibilityLimit": {
+        /**
+         * ノートの公開範囲の制限
+         */
+        "label": string;
+        /**
+         * 制限なし
+         */
+        "none": string;
+        /**
+         * このアカウントで投稿できる公開範囲を自分で制限します。既存のノートには影響しません。
+         */
+        "description": string;
+        /**
+         * 設定 → プライバシー → ノートの公開範囲の制限で解除できます。
+         */
+        "personalLocked": string;
+        /**
+         * サーバーのロールのポリシーでロックされています。変更するにはサーバー管理者にお問い合わせください。
+         */
+        "roleLocked": string;
+        /**
+         * ダイレクトノートへの返信はダイレクトでのみ投稿できます。
+         */
+        "replyLocked": string;
+    };
+    /**
+     * リモートユーザーのアイコンのデコレーションを表示
+     */
+    "showRemoteAvatarDecorations": string;
+    /**
+     * ミュートしたユーザーを匿名化
+     */
+    "deidentifyMutedUsers": string;
+    /**
+     * 公開範囲を変更
+     */
+    "changeVisibility": string;
+    /**
+     * このノートの公開範囲を変更しますか？
+     */
+    "changeVisibilityConfirm": string;
+    /**
+     * 雪を降らせる
+     */
+    "snowEffect": string;
+    "_voiceRelay": {
+        /**
+         * 通話インフラのレンタル
+         */
+        "title": string;
+        /**
+         * 通話設定
+         */
+        "settingsTitle": string;
+        /**
+         * 通話の参加定員
+         */
+        "capacityTitle": string;
+        /**
+         * 録画の同時変換数
+         */
+        "recordingConversionsTitle": string;
+        /**
+         * 通話の録画を同時にいくつまで変換するかです。
+         */
+        "recordingConversionsDescription": string;
+        /**
+         * ルームの所有者を含む人数です。変更は新しい通話から適用され、進行中の通話の定員は変わりません。レンタルしたインフラを使う通話では、通話ごとにこの人数分の枠を提供元の容量から予約します。
+         */
+        "capacityDescription": string;
+        /**
+         * LiveKit接続
+         */
+        "livekitTitle": string;
+        /**
+         * 接続と優先する提供方法の変更はサーバーの再起動後に適用されます。他の設定を選ばない場合は従来のサーバー設定ファイルを使います。保存済みのシークレットを削除するには、先に別の設定を選んでください。
+         */
+        "livekitDescription": string;
+        /**
+         * LiveKit設定
+         */
+        "livekitSource": string;
+        /**
+         * サーバー設定ファイルを使う
+         */
+        "sourceYaml": string;
+        /**
+         * 以下の設定を使う
+         */
+        "sourceCustom": string;
+        /**
+         * 自前のLiveKitサーバーを使わない
+         */
+        "sourceDisabled": string;
+        /**
+         * 内部LiveKit URL
+         */
+        "livekitUrl": string;
+        /**
+         * APIキー
+         */
+        "livekitKey": string;
+        /**
+         * APIシークレット
+         */
+        "livekitSecret": string;
+        /**
+         * 空欄のままなら保存済みのシークレットを維持します。削除するには削除を選んでください。
+         */
+        "secretHelp": string;
+        /**
+         * 保存済みのシークレットを削除
+         */
+        "deleteSecret": string;
+        /**
+         * シークレットが保存されています。
+         */
+        "secretSet": string;
+        /**
+         * 新しい通話で優先する提供方法
+         */
+        "preference": string;
+        /**
+         * サーバー設定ファイルを使う
+         */
+        "preferYaml": string;
+        /**
+         * 自前のLiveKitを優先
+         */
+        "preferLocal": string;
+        /**
+         * レンタルしたインフラを優先
+         */
+        "preferRelay": string;
+        /**
+         * LiveKitを直接運用せず、承認された提供サーバーから通話インフラを借りられます。
+         */
+        "description": string;
+        /**
+         * 借りる
+         */
+        "consumer": string;
+        /**
+         * リレーアドレス
+         */
+        "origin": string;
+        /**
+         * シークレット
+         */
+        "keyRef": string;
+        /**
+         * 編集時に空欄にすると、現在のシークレットを使い続けます。
+         */
+        "keyHelp": string;
+        /**
+         * 承認を確認済み
+         */
+        "approved": string;
+        /**
+         * 接続確認が必要
+         */
+        "unchecked": string;
+        /**
+         * 接続・承認を確認
+         */
+        "check": string;
+        /**
+         * 予約 {reserved} / {max}枠・追加予約可能 {remaining}枠
+         */
+        "capacity": ParameterizedString<"reserved" | "max" | "remaining">;
+        /**
+         * メディア提供サーバー: {host}
+         */
+        "mediaProvider": ParameterizedString<"host">;
+        /**
+         * 借りている通話サーバーの定員に達しました。しばらくしてから再試行してください。
+         */
+        "full": string;
+        /**
+         * 通話提供サーバーに接続できず、現在の参加状況を確認できません。
+         */
+        "unreachable": string;
+        /**
+         * 通話の貸し出し承認または認証情報が無効です。管理者に連絡してください。
+         */
+        "revoked": string;
+    };
+    "_driveDeletion": {
+        /**
+         * 選択したファイル: {count}個
+         */
+        "selectedCount": ParameterizedString<"count">;
+        /**
+         * 選択した{count}個のファイルを削除しますか？削除すると元に戻せません。
+         */
+        "filesConfirm": ParameterizedString<"count">;
+        /**
+         * フォルダー「{name}」とすべてのサブフォルダー（ファイル合計{count}個）を削除しますか？削除すると元に戻せません。
+         */
+        "folderConfirm": ParameterizedString<"name" | "count">;
+        /**
+         * 投稿・添付・アイコン・バナーなどで使用中のファイルも削除され、表示できなくなる場合があります。
+         */
+        "scope": string;
+        /**
+         * 削除したファイル: {count}個。
+         */
+        "deletedFiles": ParameterizedString<"count">;
+        /**
+         * 削除したフォルダー: {count}個。
+         */
+        "deletedFolders": ParameterizedString<"count">;
+        /**
+         * 既に存在しないかアクセスできないファイル: {count}個。
+         */
+        "missingFiles": ParameterizedString<"count">;
+        /**
+         * 既に存在しないかアクセスできないフォルダー: {count}個。
+         */
+        "missingFolders": ParameterizedString<"count">;
+        /**
+         * 削除に失敗したファイル: {count}個。
+         */
+        "failedFiles": ParameterizedString<"count">;
+        /**
+         * 残ったファイル: {count}個。
+         */
+        "remainingFiles": ParameterizedString<"count">;
+        /**
+         * 残ったフォルダー: {count}個。
+         */
+        "remainingFolders": ParameterizedString<"count">;
+        /**
+         * 削除した項目はありません。
+         */
+        "noItemsDeleted": string;
+        /**
+         * 残った項目を確認して、もう一度削除してください。
+         */
+        "retry": string;
+        /**
+         * 削除が中断されました。残ったファイルとフォルダーを確認してください。
+         */
+        "interrupted": string;
+        /**
+         * 一度に削除できるのはファイル10,000個、フォルダー1,000個までです。分けて削除してください。
+         */
+        "tooMany": string;
+        /**
+         * 削除の確認の有効期限が切れました。再試行してください。
+         */
+        "expired": string;
+        /**
+         * 別の削除を実行中です。しばらくお待ちください。
+         */
+        "busy": string;
+        /**
+         * 削除するフォルダーが見つかりません。リストを再読み込みしてください。
+         */
+        "folderUnavailable": string;
+        /**
+         * 選択が正しくありません。削除するファイルかフォルダーを選び直してください。
+         */
+        "invalidSelection": string;
+        /**
+         * 削除を開始できませんでした。もう一度お試しください。
+         */
+        "prepareFailed": string;
+        /**
+         * 移動したファイル: {moved}個。失敗: {failed}個。失敗したファイルをもう一度移動してください。
+         */
+        "moveResult": ParameterizedString<"moved" | "failed">;
+    };
+    "_noteCleanup": {
+        "_defaultNames": {
+            /**
+             * ピン留めした自分のノート
+             */
+            "pinned": string;
+            /**
+             * お気に入りに登録した自分のノート
+             */
+            "favorite": string;
+            /**
+             * 自分のクリップに追加した自分のノート
+             */
+            "clip": string;
+            /**
+             * リアクションした自分のノート
+             */
+            "selfReaction": string;
+            /**
+             * 保存期間を過ぎた自分のノート
+             */
+            "age": string;
+        };
+        /**
+         * ノート整理
+         */
+        "title": string;
+        /**
+         * 削除したノートの添付ファイルをドライブに残す
+         */
+        "keepDriveFiles": string;
+        /**
+         * {link}の「{option}」がオンのため、削除したノートでしか使っていない添付ファイルも一緒に削除されます。
+         */
+        "keepDriveFilesOverridden": ParameterizedString<"link" | "option">;
+        /**
+         * ノート整理で削除されるノートにのみ適用されます。自分で削除するノートの添付ファイルも一緒に削除するには、{link}で「{option}」をオンにしてください。
+         */
+        "keepDriveFilesScope": ParameterizedString<"link" | "option">;
+        /**
+         * ドライブ設定
+         */
+        "driveSettingsLink": string;
+        /**
+         * 残す
+         */
+        "keep": string;
+        /**
+         * 削除する
+         */
+        "delete": string;
+        /**
+         * ルール名
+         */
+        "name": string;
+        /**
+         * ルールの役割
+         */
+        "action": string;
+        /**
+         * ルールを作成
+         */
+        "newRule": string;
+        /**
+         * 削除ルール
+         */
+        "deleteRules": string;
+        /**
+         * 残すルール
+         */
+        "keepRules": string;
+        /**
+         * 自動
+         */
+        "automaticShort": string;
+        /**
+         * 条件
+         */
+        "condition": string;
+        /**
+         * 条件を追加
+         */
+        "addCondition": string;
+        /**
+         * 削除されるノート
+         */
+        "notesToDelete": string;
+        /**
+         * すべて満たす
+         */
+        "all": string;
+        /**
+         * いずれかを満たす
+         */
+        "any": string;
+        /**
+         * キーワード
+         */
+        "keyword": string;
+        /**
+         * 作成からの経過期間
+         */
+        "age": string;
+        /**
+         * 受け取った反応数
+         */
+        "count": string;
+        /**
+         * ノートの状態
+         */
+        "flag": string;
+        /**
+         * 公開範囲
+         */
+        "visibility": string;
+        /**
+         * チャンネル
+         */
+        "channel": string;
+        /**
+         * 自分のクリップ
+         */
+        "clip": string;
+        /**
+         * ハッシュタグ
+         */
+        "hashtag": string;
+        /**
+         * 詳細設定
+         */
+        "advanced": string;
+        /**
+         * 正規表現を使う
+         */
+        "useRegex": string;
+        /**
+         * 正規表現のフラグ
+         */
+        "flags": string;
+        /**
+         * 改行で区切って複数指定できます。
+         */
+        "keywordHelp": string;
+        /**
+         * キーワードの検索範囲
+         */
+        "targets": string;
+        /**
+         * 本文
+         */
+        "text": string;
+        /**
+         * CW
+         */
+        "cw": string;
+        /**
+         * アンケート
+         */
+        "poll": string;
+        /**
+         * 添付の説明
+         */
+        "fileComment": string;
+        /**
+         * ファイル名
+         */
+        "fileName": string;
+        /**
+         * 比較
+         */
+        "operator": string;
+        /**
+         * 以上
+         */
+        "gte": string;
+        /**
+         * 超過
+         */
+        "gt": string;
+        /**
+         * 以下
+         */
+        "lte": string;
+        /**
+         * 未満
+         */
+        "lt": string;
+        /**
+         * 数値
+         */
+        "amount": string;
+        /**
+         * 期間の単位
+         */
+        "unit": string;
+        /**
+         * 秒
+         */
+        "seconds": string;
+        /**
+         * 分
+         */
+        "minutes": string;
+        /**
+         * 時間
+         */
+        "hours": string;
+        /**
+         * 日
+         */
+        "days": string;
+        /**
+         * 受け取ったリアクション数
+         */
+        "reactions": string;
+        /**
+         * 受け取ったリノート数
+         */
+        "renotes": string;
+        /**
+         * 自分が固定したノート
+         */
+        "pinned": string;
+        /**
+         * 自分がお気に入りにした自分のノート
+         */
+        "favorite": string;
+        /**
+         * 自分がリアクションした自分のノート
+         */
+        "selfReaction": string;
+        /**
+         * 自分がリノートした元の自分のノート
+         */
+        "selfRenote": string;
+        /**
+         * 返信
+         */
+        "reply": string;
+        /**
+         * 引用
+         */
+        "quote": string;
+        /**
+         * 添付ファイルあり
+         */
+        "files": string;
+        /**
+         * ローカルのみ
+         */
+        "localOnly": string;
+        /**
+         * 該当する
+         */
+        "yes": string;
+        /**
+         * 該当しない
+         */
+        "no": string;
+        /**
+         * 自分のすべてのクリップ（公開・非公開）
+         */
+        "allClips": string;
+        /**
+         * 指定した自分のクリップ
+         */
+        "selectedClips": string;
+        /**
+         * 名前で検索
+         */
+        "searchReferences": string;
+        /**
+         * この選択項目を確認できません。削除するか、別の対象を選んでください。
+         */
+        "missingReference": string;
+        /**
+         * 参照一覧を取得できませんでした。再試行してください。
+         */
+        "referenceError": string;
+        /**
+         * 参照をさらに読み込む
+         */
+        "moreReferences": string;
+        /**
+         * 複製
+         */
+        "duplicate": string;
+        /**
+         * 上へ移動
+         */
+        "up": string;
+        /**
+         * 下へ移動
+         */
+        "down": string;
+        /**
+         * 別のグループへ移動
+         */
+        "move": string;
+        /**
+         * 先頭
+         */
+        "root": string;
+        /**
+         * 未完成の条件があります。値・検索範囲・参照を入力してください。
+         */
+        "incomplete": string;
+        /**
+         * 条件の数または深さの上限を超えています。
+         */
+        "limitError": string;
+        /**
+         * 引き続き自動で整理する
+         */
+        "automatic": string;
+        /**
+         * 今すぐ整理
+         */
+        "request": string;
+        /**
+         * 整理を開始しました。
+         */
+        "queued": string;
+        /**
+         * 今回は新しい処理を登録しませんでした。
+         */
+        "notQueued": string;
+        /**
+         * 削除されるノートを今すぐ削除しますか？
+         */
+        "requestConfirm": string;
+        /**
+         * 整理を続けますか？
+         */
+        "automaticConfirmTitle": string;
+        /**
+         * 既に書いたノートも削除されます。今後も条件に合うノートを削除し続けます。
+         */
+        "automaticConfirm": string;
+        /**
+         * オンにする
+         */
+        "enable": string;
+        /**
+         * オフにする
+         */
+        "disable": string;
+        /**
+         * 「{name}」ルールをオンにしますか？
+         */
+        "enableConfirm": ParameterizedString<"name">;
+        /**
+         * 「{name}」ルールをオフにしますか？
+         */
+        "disableConfirm": ParameterizedString<"name">;
+        /**
+         * このルールに合うノートは削除しません。
+         */
+        "enableKeep": string;
+        /**
+         * このルールで保護していたノートも削除されることがあります。
+         */
+        "disableKeep": string;
+        /**
+         * このルールに合うノートを再び削除できるようになります。
+         */
+        "enableDelete": string;
+        /**
+         * このルールではノートを削除しなくなります。
+         */
+        "disableDelete": string;
+        /**
+         * このルールを削除しますか？
+         */
+        "removeRule": string;
+        /**
+         * 強調された条件を確認し、設定を修正してください。
+         */
+        "ruleError": string;
+        /**
+         * 処理を確認できませんでした。再試行してください。
+         */
+        "requestError": string;
+        /**
+         * ノート整理を中断しました
+         */
+        "notification": string;
+        /**
+         * 保護の判定に問題があり、削除を中断しました。
+         */
+        "notificationBody": string;
+        /**
+         * ノート整理が完了しました
+         */
+        "completedNotification": string;
+        /**
+         * ノート{n}件を整理しました。
+         */
+        "completedNotificationBody": ParameterizedString<"n">;
+        /**
+         * 条件の位置を変更しました。
+         */
+        "moved": string;
+        /**
+         * ノート整理が混み合っています。しばらくしてから再試行してください。
+         */
+        "busyError": string;
+        /**
+         * 今ノートを整理しています。整理が終わってから再度操作できます。
+         */
+        "inProgressError": string;
+        /**
+         * 選択したクリップを利用できません。別のクリップを選ぶか、この条件を修正してください。
+         */
+        "missingClipError": string;
+        /**
+         * 選択したチャンネルを利用できません。別のチャンネルを選ぶか、この条件を修正してください。
+         */
+        "missingChannelError": string;
+        /**
+         * 許可された長さでルール名を入力してください。
+         */
+        "nameError": string;
+        /**
+         * ルール数が上限に達しています。使わないルールを削除してから追加してください。
+         */
+        "ruleLimitError": string;
+        /**
+         * 自動整理は確認してからオンにできます。
+         */
+        "previewRequiredError": string;
+        /**
+         * オン・オフの切り替えには確認が必要です。
+         */
+        "confirmationError": string;
+        /**
+         * 選択したルールを利用できません。再読み込みしてルールを選び直してください。
+         */
+        "selectionError": string;
+        /**
+         * 残すルールでは自動整理を使えません。
+         */
+        "keepRunError": string;
     };
 }

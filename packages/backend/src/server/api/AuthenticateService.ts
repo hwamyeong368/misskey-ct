@@ -12,7 +12,9 @@ import { MemoryKVCache } from '@/misc/cache.js';
 import type { MiApp } from '@/models/App.js';
 import { CacheService } from '@/core/CacheService.js';
 import { isNativeUserToken } from '@/misc/token.js';
+import { MASTODON_OAUTH_PREFIX } from '@/misc/mastodon-oauth.js';
 import { bindThis } from '@/decorators.js';
+import type { FlashToken } from '@/misc/flash-token.js';
 
 export class AuthenticationError extends Error {
 	constructor(message: string) {
@@ -41,9 +43,9 @@ export class AuthenticateService implements OnApplicationShutdown {
 	}
 
 	@bindThis
-	public async authenticate(token: string | null | undefined): Promise<[MiLocalUser | null, MiAccessToken | null]> {
+	public async authenticate(token: string | null | undefined): Promise<[MiLocalUser | null, MiAccessToken | null, FlashToken | null]> {
 		if (token == null) {
-			return [null, null];
+			return [null, null, null];
 		}
 
 		if (isNativeUserToken(token)) {
@@ -54,7 +56,7 @@ export class AuthenticateService implements OnApplicationShutdown {
 				throw new AuthenticationError('user not found');
 			}
 
-			return [user, null];
+			return [user, null, null];
 		} else {
 			const accessToken = await this.accessTokensRepository.findOne({
 				where: [{
@@ -65,7 +67,30 @@ export class AuthenticateService implements OnApplicationShutdown {
 			});
 
 			if (accessToken == null) {
-				throw new AuthenticationError('invalid signature');
+				const flashToken = await this.cacheService.flashAccessTokensCache.get(token);
+				if (flashToken !== null && typeof flashToken !== 'undefined') {
+					// 以前はユーザーオブジェクトごと保存していたため、その形式の値も読めるようにする
+					const stored = flashToken as Partial<FlashToken> & { user?: { id?: string } };
+					const userId = stored.userId ?? stored.user?.id;
+					if (typeof userId !== 'string') {
+						throw new AuthenticationError('invalid signature');
+					}
+
+					// 保存時点のスナップショットではなく、現在のユーザーを読み直す
+					const user = await this.cacheService.localUserByIdCache.fetch(userId,
+						() => this.usersRepository.findOneBy({ id: userId }) as Promise<MiLocalUser>);
+
+					if (user == null || user.isDeleted) {
+						throw new AuthenticationError('user not found');
+					}
+
+					return [user, null, {
+						userId,
+						permissions: Array.isArray(stored.permissions) ? stored.permissions : [],
+					}];
+				} else {
+					throw new AuthenticationError('invalid signature');
+				}
 			}
 
 			this.accessTokensRepository.update(accessToken.id, {
@@ -83,10 +108,10 @@ export class AuthenticateService implements OnApplicationShutdown {
 
 				return [user, {
 					id: accessToken.id,
-					permission: app.permission,
-				} as MiAccessToken];
+					permission: accessToken.session?.startsWith(MASTODON_OAUTH_PREFIX) ? accessToken.permission : app.permission,
+				} as MiAccessToken, null];
 			} else {
-				return [user, accessToken];
+				return [user, accessToken, null];
 			}
 		}
 	}

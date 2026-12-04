@@ -11,6 +11,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<div v-else-if="notification.type === 'reaction:grouped' && notification.note.reactionAcceptance === 'likeOnly'" :class="[$style.icon, $style.icon_reactionGroupHeart]"><i class="ti ti-heart" style="line-height: 1;"></i></div>
 		<div v-else-if="notification.type === 'reaction:grouped'" :class="[$style.icon, $style.icon_reactionGroup]"><i class="ti ti-plus" style="line-height: 1;"></i></div>
 		<div v-else-if="notification.type === 'renote:grouped'" :class="[$style.icon, $style.icon_renoteGroup]"><i class="ti ti-repeat" style="line-height: 1;"></i></div>
+		<div v-else-if="notification.type === 'note:grouped'" :class="[$style.icon, $style.icon_noteGroup]"><i class="ti ti-pencil" style="line-height: 1;"></i></div>
 		<MkAvatar v-else-if="notification.type === 'chatRoomInvitationReceived'" :class="$style.icon" :room="notification.invitation.room"/>
 		<MkAvatar v-else-if="'user' in notification" :class="$style.icon" :user="notification.user" link preview/>
 		<img v-else-if="'icon' in notification && notification.icon != null" :class="[$style.icon, $style.icon_app]" :src="notification.icon" alt=""/>
@@ -19,6 +20,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 				[$style.t_follow]: notification.type === 'follow',
 				[$style.t_followRequestAccepted]: notification.type === 'followRequestAccepted',
 				[$style.t_receiveFollowRequest]: notification.type === 'receiveFollowRequest',
+				[$style.t_groupInvited]: notification.type === 'groupInvited',
 				[$style.t_renote]: notification.type === 'renote',
 				[$style.t_reply]: notification.type === 'reply',
 				[$style.t_mention]: notification.type === 'mention',
@@ -39,6 +41,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<i v-if="notification.type === 'follow'" class="ti ti-plus"></i>
 			<i v-else-if="notification.type === 'receiveFollowRequest'" class="ti ti-clock"></i>
 			<i v-else-if="notification.type === 'followRequestAccepted'" class="ti ti-check"></i>
+			<i v-else-if="notification.type === 'groupInvited'" class="ti ti-users-group"></i>
 			<i v-else-if="notification.type === 'renote'" class="ti ti-repeat"></i>
 			<i v-else-if="notification.type === 'reply'" class="ti ti-arrow-back-up"></i>
 			<i v-else-if="notification.type === 'mention'" class="ti ti-at"></i>
@@ -54,7 +57,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<i v-else-if="notification.type === 'createToken'" class="ti ti-key"></i>
 			<i v-else-if="notification.type === 'chatRoomInvitationReceived'" class="ti ti-messages"></i>
 			<template v-else-if="notification.type === 'roleAssigned'">
-				<img v-if="notification.role.iconUrl" style="height: 1.3em; vertical-align: -22%;" :src="notification.role.iconUrl" alt=""/>
+				<img v-if="notification.role.iconUrl" style="height: 1.3em; vertical-align: -22%; border-radius: 0.4em;" :src="notification.role.iconUrl" alt=""/>
 				<i v-else class="ti ti-badges"></i>
 			</template>
 			<MkReactionIcon
@@ -68,25 +71,27 @@ SPDX-License-Identifier: AGPL-3.0-only
 	</div>
 	<div :class="$style.tail">
 		<header :class="$style.header">
-			<span v-if="notification.type === 'pollEnded'">{{ i18n.ts._notification.pollEnded }}</span>
-			<span v-else-if="notification.type === 'scheduledNotePosted'">{{ i18n.ts._notification.scheduledNotePosted }}</span>
-			<span v-else-if="notification.type === 'scheduledNotePostFailed'">{{ i18n.ts._notification.scheduledNotePostFailed }}</span>
-			<span v-else-if="notification.type === 'noteCleanupProtectionFailed'">{{ i18n.ts._noteCleanup.notification }}</span>
-			<span v-else-if="notification.type === 'noteCleanupCompleted'">{{ i18n.ts._noteCleanup.completedNotification }}</span>
-			<span v-else-if="notification.type === 'note'">{{ i18n.ts._notification.newNote }}: <MkUserName :user="notification.note.user"/></span>
-			<span v-else-if="notification.type === 'roleAssigned'">{{ i18n.ts._notification.roleAssigned }}</span>
-			<span v-else-if="notification.type === 'chatRoomInvitationReceived'">{{ i18n.ts._notification.chatRoomInvitationReceived }}</span>
-			<span v-else-if="notification.type === 'achievementEarned'">{{ i18n.ts._notification.achievementEarned }}</span>
-			<span v-else-if="notification.type === 'login'">{{ i18n.ts._notification.login }}</span>
-			<span v-else-if="notification.type === 'createToken'">{{ i18n.ts._notification.createToken }}</span>
-			<span v-else-if="notification.type === 'test'">{{ i18n.ts._notification.testNotification }}</span>
-			<span v-else-if="notification.type === 'exportCompleted'">{{ i18n.tsx._notification.exportOfXCompleted({ x: exportEntityName[notification.exportedEntity] }) }}</span>
+			<span v-if="notification.type === 'pollEnded'" :class="$style.headerText">{{ i18n.ts._notification.pollEnded }}</span>
+			<span v-else-if="notification.type === 'scheduledNotePosted'" :class="$style.headerText">{{ i18n.ts._notification.scheduledNotePosted }}</span>
+			<span v-else-if="notification.type === 'scheduledNotePostFailed'" :class="$style.headerText">{{ i18n.ts._notification.scheduledNotePostFailed }}</span>
+			<span v-else-if="notification.type === 'noteCleanupProtectionFailed'" :class="$style.headerText">{{ i18n.ts._noteCleanup.notification }}</span>
+			<span v-else-if="notification.type === 'noteCleanupCompleted'" :class="$style.headerText">{{ i18n.ts._noteCleanup.completedNotification }}</span>
+			<span v-else-if="notification.type === 'note'" :class="$style.headerText">{{ i18n.ts._notification.newNote }}: <MkUserName :user="notification.note.user"/></span>
+			<span v-else-if="notification.type === 'roleAssigned'" :class="$style.headerText">{{ i18n.ts._notification.roleAssigned }}</span>
+			<span v-else-if="notification.type === 'chatRoomInvitationReceived'" :class="$style.headerText">{{ i18n.ts._notification.chatRoomInvitationReceived }}</span>
+			<span v-else-if="notification.type === 'achievementEarned'" :class="$style.headerText">{{ i18n.ts._notification.achievementEarned }}</span>
+			<span v-else-if="notification.type === 'login'" :class="$style.headerText">{{ i18n.ts._notification.login }}</span>
+			<span v-else-if="notification.type === 'createToken'" :class="$style.headerText">{{ i18n.ts._notification.createToken }}</span>
+			<span v-else-if="notification.type === 'test'" :class="$style.headerText">{{ i18n.ts._notification.testNotification }}</span>
+			<span v-else-if="notification.type === 'exportCompleted'" :class="$style.headerText">{{ i18n.tsx._notification.exportOfXCompleted({ x: exportEntityName[notification.exportedEntity] }) }}</span>
 			<MkA v-else-if="notification.type === 'follow' || notification.type === 'mention' || notification.type === 'reply' || notification.type === 'renote' || notification.type === 'quote' || notification.type === 'reaction' || notification.type === 'receiveFollowRequest' || notification.type === 'followRequestAccepted'" v-user-preview="notification.user.id" :class="$style.headerName" :to="userPage(notification.user)"><MkUserName :user="notification.user"/></MkA>
-			<span v-else-if="notification.type === 'reaction:grouped' && notification.note.reactionAcceptance === 'likeOnly'">{{ i18n.tsx._notification.likedBySomeUsers({ n: getActualReactedUsersCount(notification) }) }}</span>
-			<span v-else-if="notification.type === 'reaction:grouped'">{{ i18n.tsx._notification.reactedBySomeUsers({ n: getActualReactedUsersCount(notification) }) }}</span>
-			<span v-else-if="notification.type === 'renote:grouped'">{{ i18n.tsx._notification.renotedBySomeUsers({ n: notification.users.length }) }}</span>
-			<span v-else-if="notification.type === 'app'">{{ notification.header }}</span>
-			<MkTime v-if="withTime" :time="notification.createdAt" :class="$style.headerTime"/>
+			<span v-else-if="notification.type === 'groupInvited'" :class="$style.headerText">{{ i18n.tsx._notification.youWereInvitedToGroup({ userName: notification.user.name ?? notification.user.username }) }}</span>
+			<span v-else-if="notification.type === 'reaction:grouped' && notification.note.reactionAcceptance === 'likeOnly'" :class="$style.headerText">{{ i18n.tsx._notification.likedBySomeUsers({ n: getActualReactedUsersCount(notification) }) }}</span>
+			<span v-else-if="notification.type === 'reaction:grouped'" :class="$style.headerText">{{ i18n.tsx._notification.reactedBySomeUsers({ n: getActualReactedUsersCount(notification) }) }}</span>
+			<span v-else-if="notification.type === 'renote:grouped'" :class="$style.headerText">{{ i18n.tsx._notification.renotedBySomeUsers({ n: notification.users.length }) }}</span>
+			<span v-else-if="notification.type === 'note:grouped'" :class="$style.headerText">{{ i18n.tsx._notification.notedBySomeUsers({ n: notification.noteIds.length }) }}</span>
+			<span v-else-if="notification.type === 'app'" :class="$style.headerText">{{ notification.header }}</span>
+			<MkTime v-if="withTime" :time="notification.createdAt" :class="$style.headerTime" :mode="prefer.s.enableAbsoluteTime ? 'absolute' : 'relative'"/>
 		</header>
 		<div>
 			<MkA v-if="notification.type === 'reaction' || notification.type === 'reaction:grouped'" :class="$style.text" :to="notePage(notification.note)" :title="getNoteSummary(notification.note)">
@@ -124,9 +129,20 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<div v-else-if="notification.type === 'roleAssigned'" :class="$style.text">
 				{{ notification.role.name }}
 			</div>
-			<div v-else-if="notification.type === 'chatRoomInvitationReceived'" :class="$style.text">
-				{{ notification.invitation.room.name }}
-			</div>
+			<template v-else-if="notification.type === 'chatRoomInvitationReceived'">
+				<MkA :class="$style.text" :to="`/chat/room/${notification.invitation.room.id}`">
+					<Mfm :text="notification.invitation.room.name" :plain="true" :author="notification.invitation.room.owner"/>
+				</MkA>
+				<!-- 招待できるのはルームの主だけ。表示名が無ければ、アカウント名だけで足りる -->
+				<MkA v-user-preview="notification.invitation.room.owner.id" :class="$style.chatRoomInviter" :to="userPage(notification.invitation.room.owner)">
+					{{ i18n.ts._chat.invitedBy }} <MkUserName v-if="notification.invitation.room.owner.name" :user="notification.invitation.room.owner"/> <MkAcct :user="notification.invitation.room.owner"/>
+				</MkA>
+				<div v-if="full && chatRoomInviteResult != null" :class="$style.text">{{ chatRoomInviteResultText }}</div>
+				<div v-else-if="full" :class="$style.followRequestCommands">
+					<MkButton v-if="!notification.invitation.room.isArchived" :class="$style.followRequestCommandButton" rounded primary :disabled="chatRoomInvitePending" @click="acceptChatRoomInvitation()"><i class="ti ti-check"></i> {{ i18n.ts._chat.join }}</MkButton>
+					<MkButton :class="$style.followRequestCommandButton" rounded danger :disabled="chatRoomInvitePending" @click="rejectChatRoomInvitation()"><i class="ti ti-x"></i> {{ i18n.ts._chat.reject }}</MkButton>
+				</div>
+			</template>
 			<MkA v-else-if="notification.type === 'noteCleanupProtectionFailed'" :class="$style.text" :to="`/settings/note-cleanup/${notification.ruleId}`">
 				{{ i18n.ts._noteCleanup.notificationBody }}
 			</MkA>
@@ -139,11 +155,15 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<MkA v-else-if="notification.type === 'exportCompleted'" :class="$style.text" :to="`/my/drive/file/${notification.fileId}`">
 				{{ i18n.ts.showFile }}
 			</MkA>
+			<MkA v-else-if="notification.type === 'login'" :class="$style.text" to="/settings/security">
+				<Mfm :text="i18n.tsx._notification.loginDescription({ ip: notification.ip, text: i18n.ts.regenerateLoginToken })"/>
+			</MkA>
 			<MkA v-else-if="notification.type === 'createToken'" :class="$style.text" to="/settings/apps">
 				<Mfm :text="i18n.tsx._notification.createTokenDescription({ text: i18n.ts.manageAccessTokens })"/>
 			</MkA>
 			<template v-else-if="notification.type === 'follow'">
 				<span :class="$style.text" style="opacity: 0.6;">{{ i18n.ts.youGotNewFollower }}</span>
+				<div v-if="full"><MkFollowButton :user="notification.user" :full="true" :disableIfFollowing="prefer.r.showFollowingMessageInsteadOfButtonEnabled.value"/></div>
 			</template>
 			<template v-else-if="notification.type === 'followRequestAccepted'">
 				<div :class="$style.text" style="opacity: 0.6;">{{ i18n.ts.followRequestAccepted }}</div>
@@ -158,6 +178,13 @@ SPDX-License-Identifier: AGPL-3.0-only
 				<div v-if="full && !followRequestDone" :class="$style.followRequestCommands">
 					<MkButton :class="$style.followRequestCommandButton" rounded primary @click="acceptFollowRequest()"><i class="ti ti-check"></i> {{ i18n.ts.accept }}</MkButton>
 					<MkButton :class="$style.followRequestCommandButton" rounded danger @click="rejectFollowRequest()"><i class="ti ti-x"></i> {{ i18n.ts.reject }}</MkButton>
+				</div>
+			</template>
+			<template v-else-if="notification.type === 'groupInvited'">
+				<span style="font-weight: bold;">{{ notification.invitation.group.name }}</span>
+				<div v-if="full && !groupInviteDone" :class="$style.followRequestCommands">
+					<MkButton :class="$style.followRequestCommandButton" rounded primary @click="acceptGroupInvitation()"><i class="ti ti-check"></i> {{ i18n.ts.accept }}</MkButton>
+					<MkButton :class="$style.followRequestCommandButton" rounded danger @click="rejectGroupInvitation()"><i class="ti ti-x"></i> {{ i18n.ts.reject }}</MkButton>
 				</div>
 			</template>
 			<span v-else-if="notification.type === 'test'" :class="$style.text">{{ i18n.ts._notification.notificationWillBeDisplayedLikeThis }}</span>
@@ -183,22 +210,33 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<MkAvatar :class="$style.reactionsItemAvatar" :user="user" link preview/>
 				</div>
 			</div>
+			<div v-else-if="notification.type === 'note:grouped'">
+				<div v-for="user of notification.users" :key="user.id" :class="$style.reactionsItem">
+					<MkAvatar :class="$style.reactionsItemAvatar" :user="user" link preview/>
+				</div>
+			</div>
 		</div>
 	</div>
 </div>
 </template>
 
 <script lang="ts" setup>
-import { ref } from 'vue';
-import * as Misskey from 'misskey-js';
+import { computed, onBeforeUnmount, ref } from 'vue';
+import * as Misskey from 'cherrypick-js';
+import * as os from '@/os.js';
 import MkReactionIcon from '@/components/MkReactionIcon.vue';
+import MkFollowButton from '@/components/MkFollowButton.vue';
 import MkButton from '@/components/MkButton.vue';
 import { getNoteSummary } from '@/utility/get-note-summary.js';
 import { notePage } from '@@/js/note.js';
 import { userPage } from '@@/js/user.js';
 import { i18n } from '@/i18n.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
+import { isApiError } from '@/utility/api-error.js';
+import { chatJoinErrors } from '@/pages/chat/chat-errors.js';
+import { globalEvents } from '@/events.js';
 import { ensureSignin } from '@/i.js';
+import { prefer } from '@/preferences.js';
 
 const $i = ensureSignin();
 
@@ -228,6 +266,16 @@ const exportEntityName = {
 } as const satisfies Record<ExportCompletedNotification['exportedEntity'], string>;
 
 const followRequestDone = ref(false);
+const groupInviteDone = ref(false);
+const chatRoomInviteResult = ref<'joined' | 'rejected' | 'gone' | null>(null);
+const chatRoomInviteResultText = computed(() => {
+	switch (chatRoomInviteResult.value) {
+		case 'joined': return i18n.ts._chat.invitationJoined;
+		case 'rejected': return i18n.ts._chat.invitationRejected;
+		default: return i18n.ts._chat.invitationGone;
+	}
+});
+const chatRoomInvitePending = ref(false);
 
 const acceptFollowRequest = () => {
 	if (!('user' in props.notification)) return;
@@ -245,6 +293,67 @@ function getActualReactedUsersCount(notification: Misskey.entities.Notification)
 	if (notification.type !== 'reaction:grouped') return 0;
 	return new Set(notification.reactions.map((reaction) => reaction.user.id)).size;
 }
+
+const acceptGroupInvitation = () => {
+	if (props.notification.type !== 'groupInvited') return;
+	groupInviteDone.value = true;
+	misskeyApi('users/groups/invitations/accept', { invitationId: props.notification.invitation.id });
+};
+
+const rejectGroupInvitation = () => {
+	if (props.notification.type !== 'groupInvited') return;
+	groupInviteDone.value = true;
+	misskeyApi('users/groups/invitations/reject', { invitationId: props.notification.invitation.id });
+};
+
+async function respondToChatRoomInvitation(endpoint: 'chat/rooms/join' | 'chat/rooms/invitations/reject') {
+	if (props.notification.type !== 'chatRoomInvitationReceived' || chatRoomInvitePending.value || chatRoomInviteResult.value != null) return;
+	chatRoomInvitePending.value = true;
+	try {
+		await misskeyApi(endpoint, { roomId: props.notification.invitation.room.id });
+		const result = endpoint === 'chat/rooms/join' ? 'joined' : 'rejected';
+		chatRoomInviteResult.value = result;
+		globalEvents.emit('chatRoomInvitationHandled', props.notification.invitation.room.id, result);
+	} catch (err) {
+		// 招待がもう無い (招待一覧や別の端末で応じた・取り消された) なら、何度押しても同じく失敗するのでボタンを下げる
+		if (await isChatRoomInvitationGone(props.notification.invitation.room.id)) {
+			chatRoomInviteResult.value = 'gone';
+			globalEvents.emit('chatRoomInvitationHandled', props.notification.invitation.room.id, 'gone');
+		} else {
+			// 通知が届いたあとでアーカイブされたときなど、理由の分かる失敗はその理由を伝える
+			const errorId = (err as { id?: unknown } | null | undefined)?.id;
+			const reason = typeof errorId === 'string' ? chatJoinErrors[errorId]?.text : undefined;
+			void os.alert({ type: 'error', text: reason ?? i18n.ts.somethingHappened });
+		}
+	} finally {
+		chatRoomInvitePending.value = false;
+	}
+}
+
+async function isChatRoomInvitationGone(roomId: string): Promise<boolean> {
+	try {
+		const room = await misskeyApi('chat/rooms/show', { roomId });
+		return room.invitationExists === false;
+	} catch (err) {
+		// 断った・取り消された招待のルームは、メンバーでなければ見えない (NO_SUCH_ROOM)
+		return isApiError(err) && err.code === 'NO_SUCH_ROOM';
+	}
+}
+
+// 同じ招待の通知は別の一覧にも出ているので、どこかで応じたら他の一覧のボタンも下げる
+function onChatRoomInvitationHandled(roomId: string, result: 'joined' | 'rejected' | 'gone') {
+	if (props.notification.type === 'chatRoomInvitationReceived' && props.notification.invitation.room.id === roomId) chatRoomInviteResult.value = result;
+}
+
+if (props.notification.type === 'chatRoomInvitationReceived') {
+	globalEvents.on('chatRoomInvitationHandled', onChatRoomInvitationHandled);
+	onBeforeUnmount(() => {
+		globalEvents.off('chatRoomInvitationHandled', onChatRoomInvitationHandled);
+	});
+}
+
+const acceptChatRoomInvitation = () => respondToChatRoomInvitation('chat/rooms/join');
+const rejectChatRoomInvitation = () => respondToChatRoomInvitation('chat/rooms/invitations/reject');
 </script>
 
 <style lang="scss" module>
@@ -289,7 +398,8 @@ function getActualReactedUsersCount(notification: Misskey.entities.Notification)
 
 .icon_reactionGroup,
 .icon_reactionGroupHeart,
-.icon_renoteGroup {
+.icon_renoteGroup,
+.icon_noteGroup {
 	display: grid;
 	align-items: center;
 	justify-items: center;
@@ -309,6 +419,10 @@ function getActualReactedUsersCount(notification: Misskey.entities.Notification)
 }
 
 .icon_renoteGroup {
+	background: var(--eventRenote);
+}
+
+.icon_noteGroup {
 	background: var(--eventRenote);
 }
 
@@ -337,7 +451,7 @@ function getActualReactedUsersCount(notification: Misskey.entities.Notification)
 	}
 }
 
-.t_follow, .t_followRequestAccepted, .t_receiveFollowRequest {
+.t_follow, .t_followRequestAccepted, .t_receiveFollowRequest, .t_groupInvited {
 	background: var(--eventFollow);
 	pointer-events: none;
 }
@@ -440,10 +554,27 @@ function getActualReactedUsersCount(notification: Misskey.entities.Notification)
 	font-size: 0.9em;
 }
 
+.headerText {
+	display: block;
+	white-space: normal;
+	word-break: break-word;
+	overflow-wrap: break-word;
+}
+
 .text {
 	display: flex;
 	width: 100%;
 	overflow: clip;
+	opacity: 0.7;
+}
+
+// 長い表示名や他のサーバーの長いアドレスは一行に収めて省略する
+.chatRoomInviter {
+	display: block;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	opacity: 0.7;
 }
 
 .quote {

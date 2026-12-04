@@ -11,7 +11,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<rect x="64" width="136" height="41" :fill="themeVariables.pageHeaderBg"/>
 		<path transform="scale(.26458)" d="m439.77 247.19c-43.673 0-78.832 35.157-78.832 78.83v249.98h407.06v-328.81z" :fill="themeVariables.panel"/>
 	</g>
-	<circle cx="32" cy="83" r="21" :fill="themeVariables.accentedBg"/>
+	<rect x="12" y="63" width="40.5" height="40.5" rx="15" ry="15" :fill="themeVariables.accentedBg"/>
+	<!-- <rect x="113" y="83" width="46" height="46" rx="10" ry="10" :fill="themeVariables.fg" fill-opacity="0.5"/> -->
+	<!-- <circle cx="32" cy="83" r="21" :fill="themeVariables.accentedBg"/> -->
+	<!-- <circle cx="136" cy="106" r="23" :fill="themeVariables.fg" fill-opacity="0.5"/> -->
 	<g>
 		<rect x="120" y="88" width="40" height="6" ry="3" :fill="themeVariables.fg"/>
 		<rect x="170" y="88" width="20" height="6" ry="3" :fill="themeVariables.mention"/>
@@ -32,7 +35,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<path d="m10 5a2 2 0 1 1 4 0 7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6"/>
 		<path d="m9 17v1a3 3 0 0 0 6 0v-1"/>
 	</g>
-	<circle cx="32" cy="32" r="16" :fill="themeVariables.accent"/>
+	<rect x="16" y="16" width="32" height="32" rx="12" ry="12" :fill="themeVariables.accent"/>
+	<!-- <circle cx="32" cy="32" r="16" :fill="themeVariables.accent"/> -->
 	<circle cx="140" cy="20" r="6" :fill="themeVariables.success"/>
 	<circle cx="160" cy="20" r="6" :fill="themeVariables.warn"/>
 	<circle cx="180" cy="20" r="6" :fill="themeVariables.error"/>

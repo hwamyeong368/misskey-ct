@@ -57,6 +57,7 @@ export type Tab = {
 import { nextTick, onMounted, onUnmounted, useTemplateRef, watch } from 'vue';
 import { prefer } from '@/preferences.js';
 import { genId } from '@/utility/id.js';
+import { haptic } from '@/utility/haptic.js';
 
 const cssAnchorSupported = CSS.supports('position-anchor', '--anchor-name');
 const tabAnchorName = `--${genId()}-currentTab`;
@@ -90,6 +91,8 @@ function getTabStyle(t: Tab) {
 }
 
 function onTabMousedown(tab: Tab, ev: MouseEvent): void {
+	haptic();
+
 	// ユーザビリティの観点からmousedown時にはonClickは呼ばない
 	if (tab.key) {
 		emit('update:tab', tab.key);
@@ -97,6 +100,8 @@ function onTabMousedown(tab: Tab, ev: MouseEvent): void {
 }
 
 function onTabClick(t: Tab, ev: PointerEvent): void {
+	haptic();
+
 	emit('tabClick', t.key);
 
 	if (t.onClick) {

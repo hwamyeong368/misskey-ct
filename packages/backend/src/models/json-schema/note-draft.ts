@@ -55,6 +55,10 @@ export const packedNoteDraftSchema = {
 			optional: true, nullable: true,
 			ref: 'Note',
 		},
+		disableRightClick: {
+			type: 'boolean',
+			optional: true, nullable: false,
+		},
 		visibility: {
 			type: 'string',
 			optional: false, nullable: false,
@@ -118,6 +122,10 @@ export const packedNoteDraftSchema = {
 				},
 			},
 		},
+		event: {
+			type: 'object',
+			optional: true, nullable: true,
+		},
 		channelId: {
 			type: 'string',
 			optional: false, nullable: true,
@@ -162,16 +170,6 @@ export const packedNoteDraftSchema = {
 			optional: false, nullable: true,
 			enum: ['likeOnly', 'likeOnlyForRemote', 'nonSensitiveOnly', 'nonSensitiveOnlyForLocalLikeOnlyForRemote', null],
 		},
-		replyPolicy: {
-			type: 'string',
-			optional: false, nullable: true,
-			enum: ['followers', 'following', 'mentioned', 'nobody', null],
-		},
-		quotePolicy: {
-			type: 'string',
-			optional: false, nullable: true,
-			enum: ['followers', 'nobody', null],
-		},
 		scheduledAt: {
 			type: 'number',
 			optional: false, nullable: true,
@@ -184,6 +182,25 @@ export const packedNoteDraftSchema = {
 			type: 'string',
 			optional: true, nullable: true,
 			format: 'date-time',
+		},
+		deliveryTargets: {
+			type: 'object',
+			optional: true, nullable: true,
+			properties: {
+				mode: {
+					type: 'string',
+					optional: false, nullable: false,
+					enum: ['include', 'exclude'],
+				},
+				hosts: {
+					type: 'array',
+					optional: true, nullable: true,
+					items: {
+						type: 'string',
+						optional: false, nullable: false,
+					},
+				},
+			},
 		},
 	},
 } as const;

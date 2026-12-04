@@ -7,7 +7,10 @@
 		"build": "tsx build.ts",
 		"typecheck": "vue-tsc --noEmit",
 		"eslint": "eslint --quiet \"src/**/*.{ts,vue}\"",
-		"lint": "pnpm typecheck && pnpm eslint"
+		"lint": "pnpm typecheck && pnpm eslint",
+		"biome-lint": "pnpm typecheck && pnpm biome lint",
+		"format": "pnpm biome format",
+		"format:write": "pnpm biome format --write"
 	},
 	"dependencies": {
 		"buraha": "0.0.1",
@@ -16,12 +19,14 @@
 		"icons-subsetter": "workspace:*",
 		"json5": "2.2.3",
 		"mfm-js": "0.28.0",
-		"misskey-js": "workspace:*",
+		"cherrypick-js": "workspace:*",
 		"punycode.js": "2.3.1",
 		"shiki": "4.6.0",
 		"tinycolor2": "1.6.0",
 		"uuid": "14.0.3",
-		"vue": "3.5.45"
+		"vue": "3.5.45",
+		"mfc-js": "npm:mfm-js@0.28.0",
+		"temml": "0.13.1"
 	},
 	"devDependencies": {
 		"@misskey-dev/emoji-assets": "17.0.3",

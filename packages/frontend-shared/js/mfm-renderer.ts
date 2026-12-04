@@ -3,9 +3,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { h, withModifiers } from 'vue';
-import * as mfm from 'mfm-js';
-import * as Misskey from 'misskey-js';
+import { h } from 'vue';
+import temml from 'temml';
+import * as mfm from 'mfc-js';
+import * as Misskey from 'cherrypick-js';
 import { host } from './config.js';
 import type { Component, VNode, SetupContext } from 'vue';
 
@@ -75,24 +76,23 @@ export type MfmRendererConfig = {
 	getOptions?: () => {
 		advancedMfm: boolean;
 		animatedMfm: boolean;
-		/** bscone: hide cat speech (nyaize) even for cat users. Defaults to false */
-		disableCatSpeech?: boolean;
 	};
-	/** 子コンポーネントが対応している追加の props */
+	/** メンションをクリックした際のアプリ固有の処理 */
+	onMentionClick?: (ev: MouseEvent) => void;
+	/** 対応している機能と子コンポーネントの追加 props */
 	supports?: {
 		/** Url / Link / Mention の `navigationBehavior` 、A の `behavior` */
 		navigationBehavior?: boolean;
 		/** Emoji / CustomEmoji の `menu` / `menuReaction` */
 		emojiMenu?: boolean;
-		/** bscone: stop Url / Link / Mention / A clicks from propagating to the parent (for notes that are clickable as a whole) */
-		stopLinkClickPropagation?: boolean;
+		/** fade アニメーション */
+		fade?: boolean;
 	};
 };
 
 export function createMfmRenderer<P extends MfmBaseProps = MfmBaseProps>(config: MfmRendererConfig) {
 	const supportsNavigationBehavior = config.supports?.navigationBehavior ?? false;
 	const supportsEmojiMenu = config.supports?.emojiMenu ?? false;
-	const stopLinkClickPropagation = config.supports?.stopLinkClickPropagation ?? false;
 
 	return function (_props: P, { emit }: { emit: SetupContext<MfmEvents>['emit'] }) {
 		// こうしたいところだけど functional component 内では provide は使えない
@@ -101,14 +101,8 @@ export function createMfmRenderer<P extends MfmBaseProps = MfmBaseProps>(config:
 		const props = _props as P & MfmOptionalProps;
 		const { Url, Link, Mention, A, Time, Emoji, CustomEmoji, Code, CodeInline, Search, Sparkle } = config.components();
 
-		const { advancedMfm, animatedMfm, disableCatSpeech = false } = config.getOptions?.() ?? { advancedMfm: true, animatedMfm: true };
-
 		const isNote = props.isNote ?? true;
-		const shouldNyaize = props.nyaize
-			? (props.nyaize === 'respect'
-				? (props.author?.isCat && !disableCatSpeech)
-				: false)
-			: false;
+		const shouldNyaize = props.nyaize ? props.nyaize === 'respect' ? props.author?.isCat : false : false;
 
 		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
 		if (props.text == null || props.text === '') return;
@@ -126,11 +120,11 @@ export function createMfmRenderer<P extends MfmBaseProps = MfmBaseProps>(config:
 			return c.match(/^[0-9a-f]{3,6}$/i) ? c : null;
 		};
 
+		const { advancedMfm, animatedMfm } = config.getOptions?.() ?? { advancedMfm: true, animatedMfm: true };
 		const useAnim = advancedMfm && animatedMfm;
 
-		const clickProps = stopLinkClickPropagation ? { onClick: withModifiers(() => { }, ['stop']) } : {};
-		const linkProps = { ...clickProps, ...(supportsNavigationBehavior ? { navigationBehavior: props.linkNavigationBehavior } : {}) };
-		const hashtagProps = { ...clickProps, ...(supportsNavigationBehavior ? { behavior: props.linkNavigationBehavior } : {}) };
+		const linkProps = supportsNavigationBehavior ? { navigationBehavior: props.linkNavigationBehavior } : {};
+		const hashtagProps = supportsNavigationBehavior ? { behavior: props.linkNavigationBehavior } : {};
 		const emojiMenuProps = supportsEmojiMenu ? { menu: props.enableEmojiMenu, menuReaction: props.enableEmojiMenuReaction } : {};
 
 		/**
@@ -292,6 +286,15 @@ export function createMfmRenderer<P extends MfmBaseProps = MfmBaseProps>(config:
 							const sparkleChildren = genEl(token.children, scale);
 							return h(Sparkle, {}, { default: () => sparkleChildren });
 						}
+						case 'fade': {
+							if (!useAnim || !config.supports?.fade) {
+								return genEl(token.children, scale);
+							}
+							const speed = validTime(token.props.args.speed) ?? '4s';
+							const delay = validTime(token.props.args.delay) ?? '0s';
+							style = `animation: mfm-fade ${speed} linear infinite; animation-delay: ${delay};`;
+							break;
+						}
 						case 'rotate': {
 							const degrees = safeParseFloat(token.props.args.deg) ?? 90;
 							style = `transform: rotate(${degrees}deg); transform-origin: center center;`;
@@ -427,6 +430,7 @@ export function createMfmRenderer<P extends MfmBaseProps = MfmBaseProps>(config:
 
 				case 'mention': {
 					return [h(Mention, {
+						onClick: config.onMentionClick,
 						host: (token.props.host == null && props.author && props.author.host != null ? props.author.host : token.props.host) ?? host,
 						username: token.props.username,
 						...linkProps,
@@ -496,8 +500,7 @@ export function createMfmRenderer<P extends MfmBaseProps = MfmBaseProps>(config:
 								normal: props.plain,
 								host: props.author.host,
 								useOriginalSize: scale >= 2.5,
-								// リモートの絵文字はリアクションできないので menuReaction は常に false
-								...(supportsEmojiMenu ? { menu: props.enableEmojiMenu, menuReaction: false } : {}),
+								...emojiMenuProps,
 							})];
 						}
 					}
@@ -511,11 +514,15 @@ export function createMfmRenderer<P extends MfmBaseProps = MfmBaseProps>(config:
 				}
 
 				case 'mathInline': {
-					return [h('code', token.props.formula)];
+					const ret = window.document.createElement('span');
+					temml.render(token.props.formula, ret, {});
+					return [h('span', { innerHTML: ret.innerHTML })];
 				}
 
 				case 'mathBlock': {
-					return [h('code', token.props.formula)];
+					const ret = window.document.createElement('div');
+					temml.render(token.props.formula, ret, { displayMode: true });
+					return [h('div', { innerHTML: ret.innerHTML })];
 				}
 
 				case 'search': {

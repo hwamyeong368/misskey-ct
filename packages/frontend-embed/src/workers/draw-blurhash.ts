@@ -21,5 +21,5 @@ onmessage = (event) => {
 
 	render(event.data.hash, canvas);
 	const bitmap = canvas.transferToImageBitmap();
-	self.postMessage({ id: event.data.id, bitmap }, [bitmap]);
+	(self.postMessage as (message: any, transfer: Transferable[]) => void)({ id: event.data.id, bitmap }, [bitmap]);
 };

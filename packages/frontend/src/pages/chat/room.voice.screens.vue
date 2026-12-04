@@ -25,7 +25,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import XScreen from './room.voice.screen.vue';
 
 type Participant = Misskey.entities.ChatRoomVoiceState['participants'][number];

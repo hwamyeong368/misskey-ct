@@ -48,7 +48,7 @@ export type ChartSrc =
 
 import { onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import { Chart } from 'chart.js';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { misskeyApi, misskeyApiGet } from '@/utility/misskey-api.js';
 import { store } from '@/store.js';
 import { useChartTooltip } from '@/composables/use-chart-tooltip.js';

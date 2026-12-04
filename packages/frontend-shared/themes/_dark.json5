@@ -4,12 +4,12 @@
 	id: 'dark',
 
 	name: 'Dark',
-	author: 'syuilo',
-	desc: 'Default dark theme',
+	author: 'noridev & syuilo',
+	desc: 'CherryPick default dark theme',
 	kind: 'dark',
 
 	props: {
-		accent: '#86b300',
+		accent: '#ffc5e6',
 		accentedBg: ':alpha<0.15<@accent',
 		love: '#dd2e44',
 		focus: ':alpha<0.3<@accent',
@@ -40,7 +40,10 @@
 		mention: '@accent',
 		mentionMe: '@mention',
 		renote: '#229e82',
+		renoteHover: ':lighten<5<@renote',
+		nameHover: ':darken<5<@fg',
 		modalBg: 'rgba(0, 0, 0, 0.5)',
+		modalBgX2: 'rgba(0, 0, 0, 0.9)',
 		scrollbarHandle: 'rgba(255, 255, 255, 0.2)',
 		scrollbarHandleHover: 'rgba(255, 255, 255, 0.4)',
 		dateLabelFg: '@fg',
@@ -61,7 +64,8 @@
 		switchOnFg: '@accent',
 		inputBorder: 'rgba(255, 255, 255, 0.1)',
 		inputBorderHover: 'rgba(255, 255, 255, 0.2)',
-		badge: '#31b1ce',
+		badge: '#afd2ff',
+		patron: '#a3faff',
 		messageBg: '@bg',
 		success: '#86b300',
 		error: '#ec4137',
@@ -71,6 +75,10 @@
 		codeBoolean: '#c59eff',
 		deckBg: '#000',
 		htmlThemeColor: '@bg',
+		chatReadBg: ':lighten<1<@bg',
+		cherry: 'rgb(255, 207, 230)',
+		pick: 'rgb(185, 216, 255)',
+		pickLighten: ':lighten<10<@pick',
 	},
 
 	codeHighlighter: {

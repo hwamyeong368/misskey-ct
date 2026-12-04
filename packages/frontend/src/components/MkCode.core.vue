@@ -11,7 +11,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 		[$style.outerStyle]: !codeEditor && withOuterStyle,
 		[$style.dark]: darkMode,
 		[$style.light]: !darkMode,
-	}]" v-html="html"></div>
+	}]"
+	v-html="html"
+></div>
 </template>
 
 <script lang="ts" setup>
@@ -83,10 +85,10 @@ watch(() => props.lang, (to) => {
 }, { immediate: true });
 </script>
 
-<style module lang="scss">
+<style lang="scss" module>
 .codeBlockRoot :global(.shiki) {
 	overflow: auto;
-	font-family: Consolas, Monaco, Andale Mono, Ubuntu Mono, monospace;
+	font-family: Consolas, Monaco, "Andale Mono", "Ubuntu Mono", monospace;
 
 	color: var(--shiki-fallback);
 
@@ -96,7 +98,7 @@ watch(() => props.lang, (to) => {
 
 	& pre,
 	& code {
-		font-family: Consolas, Monaco, Andale Mono, Ubuntu Mono, monospace;
+		font-family: Consolas, Monaco, "Andale Mono", "Ubuntu Mono", monospace;
 	}
 }
 
@@ -152,8 +154,8 @@ watch(() => props.lang, (to) => {
 		font-size: 1em;
 		overflow: visible;
 		text-rendering: inherit;
-    text-transform: inherit;
-    white-space: pre;
+		text-transform: inherit;
+		white-space: pre;
 
 		& span {
 			display: inline-block;

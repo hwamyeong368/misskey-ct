@@ -4,7 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<component :is="prefer.s.enablePullToRefresh ? MkPullToRefresh : 'div'" :refresher="() => reloadTimeline()">
+<component :is="prefer.s.enablePullToRefresh ? MkPullToRefresh : 'div'" :refresher="reloadTimeline">
 	<MkLoading v-if="paginator.fetching.value"/>
 
 	<MkError v-else-if="paginator.error.value" @retry="paginator.init()"/>
@@ -14,14 +14,34 @@ SPDX-License-Identifier: AGPL-3.0-only
 	</div>
 
 	<div v-else ref="rootEl">
+		<transition
+			:enterActiveClass="prefer.s.animation ? $style.transition_new_enterActive : ''"
+			:leaveActiveClass="prefer.s.animation ? $style.transition_new_leaveActive : ''"
+		>
+			<div
+				v-if="paginator.queuedAheadItemsCount.value > 0 && ['default', 'count'].includes(prefer.s.newNoteReceivedNotificationBehavior)"
+				:class="[$style.new2, { [$style.showEl]: (showEl && ['hideHeaderOnly', 'hideHeaderFloatBtn', 'hide'].includes(<string>prefer.s.displayHeaderNavBarWhenScroll)) && isMobile && !isFriendly().value, [$style.showElTab]: (showEl && ['hideHeaderOnly', 'hideHeaderFloatBtn', 'hide'].includes(<string>prefer.s.displayHeaderNavBarWhenScroll)) && isMobile && isFriendly().value, [$style.reduceAnimation]: !prefer.s.animation }]"
+			>
+				<button class="_buttonPrimary" :class="$style.newButton2" @click="releaseQueue()">
+					<i class="ti ti-arrow-up"></i>
+					<I18n v-if="prefer.s.newNoteReceivedNotificationBehavior === 'count'" :src="i18n.ts.newNoteRecivedCount" textTag="span">
+						<template #n>{{ paginator.queuedAheadItemsCount.value }}</template>
+					</I18n>
+					<span v-else-if="prefer.s.newNoteReceivedNotificationBehavior === 'default'">{{ i18n.ts.newNoteRecived }}</span>
+				</button>
+			</div>
+		</transition>
+
+		<!--
 		<div v-if="paginator.queuedAheadItemsCount.value > 0" :class="$style.new">
 			<div :class="$style.newBg1"></div>
 			<div :class="$style.newBg2"></div>
 			<button class="_button" :class="$style.newButton" @click="releaseQueue()"><i class="ti ti-circle-arrow-up"></i> {{ i18n.ts.newNote }}</button>
 		</div>
+		-->
 		<component
 			:is="prefer.s.animation ? TransitionGroup : 'div'"
-			:class="$style.notes"
+			:class="[$style.notes, { [$style.noGap]: noGap, '_gaps': !noGap }]"
 			:enterActiveClass="$style.transition_x_enterActive"
 			:leaveActiveClass="$style.transition_x_leaveActive"
 			:enterFromClass="$style.transition_x_enterFrom"
@@ -29,18 +49,23 @@ SPDX-License-Identifier: AGPL-3.0-only
 			:moveClass="$style.transition_x_move"
 			tag="div"
 		>
-			<template v-for="(note, i) in paginator.items.value" :key="note.id">
-				<div v-if="i > 0 && isSeparatorNeeded(paginator.items.value[i -1].createdAt, note.createdAt)" :data-scroll-anchor="note.id">
-					<div :class="$style.date">
+			<template v-if="props.src === 'media'">
+				<div :class="$style.mediaGrid">
+					<MkNoteMediaGrid v-for="note in paginator.items.value" :key="note.id" :note="note" square isTimeline/>
+				</div>
+			</template>
+			<template v-for="(note, i) in paginator.items.value" v-else :key="note.id">
+				<div v-if="i > 0 && isSeparatorNeeded(paginator.items.value[i -1].createdAt, note.createdAt)" :class="{ '_gaps': !noGap }" :data-scroll-anchor="note.id">
+					<div :class="[$style.date, { [$style.noGap]: noGap }]">
 						<span><i class="ti ti-chevron-up"></i> {{ getSeparatorInfo(paginator.items.value[i -1].createdAt, note.createdAt)?.prevText }}</span>
 						<span style="height: 1em; width: 1px; background: var(--MI_THEME-divider);"></span>
 						<span>{{ getSeparatorInfo(paginator.items.value[i -1].createdAt, note.createdAt)?.nextText }} <i class="ti ti-chevron-down"></i></span>
 					</div>
 					<MkNote :class="$style.note" :note="note" :withHardMute="true"/>
 				</div>
-				<div v-else-if="note._shouldInsertAd_" :data-scroll-anchor="note.id">
+				<div v-else-if="note._shouldInsertAd_" :class="[$style.adWrapper, { '_gaps': !noGap }]" :data-scroll-anchor="note.id">
 					<MkNote :class="$style.note" :note="note" :withHardMute="true"/>
-					<div :class="$style.ad">
+					<div :class="[$style.ad, { [$style.noGap]: noGap }]">
 						<MkAd :preferForms="['horizontal', 'horizontal-big']"/>
 					</div>
 				</div>
@@ -57,7 +82,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed, watch, onUnmounted, provide, useTemplateRef, TransitionGroup, onMounted, shallowRef, ref, markRaw } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { useInterval } from '@@/js/use-interval.js';
 import { useDocumentVisibility } from '@@/js/use-document-visibility.js';
 import { getScrollContainer, scrollToTop } from '@@/js/scroll.js';
@@ -77,8 +102,28 @@ import { i18n } from '@/i18n.js';
 import { DI } from '@/di.js';
 import { globalEvents, useGlobalEvent } from '@/events.js';
 import { isSeparatorNeeded, getSeparatorInfo } from '@/utility/timeline-date-separate.js';
-// kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup
-import { Paginator, SECOND_FETCH_LIMIT } from '@/utility/paginator.js';
+import { Paginator } from '@/utility/paginator.js';
+import { deviceKind } from '@/utility/device-kind.js';
+import { isFriendly } from '@/utility/is-friendly.js';
+import { scrollToVisibility } from '@/utility/scroll-to-visibility.js';
+import MkNoteMediaGrid from '@/components/MkNoteMediaGrid.vue';
+import { haptic, hapticConfirm } from '@/utility/haptic.js';
+
+const { showEl } = scrollToVisibility();
+
+const DESKTOP_THRESHOLD = 1100;
+const MOBILE_THRESHOLD = 500;
+
+// デスクトップでウィンドウを狭くしたときモバイルUIが表示されて欲しいことはあるので deviceKind === 'desktop' の判定は行わない
+const isDesktop = ref(window.innerWidth >= DESKTOP_THRESHOLD);
+const isMobile = ref(['smartphone', 'tablet'].includes(String(deviceKind)) || window.innerWidth <= MOBILE_THRESHOLD);
+const handleResize = () => {
+	isMobile.value = deviceKind === 'smartphone' || window.innerWidth <= MOBILE_THRESHOLD;
+};
+
+window.addEventListener('resize', handleResize);
+
+const noGap = !prefer.s.showGapBetweenNotesInTimeline;
 
 const props = withDefaults(defineProps<{
 	src: BasicTimelineType | 'mentions' | 'directs' | 'list' | 'antenna' | 'channel' | 'role';
@@ -92,11 +137,13 @@ const props = withDefaults(defineProps<{
 	withReplies?: boolean;
 	withSensitive?: boolean;
 	onlyFiles?: boolean;
+	onlyCats?: boolean;
 }>(), {
 	withRenotes: true,
 	withReplies: false,
 	withSensitive: true,
 	onlyFiles: false,
+	onlyCats: false,
 	sound: false,
 	customSound: null,
 });
@@ -120,6 +167,7 @@ if (props.src === 'antenna') {
 		computedParams: computed(() => ({
 			withRenotes: props.withRenotes,
 			withFiles: props.onlyFiles ? true : undefined,
+			withCats: props.onlyCats,
 		})),
 		useShallowRef: true,
 		insertByIdOrder: true,
@@ -130,6 +178,7 @@ if (props.src === 'antenna') {
 			withRenotes: props.withRenotes,
 			withReplies: props.withReplies,
 			withFiles: props.onlyFiles ? true : undefined,
+			withCats: props.onlyCats,
 		})),
 		useShallowRef: true,
 		insertByIdOrder: true,
@@ -140,6 +189,7 @@ if (props.src === 'antenna') {
 			withRenotes: props.withRenotes,
 			withReplies: props.withReplies,
 			withFiles: props.onlyFiles ? true : undefined,
+			withCats: props.onlyCats,
 		})),
 		useShallowRef: true,
 		insertByIdOrder: true,
@@ -149,6 +199,28 @@ if (props.src === 'antenna') {
 		computedParams: computed(() => ({
 			withRenotes: props.withRenotes,
 			withFiles: props.onlyFiles ? true : undefined,
+			withCats: props.onlyCats,
+		})),
+		useShallowRef: true,
+		insertByIdOrder: true,
+	}));
+} else if (props.src === 'media') {
+	paginator = markRaw(new Paginator('notes/hybrid-timeline', {
+		computedParams: computed(() => ({
+			withRenotes: props.withRenotes,
+			withReplies: false,
+			withFiles: true,
+			withCats: props.onlyCats,
+		})),
+		useShallowRef: true,
+		insertByIdOrder: true,
+	}));
+} else if (props.src === 'bubble') {
+	paginator = markRaw(new Paginator('notes/bubble-timeline', {
+		computedParams: computed(() => ({
+			withRenotes: props.withRenotes,
+			withFiles: props.onlyFiles ? true : undefined,
+			withCats: props.onlyCats,
 		})),
 		useShallowRef: true,
 		insertByIdOrder: true,
@@ -171,6 +243,7 @@ if (props.src === 'antenna') {
 		computedParams: computed(() => ({
 			withRenotes: props.withRenotes,
 			withFiles: props.onlyFiles ? true : undefined,
+			withCats: props.onlyCats,
 			listId: props.list!,
 		})),
 		useShallowRef: true,
@@ -219,12 +292,6 @@ let scrollContainer: HTMLElement | null = null;
 
 function onScrollContainerScroll() {
 	if (isTop()) {
-		// kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup
-		if (reloadPending) {
-			reloadPending = false;
-			reloadTimeline();
-			return;
-		}
 		paginator.releaseQueue();
 	}
 }
@@ -242,6 +309,7 @@ onUnmounted(() => {
 	if (scrollContainer) {
 		scrollContainer.removeEventListener('scroll', onScrollContainerScroll);
 	}
+	window.removeEventListener('resize', handleResize);
 });
 
 const visibility = useDocumentVisibility();
@@ -255,44 +323,8 @@ watch(visibility, () => {
 		if (isTop()) {
 			releaseQueue();
 		}
-		// kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup
-		catchUp();
 	}
 });
-
-// kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup
-// Upstream never refills what the socket missed while down; reuse the polling-mode fetchNewer path.
-// A full page means the gap is wider than the 30-item window, so reload instead of paging. If the user is
-// scrolled down, defer that reload until they come back to the top so their reading position survives.
-let reloadPending = false;
-let catchingUp = false;
-
-async function catchUp() {
-	if (!store.s.realtimeMode) return;
-	if (paginator.fetching.value || paginator.fetchingNewer.value || catchingUp) return;
-	if (reloadPending) return;
-	if (paginator.items.value.length === 0) {
-		// fetchNewer without a sinceId would insert newest-first data in reverse; start over instead
-		reloadTimeline();
-		return;
-	}
-
-	catchingUp = true;
-	const toQueue = !isTop() || isPausingUpdate;
-	// kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup - fix/reconnect-catchup-dup-order
-	const received = await paginator.fetchNewer({ toQueue, insertById: true }).finally(() => {
-		catchingUp = false;
-	});
-	if (received < SECOND_FETCH_LIMIT) return;
-
-	if (toQueue) {
-		reloadPending = true;
-	} else {
-		reloadTimeline();
-	}
-}
-
-useGlobalEvent('streamReconnected', catchUp);
 
 let adInsertionCounter = 0;
 
@@ -321,12 +353,6 @@ if (!store.s.realtimeMode) {
 	});
 }
 
-useGlobalEvent('noteUpdated', (note) => {
-	if (note.id != null && note.visibility !== 'public' && (props.src === 'global' || props.src === 'local')) {
-		paginator.removeItem(note.id);
-	}
-});
-
 useGlobalEvent('noteDeleted', (noteId) => {
 	paginator.removeItem(noteId);
 });
@@ -338,15 +364,10 @@ useGlobalEvent('noteRemovedFromAntenna', (antennaId, noteId) => {
 });
 
 function releaseQueue() {
-	// kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup
-	if (reloadPending) {
-		reloadPending = false;
-		reloadTimeline();
-		scrollToTop(rootEl.value!);
-		return;
-	}
+	haptic();
 	paginator.releaseQueue();
 	scrollToTop(rootEl.value!);
+	hapticConfirm();
 }
 
 function prepend(note: Misskey.entities.Note & MisskeyEntity) {
@@ -379,6 +400,8 @@ const connections = {
 	localTimeline: null as Misskey.IChannelConnection<Misskey.Channels['localTimeline']> | null,
 	hybridTimeline: null as Misskey.IChannelConnection<Misskey.Channels['hybridTimeline']> | null,
 	globalTimeline: null as Misskey.IChannelConnection<Misskey.Channels['globalTimeline']> | null,
+	mediaTimeline: null as Misskey.IChannelConnection<Misskey.Channels['hybridTimeline']> | null,
+	bubbleTimeline: null as Misskey.IChannelConnection<Misskey.Channels['bubbleTimeline']> | null,
 	main: null as Misskey.IChannelConnection<Misskey.Channels['main']> | null,
 	userList: null as Misskey.IChannelConnection<Misskey.Channels['userList']> | null,
 	channel: null as Misskey.IChannelConnection<Misskey.Channels['channel']> | null,
@@ -397,6 +420,7 @@ function connectChannel() {
 		connections.homeTimeline = stream.useChannel('homeTimeline', {
 			withRenotes: props.withRenotes,
 			withFiles: props.onlyFiles ? true : undefined,
+			withCats: props.onlyCats,
 		});
 		connections.main = stream.useChannel('main');
 		connections.homeTimeline.on('note', prepend);
@@ -405,6 +429,7 @@ function connectChannel() {
 			withRenotes: props.withRenotes,
 			withReplies: props.withReplies,
 			withFiles: props.onlyFiles ? true : undefined,
+			withCats: props.onlyCats,
 		});
 		connections.localTimeline.on('note', prepend);
 	} else if (props.src === 'social') {
@@ -412,14 +437,31 @@ function connectChannel() {
 			withRenotes: props.withRenotes,
 			withReplies: props.withReplies,
 			withFiles: props.onlyFiles ? true : undefined,
+			withCats: props.onlyCats,
 		});
 		connections.hybridTimeline.on('note', prepend);
 	} else if (props.src === 'global') {
 		connections.globalTimeline = stream.useChannel('globalTimeline', {
 			withRenotes: props.withRenotes,
 			withFiles: props.onlyFiles ? true : undefined,
+			withCats: props.onlyCats,
 		});
 		connections.globalTimeline.on('note', prepend);
+	} else if (props.src === 'media') {
+		connections.hybridTimeline = stream.useChannel('hybridTimeline', {
+			withRenotes: props.withRenotes,
+			withReplies: false,
+			withFiles: true,
+			withCats: props.onlyCats,
+		});
+		connections.hybridTimeline.on('note', prepend);
+	} else if (props.src === 'bubble') {
+		connections.bubbleTimeline = stream.useChannel('bubbleTimeline', {
+			withRenotes: props.withRenotes,
+			withFiles: props.onlyFiles ? true : undefined,
+			withCats: props.onlyCats,
+		});
+		connections.bubbleTimeline.on('note', prepend);
 	} else if (props.src === 'mentions') {
 		connections.main = stream.useChannel('main');
 		connections.main.on('mention', prepend);
@@ -435,6 +477,7 @@ function connectChannel() {
 		connections.userList = stream.useChannel('userList', {
 			withRenotes: props.withRenotes,
 			withFiles: props.onlyFiles ? true : undefined,
+			withCats: props.onlyCats,
 			listId: props.list,
 		});
 		connections.userList.on('note', prepend);
@@ -474,6 +517,13 @@ watch(() => [props.list, props.antenna, props.channel, props.role, props.withRen
 	}
 });
 watch(() => props.withSensitive, reloadTimeline);
+watch(() => paginator.queuedAheadItemsCount.value, (q) => {
+	globalEvents.emit('queueUpdated', q);
+});
+
+onMounted(() => {
+	globalEvents.on('reloadTimeline', () => reloadTimeline());
+});
 
 onUnmounted(() => {
 	disconnectChannel();
@@ -495,6 +545,11 @@ defineExpose({
 </script>
 
 <style lang="scss" module>
+.transition_new_enterActive,
+.transition_new_leaveActive {
+	transform: translateY(-64px);
+}
+
 .transition_x_move {
 	transition: transform 0.7s cubic-bezier(0.23, 1, 0.32, 1);
 }
@@ -531,11 +586,28 @@ defineExpose({
 
 .notes {
 	container-type: inline-size;
-	background: var(--MI_THEME-panel);
-}
 
-.note:not(:empty) {
-	border-bottom: solid 0.5px var(--MI_THEME-divider);
+	&.noGap {
+		background: var(--MI_THEME-panel);
+
+		.note:where(:not([data-hidden-note])) {
+			border-bottom: solid 0.5px var(--MI_THEME-divider);
+		}
+	}
+
+	&:not(.noGap) {
+		background: var(--MI_THEME-bg);
+
+		.note {
+			background: var(--MI_THEME-panel);
+			border-radius: var(--MI-radius);
+		}
+
+		// 広告枠が空で非表示ノートしか残らないラッパーは、ラッパー自体の gap も打ち消す
+		.adWrapper:has(> [data-hidden-note]:first-child + :empty:last-child) {
+			margin-bottom: calc(var(--MI-margin) * -1);
+		}
+	}
 }
 
 .new {
@@ -547,6 +619,31 @@ defineExpose({
 	width: 100%;
 	box-sizing: border-box;
 	padding: calc(10px + var(--gapFill)) 0 10px 0;
+}
+
+.new2 {
+	position: sticky;
+	top: calc(var(--MI-stickyTop, 0px) + 8px);
+	z-index: 1000;
+	width: 100%;
+	margin: calc(-0.675em - 8px) 0;
+	transition: opacity 0.5s, transform 0.5s;
+
+	&:first-child {
+		margin-top: calc(-0.675em - 8px - var(--MI-margin));
+	}
+
+	&.showEl {
+		transform: translateY(calc(var(--MI-stickyTop, 0px) - 101px))
+	}
+
+	&.showElTab {
+		transform: translateY(calc(var(--MI-stickyTop, 0px) - 181px))
+	}
+
+	&.reduceAnimation {
+		transition: opacity 0s, transform 0s;
+	}
 }
 
 /* 疑似progressive blur */
@@ -612,6 +709,17 @@ defineExpose({
 	}
 }
 
+.newButton2 {
+	display: block;
+	margin: var(--MI-margin) auto 0 auto;
+	padding: 8px 16px;
+	border-radius: 32px;
+
+	> i {
+		margin-right: 5px;
+	}
+}
+
 .date {
 	display: flex;
 	font-size: 85%;
@@ -620,14 +728,19 @@ defineExpose({
 	gap: 1em;
 	padding: 8px 8px;
 	margin: 0 auto;
-	border-bottom: solid 0.5px var(--MI_THEME-divider);
+
+	&.noGap {
+		border-bottom: solid 0.5px var(--MI_THEME-divider);
+	}
 }
 
 .ad {
-	padding: 8px;
-	background-size: auto auto;
-	background-image: repeating-linear-gradient(45deg, transparent, transparent 8px, var(--MI_THEME-bg) 8px, var(--MI_THEME-bg) 14px);
-	border-bottom: solid 0.5px var(--MI_THEME-divider);
+	&:not(.noGap) {
+		padding: 8px;
+		background-size: auto auto;
+		background-image: repeating-linear-gradient(45deg, transparent, transparent 8px, var(--MI_THEME-bg) 8px, var(--MI_THEME-bg) 14px);
+		border-bottom: solid 0.5px var(--MI_THEME-divider);
+	}
 
 	&:empty {
 		display: none;
@@ -640,5 +753,35 @@ defineExpose({
 	box-sizing: border-box;
 	padding: 16px;
 	background: var(--MI_THEME-panel);
+}
+
+.mediaGrid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(224px, 1fr));
+	grid-gap: 6px;
+}
+
+@container (max-width: 785px) {
+	.mediaGrid {
+		grid-template-columns: repeat(auto-fill, minmax(192px, 1fr));
+	}
+}
+
+@container (max-width: 660px) {
+	.mediaGrid {
+		grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+	}
+}
+
+@container (max-width: 530px) {
+	.mediaGrid {
+		grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+	}
+}
+
+@container (max-width: 450px) {
+	.mediaGrid {
+		grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+	}
 }
 </style>

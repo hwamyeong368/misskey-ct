@@ -32,16 +32,20 @@ SPDX-License-Identifier: AGPL-3.0-only
 	draggable="false"
 	@error="errored = true"
 	@load="errored = false"
-	@click="onClick"
+	@click.stop="onClick"
+	@mouseover="prefer.s.showingAnimatedImages === 'interaction' ? playAnimation = true : ''"
+	@mouseout="prefer.s.showingAnimatedImages === 'interaction' ? playAnimation = false : ''"
+	@touchstart="prefer.s.showingAnimatedImages === 'interaction' ? playAnimation = true : ''"
+	@touchend="prefer.s.showingAnimatedImages === 'interaction' ? playAnimation = false : ''"
 />
 </template>
 
 <script lang="ts" setup>
-import { computed, defineAsyncComponent, inject, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, inject, onMounted, onUnmounted, ref, watch } from 'vue';
 import { normalizeCustomEmojiName, isLocalCustomEmojiName, getCustomEmojiImagePath, isCustomEmojiImagePath } from '@@/js/emoji-name.js';
 import type { MenuItem } from '@/types/menu.js';
 import { getProxiedImageUrl, getStaticImageUrl } from '@/utility/media-proxy.js';
-import { customEmojisMap } from '@/custom-emojis.js';
+import { customEmojis, customEmojisMap } from '@/custom-emojis.js';
 import * as os from '@/os.js';
 import { misskeyApi, misskeyApiGet } from '@/utility/misskey-api.js';
 import { copyToClipboard } from '@/utility/copy-to-clipboard.js';
@@ -84,6 +88,9 @@ const rawUrl = computed(() => {
 	return getCustomEmojiImagePath(customEmojiName.value, props.host);
 });
 
+const playAnimation = ref(true);
+if (prefer.s.showingAnimatedImages === 'interaction') playAnimation.value = false;
+let playAnimationTimer = window.setTimeout(() => playAnimation.value = false, 5000);
 const url = computed(() => {
 	if (rawUrl.value == null) return undefined;
 
@@ -96,7 +103,7 @@ const url = computed(() => {
 				false,
 				true,
 			);
-	return prefer.s.disableShowingAnimatedImages
+	return prefer.s.disableShowingAnimatedImages || (['interaction', 'inactive'].includes(<string>prefer.s.showingAnimatedImages) && !playAnimation.value)
 		? getStaticImageUrl(proxied)
 		: proxied;
 });
@@ -112,19 +119,37 @@ watch(url, (v) => {
 
 function onClick(ev: PointerEvent) {
 	if (props.menu) {
+		const targetName = props.name;
+		const targetHost = props.host;
+		const targetCustomEmojiName = customEmojiName.value;
+		const targetEmojiCode = emojiCodeToMute.value;
+		const targetEmojiTitle = isLocal.value ? `:${targetCustomEmojiName}:` : targetEmojiCode;
 		const menuItems: MenuItem[] = [];
 
 		menuItems.push({
 			type: 'label',
-			text: `:${props.name}:`,
+			text: `:${targetName}:`,
 		});
 
-		if (isLocal.value) {
+		if (isLocal.value || (customEmojis.value.find(it => it.name === targetCustomEmojiName)?.name ?? null)) {
 			menuItems.push({
 				text: i18n.ts.copy,
 				icon: 'ti ti-copy',
 				action: () => {
-					copyToClipboard(`:${props.name}:`);
+					copyToClipboard(`:${targetName}:`);
+				},
+			});
+		}
+
+		if (targetHost && $i && ($i.isAdmin || $i.policies.canManageCustomEmojis)) {
+			menuItems.push({
+				text: i18n.ts.import,
+				icon: 'ti ti-plus',
+				action: () => {
+					os.apiWithDialog('admin/emoji/steal', {
+						name: targetCustomEmojiName,
+						host: targetHost,
+					});
 				},
 			});
 		}
@@ -132,9 +157,9 @@ function onClick(ev: PointerEvent) {
 		if (props.menuReaction && react) {
 			menuItems.push({
 				text: i18n.ts.doReaction,
-				icon: 'ti ti-plus',
+				icon: 'ti ti-mood-plus',
 				action: () => {
-					react(`:${props.name}:`);
+					react(`:${targetName}:`);
 				},
 			});
 		}
@@ -148,7 +173,7 @@ function onClick(ev: PointerEvent) {
 				action: async () => {
 					const { dispose } = os.popup(MkCustomEmojiDetailedDialog, {
 						emoji: await misskeyApiGet('emoji', {
-							name: customEmojiName.value,
+							name: targetCustomEmojiName,
 						}),
 					}, {
 						closed: () => dispose(),
@@ -162,7 +187,7 @@ function onClick(ev: PointerEvent) {
 				text: i18n.ts.emojiUnmute,
 				icon: 'ti ti-mood-smile',
 				action: async () => {
-					await unmute();
+					await unmute(targetEmojiCode, targetEmojiTitle);
 				},
 			});
 		} else {
@@ -170,7 +195,7 @@ function onClick(ev: PointerEvent) {
 				text: i18n.ts.emojiMute,
 				icon: 'ti ti-mood-off',
 				action: async () => {
-					await mute();
+					await mute(targetEmojiCode, targetEmojiTitle);
 				},
 			});
 		}
@@ -180,7 +205,7 @@ function onClick(ev: PointerEvent) {
 				text: i18n.ts.addToEmojiPalette,
 				icon: 'ti ti-palette',
 				action: () => {
-					addToEmojiPalette(`:${props.name}:`);
+					addToEmojiPalette(`:${targetName}:`);
 				},
 			});
 		}
@@ -192,7 +217,7 @@ function onClick(ev: PointerEvent) {
 				text: i18n.ts.edit,
 				icon: 'ti ti-pencil',
 				action: async () => {
-					await edit(props.name);
+					await edit(targetName);
 				},
 			});
 		}
@@ -212,12 +237,7 @@ async function edit(name: string) {
 	});
 }
 
-function mute() {
-	// 確認ダイアログを開いている間に props が変わっても、ダイアログに出したものと同じ絵文字を対象にする
-	const targetEmojiCode = emojiCodeToMute.value;
-	const titleEmojiName = isLocal.value
-		? `:${customEmojiName.value}:`
-		: targetEmojiCode;
+function mute(targetEmojiCode: string, titleEmojiName: string) {
 	os.confirm({
 		type: 'question',
 		title: i18n.tsx.muteX({ x: titleEmojiName }),
@@ -229,11 +249,7 @@ function mute() {
 	});
 }
 
-function unmute() {
-	const targetEmojiCode = emojiCodeToMute.value;
-	const titleEmojiName = isLocal.value
-		? `:${customEmojiName.value}:`
-		: targetEmojiCode;
+function unmute(targetEmojiCode: string, titleEmojiName: string) {
 	os.confirm({
 		type: 'question',
 		title: i18n.tsx.unmuteX({ x: titleEmojiName }),
@@ -245,6 +261,27 @@ function unmute() {
 	});
 }
 
+function resetTimer() {
+	playAnimation.value = true;
+	window.clearTimeout(playAnimationTimer);
+	playAnimationTimer = window.setTimeout(() => playAnimation.value = false, 5000);
+}
+
+onMounted(() => {
+	if (prefer.s.showingAnimatedImages === 'inactive') {
+		window.addEventListener('mousemove', resetTimer);
+		window.addEventListener('touchstart', resetTimer);
+		window.addEventListener('touchend', resetTimer);
+	}
+});
+
+onUnmounted(() => {
+	if (prefer.s.showingAnimatedImages === 'inactive') {
+		window.removeEventListener('mousemove', resetTimer);
+		window.removeEventListener('touchstart', resetTimer);
+		window.removeEventListener('touchend', resetTimer);
+	}
+});
 </script>
 
 <style lang="scss" module>

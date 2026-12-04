@@ -21,7 +21,7 @@ const baseSchema = {
 		type: {
 			type: 'string',
 			optional: false, nullable: false,
-			enum: [...notificationTypes, 'reaction:grouped', 'renote:grouped'],
+			enum: [...notificationTypes, 'reaction:grouped', 'renote:grouped', 'note:grouped'],
 		},
 	},
 } as const;
@@ -388,6 +388,10 @@ export const packedNotificationSchema = {
 				optional: false, nullable: false,
 				enum: ['login'],
 			},
+			ip: {
+				type: 'string',
+				optional: false, nullable: false,
+			},
 		},
 	}, {
 		type: 'object',
@@ -486,7 +490,63 @@ export const packedNotificationSchema = {
 			type: {
 				type: 'string',
 				optional: false, nullable: false,
+				enum: ['note:grouped'],
+			},
+			noteIds: {
+				type: 'array',
+				optional: false, nullable: false,
+				items: { type: 'string', format: 'id' },
+			},
+			users: {
+				type: 'array',
+				optional: false, nullable: false,
+				items: { type: 'object', ref: 'UserLite' },
+			},
+		},
+	}, {
+		type: 'object',
+		properties: {
+			...baseSchema.properties,
+			type: {
+				type: 'string',
+				optional: false, nullable: false,
 				enum: ['test'],
+			},
+		},
+	}, {
+		type: 'object',
+		properties: {
+			...baseSchema.properties,
+			type: {
+				type: 'string',
+				optional: false, nullable: false,
+				enum: ['groupInvited'],
+			},
+			user: {
+				type: 'object',
+				ref: 'UserLite',
+				optional: false, nullable: false,
+			},
+			invitation: {
+				type: 'object',
+				properties: {
+					id: {
+						type: 'string',
+						optional: false, nullable: false,
+						format: 'id',
+					},
+					group: {
+						type: 'object',
+						properties: {
+							name: {
+								type: 'string',
+								optional: false, nullable: false,
+							},
+						},
+						optional: false, nullable: false,
+					},
+				},
+				optional: false, nullable: false,
 			},
 		},
 	}],

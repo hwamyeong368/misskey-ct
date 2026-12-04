@@ -54,6 +54,8 @@ describe('AbuseReportNotificationService', () => {
 	let bob: MiUser;
 	let systemWebhook1: MiSystemWebhook;
 	let systemWebhook2: MiSystemWebhook;
+	let systemWebhook3: MiSystemWebhook;
+	let systemWebhook4: MiSystemWebhook;
 
 	// --------------------------------------------------------------------------------------
 
@@ -266,7 +268,6 @@ describe('AbuseReportNotificationService', () => {
 				method: 'email',
 				userId: bob.id,
 			});
-
 			const recipient3 = await createRecipient({
 				method: 'webhook',
 				systemWebhookId: systemWebhook1.id,

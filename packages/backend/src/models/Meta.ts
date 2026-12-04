@@ -174,6 +174,12 @@ export class MiMeta {
 	})
 	public infoImageUrl: string | null;
 
+	@Column('varchar', {
+		length: 1024,
+		nullable: true,
+	})
+	public youBlockedImageUrl: string | null;
+
 	@Column('boolean', {
 		default: false,
 	})
@@ -372,12 +378,60 @@ export class MiMeta {
 		length: 1024,
 		nullable: true,
 	})
+	public translatorType: string | null;
+
+	@Column('varchar', {
+		length: 1024,
+		nullable: true,
+	})
 	public deeplAuthKey: string | null;
 
 	@Column('boolean', {
 		default: false,
 	})
 	public deeplIsPro: boolean;
+
+	@Column('varchar', {
+		length: 5120,
+		nullable: true,
+	})
+	public ctav3SaKey: string | null;
+
+	@Column('varchar', {
+		length: 1024,
+		nullable: true,
+	})
+	public ctav3ProjectId: string | null;
+
+	@Column('varchar', {
+		length: 1024,
+		nullable: true,
+	})
+	public ctav3Location: string | null;
+
+	@Column('varchar', {
+		length: 1024,
+		nullable: true,
+	})
+	public ctav3Model: string | null;
+
+	@Column('varchar', {
+		length: 1024,
+		nullable: true,
+	})
+	public ctav3Glossary: string | null;
+
+	@Column('varchar', {
+		length: 1024,
+		nullable: true,
+	})
+	public libreTranslateEndPoint: string | null;
+
+	@Column('varchar', {
+		length: 1024,
+		nullable: true,
+	})
+	public libreTranslateApiKey: string | null;
 
 	@Column('varchar', {
 		length: 1024,
@@ -387,14 +441,14 @@ export class MiMeta {
 
 	@Column('varchar', {
 		length: 1024,
-		default: 'https://github.com/misskey-dev/misskey',
+		default: 'https://github.com/chalkpe/cherrypick',
 		nullable: true,
 	})
 	public repositoryUrl: string | null;
 
 	@Column('varchar', {
 		length: 1024,
-		default: 'https://github.com/misskey-dev/misskey/issues/new',
+		default: 'https://github.com/chalkpe/cherrypick/issues/new/choose',
 		nullable: true,
 	})
 	public feedbackUrl: string | null;
@@ -504,6 +558,78 @@ export class MiMeta {
 	@Column('boolean', {
 		default: false,
 	})
+	public useRemoteObjectStorage: boolean;
+
+	@Column('varchar', {
+		length: 1024,
+		nullable: true,
+	})
+	public remoteObjectStorageBucket: string | null;
+
+	@Column('varchar', {
+		length: 1024,
+		nullable: true,
+	})
+	public remoteObjectStoragePrefix: string | null;
+
+	@Column('varchar', {
+		length: 1024,
+		nullable: true,
+	})
+	public remoteObjectStorageBaseUrl: string | null;
+
+	@Column('varchar', {
+		length: 1024,
+		nullable: true,
+	})
+	public remoteObjectStorageEndpoint: string | null;
+
+	@Column('varchar', {
+		length: 1024,
+		nullable: true,
+	})
+	public remoteObjectStorageRegion: string | null;
+
+	@Column('varchar', {
+		length: 1024,
+		nullable: true,
+	})
+	public remoteObjectStorageAccessKey: string | null;
+
+	@Column('varchar', {
+		length: 1024,
+		nullable: true,
+	})
+	public remoteObjectStorageSecretKey: string | null;
+
+	@Column('integer', {
+		nullable: true,
+	})
+	public remoteObjectStoragePort: number | null;
+
+	@Column('boolean', {
+		default: true,
+	})
+	public remoteObjectStorageUseSSL: boolean;
+
+	@Column('boolean', {
+		default: true,
+	})
+	public remoteObjectStorageUseProxy: boolean;
+
+	@Column('boolean', {
+		default: false,
+	})
+	public remoteObjectStorageSetPublicRead: boolean;
+
+	@Column('boolean', {
+		default: true,
+	})
+	public remoteObjectStorageS3ForcePathStyle: boolean;
+
+	@Column('boolean', {
+		default: false,
+	})
 	public enableIpLogging: boolean;
 
 	@Column('boolean', {
@@ -590,7 +716,7 @@ export class MiMeta {
 	public bannedEmailDomains: string[];
 
 	@Column('varchar', {
-		length: 1024, array: true, default: ['admin', 'administrator', 'root', 'system', 'maintainer', 'host', 'mod', 'moderator', 'owner', 'superuser', 'staff', 'auth', 'i', 'me', 'everyone', 'all', 'mention', 'mentions', 'example', 'user', 'users', 'account', 'accounts', 'official', 'help', 'helps', 'support', 'supports', 'info', 'information', 'informations', 'announce', 'announces', 'announcement', 'announcements', 'notice', 'notification', 'notifications', 'dev', 'developer', 'developers', 'tech', 'misskey'],
+		length: 1024, array: true, default: ['admin', 'administrator', 'root', 'system', 'maintainer', 'host', 'mod', 'moderator', 'owner', 'superuser', 'staff', 'auth', 'i', 'me', 'everyone', 'all', 'mention', 'mentions', 'example', 'user', 'users', 'account', 'accounts', 'official', 'help', 'helps', 'support', 'supports', 'info', 'information', 'informations', 'announce', 'announces', 'announcement', 'announcements', 'notice', 'notification', 'notifications', 'dev', 'developer', 'developers', 'tech', 'misskey', 'cherrypick'],
 	})
 	public preservedUsernames: string[];
 
@@ -658,6 +784,14 @@ export class MiMeta {
 		default: false,
 	})
 	public urlPreviewRequireContentLength: boolean;
+
+	@Column('varchar', {
+		length: 3072,
+		array: true,
+		default: '{}',
+		comment: 'An array of URL strings or regex that can be used to omit warnings about redirects to external sites. Separate them with spaces to specify AND, and enclose them with slashes to specify regular expressions. Each item is regarded as an OR.',
+	})
+	public trustedLinkUrlPatterns: string[];
 
 	@Column('varchar', {
 		length: 1024,
@@ -784,6 +918,57 @@ export class MiMeta {
 	public allowExternalApRedirect: boolean;
 
 	@Column('boolean', {
+		default: true,
+	})
+	public enableRemoteVoiceCall: boolean;
+
+	@Column('integer', {
+		default: 10,
+	})
+	public voiceCallMaxParticipants: number;
+
+	/**
+	 * 通話の録画を同時に変換できる数 (サーバー全体)
+	 */
+	@Column('integer', {
+		default: 2,
+	})
+	public voiceCallMaxRecordingConversions: number;
+
+	@Column('varchar', { length: 16, default: 'yaml' })
+	public voiceCallLivekitSource: 'yaml' | 'custom' | 'disabled';
+
+	@Column('varchar', { length: 2048, nullable: true })
+	public voiceCallLivekitUrl: string | null;
+
+	@Column('varchar', { length: 512, nullable: true })
+	public voiceCallLivekitApiKey: string | null;
+
+	@Column('varchar', { length: 512, nullable: true })
+	public voiceCallLivekitApiSecret: string | null;
+
+	@Column('boolean', { nullable: true })
+	public voiceCallPreferRelay: boolean | null;
+
+	/**
+	 * 通話の参加者に渡す TURN の資格情報を発行する Cloudflare の TURN キーの ID
+	 */
+	@Column('varchar', {
+		length: 128,
+		nullable: true,
+	})
+	public voiceCallCloudflareTurnKeyId: string | null;
+
+	/**
+	 * Cloudflare の TURN キーの API トークン
+	 */
+	@Column('varchar', {
+		length: 512,
+		nullable: true,
+	})
+	public voiceCallCloudflareTurnApiToken: string | null;
+
+	@Column('boolean', {
 		default: false,
 	})
 	public enableRemoteNotesCleaning: boolean;
@@ -811,6 +996,42 @@ export class MiMeta {
 		showTimelineForVisitor: boolean;
 		showActivitiesForVisitor: boolean;
 	};
+
+	@Column('boolean', { default: false })
+	public doNotSendNotificationEmailsForAbuseReport: boolean;
+
+	@Column('varchar', { length: 1024, nullable: true })
+	public emailToReceiveAbuseReport: string | null;
+
+	@Column('boolean', { default: false })
+	public enableReceivePrerelease: boolean;
+
+	@Column('boolean', { default: false })
+	public skipVersion: boolean;
+
+	@Column('varchar', { length: 32, nullable: true })
+	public skipCherryPickVersion: string | null;
+
+	@Column('varchar', { length: 1024, array: true, default: '{}' })
+	public customSplashText: string[];
+
+	@Column('boolean', { default: true })
+	public disableRegistrationWhenInactive: boolean;
+
+	@Column('boolean', { default: false })
+	public disablePublicNoteWhenInactive: boolean;
+
+	@Column('integer', { default: 7 })
+	public moderatorInactivityLimitDays: number;
+
+	@Column('varchar', { length: 256, array: true, default: '{}' })
+	public bubbleInstances: string[];
+
+	@Column('varchar', { length: 2048, nullable: true })
+	public customRobotsTxt: string | null;
+
+	@Column('boolean', { default: false })
+	public approvalRequiredForSignup: boolean;
 }
 
 export type SoftwareSuspension = {

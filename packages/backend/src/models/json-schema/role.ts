@@ -176,15 +176,11 @@ export const packedRolePoliciesSchema = {
 			type: 'boolean',
 			optional: false, nullable: false,
 		},
-		ignoreServerSilence: {
+		btlAvailable: {
 			type: 'boolean',
 			optional: false, nullable: false,
 		},
 		canPublicNote: {
-			type: 'boolean',
-			optional: false, nullable: false,
-		},
-		canEditNote: {
 			type: 'boolean',
 			optional: false, nullable: false,
 		},
@@ -225,6 +221,10 @@ export const packedRolePoliciesSchema = {
 			optional: false, nullable: false,
 		},
 		canUseTranslator: {
+			type: 'boolean',
+			optional: false, nullable: false,
+		},
+		canUseAutoTranslate: {
 			type: 'boolean',
 			optional: false, nullable: false,
 		},
@@ -308,6 +308,10 @@ export const packedRolePoliciesSchema = {
 			type: 'boolean',
 			optional: false, nullable: false,
 		},
+		canImportClips: {
+			type: 'boolean',
+			optional: false, nullable: false,
+		},
 		canImportFollowing: {
 			type: 'boolean',
 			optional: false, nullable: false,
@@ -320,11 +324,19 @@ export const packedRolePoliciesSchema = {
 			type: 'boolean',
 			optional: false, nullable: false,
 		},
+		canEditNote: {
+			type: 'boolean',
+			optional: false, nullable: false,
+		},
 		canVoiceCall: {
 			type: 'boolean',
 			optional: false, nullable: false,
 		},
 		canScreenShare: {
+			type: 'boolean',
+			optional: false, nullable: false,
+		},
+		canSetFederationAvatarShape: {
 			type: 'boolean',
 			optional: false, nullable: false,
 		},

@@ -4,15 +4,31 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<div v-if="show" ref="el" :class="[$style.root]">
-	<div :class="[$style.upper, { [$style.slim]: narrow, [$style.thin]: thin_ }]">
-		<div v-if="!thin_ && (narrow || deviceKind === 'smartphone') && props.displayMyAvatar && $i" class="_button" @click="openAccountMenu">
+<div v-if="show" ref="el" :class="[$style.root, { [$style.reduceBlurEffect]: !prefer.s.useBlurEffect, [$style.reduceAnimation]: !prefer.s.animation, [$style.scrollToTransparent]: showEl }]">
+	<div :class="[$style.upper, { [$style.slim]: narrow || isFriendly().value, [$style.centerTitle]: centerTitle && (narrow || isFriendly().value), [$style.thin]: thin_, [$style.hideTitle]: hideTitle && isFriendly().value }]" :style="centerTitle ? { '--centerTitleSideButtons': Math.max(2, actions?.length ?? 0) } : undefined">
+		<div v-if="!thin_ && !canBack && !notification" :class="$style.buttonsLeft">
+			<button class="_button" :class="[$style.button, $style.goBack]" @click.stop="goBack" @touchstart="preventDrag"><i class="ti ti-arrow-left"></i></button>
+		</div>
+		<div v-if="!thin_ && (narrow || deviceKind === 'smartphone') && props.displayMyAvatar && $i && !isFriendly().value && !notification" class="_button" :class="$style.buttonsLeft" @click="openAccountMenu">
 			<MkAvatar :class="$style.avatar" :user="$i"/>
 		</div>
-		<div v-else-if="!thin_ && narrow && !hideTitle" :class="$style.buttons"></div>
+		<div v-else-if="!thin_ && narrow && !hideTitle && canBack" :class="[$style.buttons, $style.buttonsLeft]"></div>
+		<div v-if="leftSpacing" :class="leftSpacing.class ? $style.buttonsLeft : undefined" :style="leftSpacing.style">
+			<div v-for="(width, index) in leftSpacing.children" :key="index" :style="width"></div>
+		</div>
 
-		<template v-if="pageMetadata">
-			<div v-if="!hideTitle" :class="$style.titleContainer" @click="top">
+		<template v-if="props.title || props.icon">
+			<div v-if="!hideTitle" :class="[$style.titleContainer, { [$style.titleContainer_canBack]: !canBack }]" @click="top">
+				<i v-if="props.icon" :class="[$style.titleIcon, props.icon]"></i>
+
+				<div :class="$style.title">
+					<div v-if="props.title">{{ props.title }}</div>
+				</div>
+			</div>
+			<XTabs v-if="(!narrow || hideTitle) && !isFriendly().value" :class="[$style.tabs, { [$style.tabs_canBack]: !canBack }]" :tab="tab" :tabs="tabs" :rootEl="el" @update:tab="key => emit('update:tab', key)" @tabClick="onTabClick"/>
+		</template>
+		<template v-else-if="pageMetadata">
+			<div v-if="!hideTitle" :class="[$style.titleContainer, { [$style.titleContainer_canBack]: !canBack }]" @click="(ev) => topWithMenu(ev)">
 				<div v-if="pageMetadata.avatar" :class="$style.titleAvatarContainer">
 					<MkAvatar :class="$style.titleAvatar" :user="pageMetadata.avatar" indicator/>
 				</div>
@@ -23,21 +39,28 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 				<div class="_nowrap" :class="$style.title">
 					<MkUserName v-if="pageMetadata.userName" :user="pageMetadata.userName" :nowrap="true"/>
-					<div v-else-if="pageMetadata.title" class="_nowrap">{{ pageMetadata.title }}</div>
+					<div v-else-if="pageMetadata.title" class="_nowrap"><Mfm v-if="pageMetadata.titleAsMfm" :text="pageMetadata.title" :plain="true" :nowrap="true" :author="pageMetadata.titleMfmAuthor"/><template v-else>{{ pageMetadata.title }}</template></div>
 					<div v-if="pageMetadata.subtitle" :class="$style.subtitle">
 						{{ pageMetadata.subtitle }}
 					</div>
 				</div>
 			</div>
-			<XTabs v-if="!narrow || hideTitle" :class="$style.tabs" :tab="tab" :tabs="tabs" :rootEl="el" @update:tab="key => emit('update:tab', key)" @tabClick="onTabClick"/>
+			<XTabs v-if="(!narrow || hideTitle) && !isFriendly().value" :class="[$style.tabs, { [$style.tabs_canBack]: !canBack }]" :tab="tab" :tabs="tabs" :rootEl="el" @update:tab="key => emit('update:tab', key)" @tabClick="onTabClick"/>
 		</template>
-		<div v-if="(!thin_ && narrow && !hideTitle) || (actions && actions.length > 0)" :class="$style.buttons">
+		<div v-if="!thin_ && !narrow && (actions && actions.length > 0) && hideTitle && ['index'].includes(<string>mainRouter.currentRoute.value.name)" :class="[$style.buttons, $style.buttonsRight]"></div>
+		<div v-if="(!thin_ && narrow && !hideTitle) || (actions && actions.length > 0)" :class="[$style.buttons, $style.buttonsRight, { [$style.actionSpace]: hasActions }]">
 			<template v-for="action in actions">
-				<button v-tooltip.noDelay="action.text" class="_button" :class="[$style.button, { [$style.highlighted]: action.highlighted }]" @click.stop="action.handler" @touchstart="preventDrag"><i :class="action.icon"></i></button>
+				<button v-tooltip.noDelay="action.text" class="_button" :class="[$style.button, { [$style.highlighted]: action.highlighted }]" :aria-label="action.text" @click.stop="action.handler" @touchstart="preventDrag"><i :class="action.icon"></i></button>
 			</template>
 		</div>
+		<div v-else-if="!thin_ && !canBack && !(actions && actions.length > 0)" :class="[$style.buttons, $style.buttonsRight]"></div>
+		<div v-if="pageMetadata && pageMetadata.avatar && ($i && $i.id !== pageMetadata.userName?.id) && mainRouter.currentRoute.value.name === 'user' && !disableFollowButton && !notification" :class="$style.followButton">
+			<MkFollowButton :user="pageMetadata.avatar" :transparent="false" :full="!narrow"/>
+		</div>
 	</div>
-	<div v-if="(narrow && !hideTitle) && hasTabs" :class="[$style.lower, { [$style.slim]: narrow, [$style.thin]: thin_ }]">
+	<div v-if="((narrow && !hideTitle) || isFriendly().value) && hasTabs" :class="[$style.lower, { [$style.slim]: narrow && !isFriendly().value, [$style.thin]: thin_, [$style.lowerFriendly]: isFriendly().value}]">
+		<div v-if="!thin_ && isFriendly().value" :class="$style.buttonsLeft" style="min-width: 0; width: 0; margin-right: auto;">
+		</div>
 		<XTabs :class="$style.tabs" :tab="tab" :tabs="tabs" :rootEl="el" @update:tab="key => emit('update:tab', key)" @tabClick="onTabClick"/>
 	</div>
 </div>
@@ -56,6 +79,7 @@ export type PageHeaderProps = {
 	thin?: boolean;
 	hideTitle?: boolean;
 	canOmitTitle?: boolean;
+	centerTitle?: boolean;
 	displayMyAvatar?: boolean;
 	disableFollowButton?: boolean;
 	notification?: boolean;
@@ -69,7 +93,7 @@ export type PageHeaderProps = {
 
 <script lang="ts" setup>
 import { onMounted, onUnmounted, ref, inject, useTemplateRef, computed } from 'vue';
-import { scrollToTop } from '@@/js/scroll.js';
+import { getScrollPosition, scrollToTop } from '@@/js/scroll.js';
 import XTabs from './MkPageHeader.tabs.vue';
 import { getAccountMenu } from '@/accounts.js';
 import { deviceKind } from '@/utility/device-kind.js';
@@ -112,6 +136,36 @@ const show = computed(() => {
 	return !hideTitle.value || hasTabs.value || hasActions.value;
 });
 
+const leftSpacing = computed(() => {
+	if (thin_ || props.notification) return null;
+
+	const actions = props.actions;
+	// 通話ボタンの出入り (1↔2 個) で見出しを動かさないよう、2 個分の余白を確保する。
+	const actionsLength = actions?.length ? Math.max(2, actions.length) : 0;
+
+	if (actionsLength > 1 && isFriendly().value) {
+		const widths: string[] = [];
+		if (!narrow.value && canBack.value) widths.push('width: 50px; margin-right: 8px;');
+		if (actionsLength >= 3) widths.push('width: 42px;');
+		widths.push('width: 34px;');
+		return { class: true, style: 'min-width: initial; margin-right: initial;', children: widths };
+	}
+
+	if (!narrow.value && actionsLength > 1 && !isFriendly().value && mainRouter.currentRoute.value.name === 'index') {
+		return { class: true, style: 'margin-right: auto;', children: ['width: 84px;'] };
+	}
+
+	if (narrow.value && actionsLength > 1 && !isFriendly().value && mainRouter.currentRoute.value.name !== 'index') {
+		return { class: false, style: '', children: ['width: 34px;'] };
+	}
+
+	if (pageMetadata.value?.avatar && mainRouter.currentRoute.value.name === 'user' && $i?.id !== pageMetadata.value.avatar.id) {
+		return { class: false, style: '', children: ['width: 50px;'] };
+	}
+
+	return null;
+});
+
 const preventDrag = (ev: TouchEvent) => {
 	ev.stopPropagation();
 };
@@ -122,7 +176,24 @@ const top = () => {
 	}
 };
 
+const topWithMenu = (ev: MouseEvent) => {
+	const pos = getScrollPosition(el.value as HTMLElement);
+	if (el.value && pos !== 0) {
+		scrollToTop(el.value as HTMLElement, { behavior: 'smooth' });
+	} else if (pos === 0) {
+		os.popupMenu([{
+			text: i18n.ts.reload,
+			icon: 'ti ti-refresh',
+			action: () => {
+				window.location.reload();
+			},
+		}], ev.currentTarget ?? ev.target);
+	}
+};
+
 async function openAccountMenu(ev: PointerEvent) {
+	haptic();
+
 	const menuItems = await getAccountMenu({
 		withExtraOperation: true,
 	});
@@ -153,10 +224,10 @@ function goBack() {
 let ro: ResizeObserver | null;
 
 onMounted(() => {
-	if (el.value && el.value.parentElement) {
+	if (el.value?.parentElement) {
 		narrow.value = el.value.parentElement.offsetWidth < 500;
 		ro = new ResizeObserver((entries, observer) => {
-			if (el.value && el.value.parentElement && window.document.body.contains(el.value as HTMLElement)) {
+			if (el.value?.parentElement && window.document.body.contains(el.value as HTMLElement)) {
 				narrow.value = el.value.parentElement.offsetWidth < 500;
 			}
 		});
@@ -177,6 +248,21 @@ onUnmounted(() => {
 	border-bottom: solid 0.5px transparent;
 	width: 100%;
 	color: var(--MI_THEME-pageHeaderFg);
+	transition: background-color 0.5s;
+
+	&.reduceBlurEffect {
+		background-color: color(from var(--MI_THEME-bg) srgb r g b / 1);
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
+
+	&.reduceAnimation {
+		transition: background-color 0s;
+	}
+
+	&.scrollToTransparent {
+		background-color: transparent;
+	}
 }
 
 @container style(--MI_THEME-pageHeaderBg: var(--MI_THEME-bg)) {
@@ -199,14 +285,16 @@ onUnmounted(() => {
 	align-items: center;
 	height: var(--height);
 
-	.tabs:first-child,
-	&:not(.slim) > :not(.titleContainer) ~ .tabs {
+	.tabs:first-child {
 		margin-left: auto;
 		padding: 0 12px;
 	}
-
 	.tabs {
 		margin-right: auto;
+	}
+
+	.tabs_canBack {
+		padding: 0 12px;
 	}
 
 	&.thin {
@@ -230,9 +318,34 @@ onUnmounted(() => {
 	}
 }
 
+.upper.centerTitle {
+	position: relative;
+
+	.titleContainer {
+		position: absolute;
+		left: 50%;
+		transform: translateX(-50%);
+		margin: 0;
+		// 両側のボタンのうち多い方の数 (少なくとも戻るボタンとアバターの 2 つ) だけ、左右とも空ける
+		max-width: calc(100% - (var(--height) - 8px) * var(--centerTitleSideButtons, 2) * 2);
+	}
+
+	.buttonsRight {
+		margin-left: auto;
+	}
+}
+
 .lower {
 	--height: 40px;
 	height: var(--height);
+
+	.tabs {
+		margin-right: auto;
+	}
+}
+
+.hideTitle {
+	display: none;
 }
 
 .buttons {
@@ -243,6 +356,25 @@ onUnmounted(() => {
 	height: var(--height);
 	&:empty {
 		width: var(--height);
+	}
+}
+
+.actionSpace {
+	justify-content: flex-end;
+	min-width: calc((var(--height) - 8px) * 2);
+}
+
+.followButton {
+  composes: buttons;
+  margin: 0 var(--margin) 0 0;
+}
+
+.goBack {
+	margin-left: 8px;
+
+	> i {
+		margin: auto;
+		font-size: medium;
 	}
 }
 
@@ -291,6 +423,11 @@ onUnmounted(() => {
 	font-weight: bold;
 	flex-shrink: 1;
 	margin-left: 24px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.titleContainer_canBack {
+	margin-left: -16px;
 }
 
 .titleAvatarContainer {
@@ -336,5 +473,15 @@ onUnmounted(() => {
 			margin-left: 6px;
 		}
 	}
+}
+
+.lowerFriendly {
+	display: flex;
+}
+
+@container (max-width: 500px) {
+  .followButton {
+    margin: 0;
+  }
 }
 </style>

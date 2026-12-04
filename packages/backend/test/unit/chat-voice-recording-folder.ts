@@ -73,7 +73,7 @@ describe('chat/rooms/voice/recording-folder', () => {
 	test('creates the folder in the current language on first use and remembers it in the same transaction', async () => {
 		const f = fixture();
 
-		const res = await f.endpoint.exec({ name: 'Call recordings' }, me, null, undefined);
+		const res = await f.endpoint.exec({ name: 'Call recordings' }, me, null, null);
 
 		expect(res).toEqual({ id: 'new-folder', name: 'Call recordings' });
 		expect(f.db.transaction).toHaveBeenCalledTimes(1);
@@ -86,7 +86,7 @@ describe('chat/rooms/voice/recording-folder', () => {
 	test('returns the remembered folder even when the language name changed', async () => {
 		const f = fixture({ remembered: 'old-folder', existingFolder: { id: 'old-folder', name: '통화 녹화' } });
 
-		const res = await f.endpoint.exec({ name: 'Call recordings' }, me, null, undefined);
+		const res = await f.endpoint.exec({ name: 'Call recordings' }, me, null, null);
 
 		expect(res).toEqual({ id: 'old-folder', name: '통화 녹화' });
 		expect(f.folderRepo.insert).not.toHaveBeenCalled();
@@ -96,7 +96,7 @@ describe('chat/rooms/voice/recording-folder', () => {
 	test('returns the remembered folder even when it was renamed', async () => {
 		const f = fixture({ remembered: 'old-folder', existingFolder: { id: 'old-folder', name: 'My recordings' } });
 
-		const res = await f.endpoint.exec({ name: 'Call recordings' }, me, null, undefined);
+		const res = await f.endpoint.exec({ name: 'Call recordings' }, me, null, null);
 
 		expect(res).toEqual({ id: 'old-folder', name: 'My recordings' });
 		expect(f.folderRepo.insert).not.toHaveBeenCalled();
@@ -105,7 +105,7 @@ describe('chat/rooms/voice/recording-folder', () => {
 	test('recreates and re-remembers when the remembered folder was deleted', async () => {
 		const f = fixture({ remembered: 'gone-folder', existingFolder: null });
 
-		const res = await f.endpoint.exec({ name: '通話録画' }, me, null, undefined);
+		const res = await f.endpoint.exec({ name: '通話録画' }, me, null, null);
 
 		expect(res).toEqual({ id: 'new-folder', name: '通話録画' });
 		expect(f.registryRepo.update).toHaveBeenCalledWith('registry-item', expect.objectContaining({ value: 'new-folder' }));
@@ -115,7 +115,7 @@ describe('chat/rooms/voice/recording-folder', () => {
 	test('leaves no orphan folder when remembering fails', async () => {
 		const f = fixture({ registryWriteFails: true });
 
-		await expect(f.endpoint.exec({ name: 'Call recordings' }, me, null, undefined)).rejects.toThrow('registry unavailable');
+		await expect(f.endpoint.exec({ name: 'Call recordings' }, me, null, null)).rejects.toThrow('registry unavailable');
 		// 폴더 insert와 기억값 쓰기는 한 트랜잭션이라 함께 롤백된다
 		expect(f.folderRepo.insert).toHaveBeenCalled();
 		expect(f.committed.folders).toEqual([]);
@@ -128,7 +128,7 @@ describe('chat/rooms/voice/recording-folder', () => {
 		try {
 			const f = fixture({ lockFree: false });
 
-			const pending = f.endpoint.exec({ name: 'Call recordings' }, me, null, undefined);
+			const pending = f.endpoint.exec({ name: 'Call recordings' }, me, null, null);
 			const assertion = expect(pending).rejects.toMatchObject({ code: 'BUSY' });
 			await vi.advanceTimersByTimeAsync(6000);
 			await assertion;

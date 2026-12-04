@@ -4,21 +4,30 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+@import url("https://cdn.jsdelivr.net/npm/jetbrains-mono@1.0.6/css/jetbrains-mono.min.css");
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css");
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-jp.min.css");
+
 * {
-	font-family: Fira code, Fira Mono, Consolas, Menlo, Courier, monospace;
+	font-family: "JetBrains Mono", "Pretendard JP", Fira code, Fira Mono, Consolas, Menlo, Courier, monospace;
 }
 
 html {
-	background: #ffb4e1;
+	background: rgb(28, 28, 37);
+}
+
+header {
+	color: #fff;
 }
 
 main {
-	background: #dedede;
+	background: rgb(35, 35, 47);
+	color: #fff;
 }
 
 #tl > div {
 	padding: 16px;
-	border-bottom: solid 1px #c3c3c3;
+	border-bottom: solid 1px #3e3e3e;
 }
 #tl > div > header {
 	font-weight: bold;

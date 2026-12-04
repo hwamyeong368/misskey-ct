@@ -3,10 +3,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { misskeyApi } from '@/misskey-api.js';
 
-const providedMetaEl = window.document.getElementById('misskey_meta');
+const providedMetaEl = window.document.getElementById('cherrypick_meta');
 
 const _serverMetadata: Misskey.entities.MetaDetailed | null = (providedMetaEl && providedMetaEl.textContent) ? JSON.parse(providedMetaEl.textContent) : null;
 

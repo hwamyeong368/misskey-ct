@@ -48,9 +48,11 @@ $height: 2ex;
 	display: flex;
 	align-items: center;
 	height: $height;
-	border-radius: 4px 0 0 4px;
+	border-radius: .5rem;
 	overflow: clip;
-	color: #fff;
+	color: #000;
+	margin-top: 5px;
+	padding: 1px 5px 1px 0;
 	text-shadow: /* .866 ≈ sin(60deg) */
 		1px 0 1px #000,
 		.866px .5px 1px #000,
@@ -64,11 +66,6 @@ $height: 2ex;
 		0 -1px 1px #000,
 		.5px -.866px 1px #000,
 		.866px -.5px 1px #000;
-	mask-image: linear-gradient(90deg,
-		rgb(0,0,0),
-		rgb(0,0,0) calc(100% - 16px),
-		rgba(0,0,0,0) 100%
-	);
 }
 
 .icon {
@@ -82,6 +79,18 @@ $height: 2ex;
 	font-size: 0.9em;
 	font-weight: bold;
 	white-space: nowrap;
-	overflow: visible;
+	overflow: hidden;
+	max-width: 300px;
+	text-overflow: ellipsis;
+
+	&::-webkit-scrollbar {
+		display: none;
+	}
+}
+
+@container (max-width: 500px) {
+	.name {
+		max-width: 100px;
+	}
 }
 </style>

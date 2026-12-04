@@ -35,7 +35,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script setup lang="ts">
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { reactive } from 'vue';
 import { i18n } from '@/i18n.js';
 import MkNote from '@/components/MkNote.vue';
@@ -57,9 +57,11 @@ const exampleCWNote = reactive<Misskey.entities.Note>({
 		avatarBlurhash: 'eiKmhHIByXxZ~qWXs:-pR*NbR*s:xuRjoL-oR*WCt6WWf6WVf6oeWB',
 		isBot: false,
 		isCat: true,
+		isLocked: false,
 		emojis: {},
 		onlineStatus: 'unknown',
 		badgeRoles: [],
+		approved: true,
 	},
 	text: i18n.ts._initialTutorial._postNote._cw._exampleNote.note,
 	cw: i18n.ts._initialTutorial._postNote._cw._exampleNote.cw,
@@ -78,6 +80,7 @@ const exampleCWNote = reactive<Misskey.entities.Note>({
 	files: [],
 	replyId: null,
 	renoteId: null,
+	hasDeliveryTargets: false,
 });
 </script>
 

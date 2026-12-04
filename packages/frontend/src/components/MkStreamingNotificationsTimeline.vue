@@ -29,7 +29,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<span style="height: 1em; width: 1px; background: var(--MI_THEME-divider);"></span>
 					<span>{{ getSeparatorInfo(paginator.items.value[i -1].createdAt, notification.createdAt)?.nextText }} <i class="ti ti-chevron-down"></i></span>
 				</div>
-				<MkNote v-if="['reply', 'quote', 'mention'].includes(notification.type) && 'note' in notification" :class="$style.content" :note="notification.note" :withHardMute="true"/>
+				<MkNote v-if="['reply', 'quote', 'mention'].includes(notification.type) && 'note' in notification" :class="$style.content" :note="notification.note" :withHardMute="true" :notification="true"/>
 				<XNotification v-else :class="$style.content" :notification="notification" :withTime="true" :full="true"/>
 			</div>
 		</component>
@@ -43,8 +43,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { onUnmounted, onMounted, computed, useTemplateRef, TransitionGroup, markRaw, watch } from 'vue';
-import * as Misskey from 'misskey-js';
-import { notificationTypes } from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
+import { notificationTypes } from 'cherrypick-js';
 import { useInterval } from '@@/js/use-interval.js';
 import { useDocumentVisibility } from '@@/js/use-document-visibility.js';
 import { getScrollContainer, scrollToTop } from '@@/js/scroll.js';
@@ -55,19 +55,18 @@ import { i18n } from '@/i18n.js';
 import MkPullToRefresh from '@/components/MkPullToRefresh.vue';
 import { prefer } from '@/preferences.js';
 import { store } from '@/store.js';
-// kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup
-import { useGlobalEvent } from '@/events.js';
 import { isSeparatorNeeded, getSeparatorInfo } from '@/utility/timeline-date-separate.js';
-// kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup
-import { Paginator, SECOND_FETCH_LIMIT } from '@/utility/paginator.js';
+import { Paginator } from '@/utility/paginator.js';
+import { globalEvents } from '@/events.js';
 
 const props = defineProps<{
 	excludeTypes?: typeof notificationTypes[number][] | null;
+	notUseGrouped?: boolean;
 }>();
 
 const rootEl = useTemplateRef('rootEl');
 
-const paginator = prefer.s.useGroupedNotifications ? markRaw(new Paginator('i/notifications-grouped', {
+const paginator = prefer.s.useGroupedNotifications && !props.notUseGrouped ? markRaw(new Paginator('i/notifications-grouped', {
 	limit: 20,
 	computedParams: computed(() => ({
 		excludeTypes: props.excludeTypes ?? undefined,
@@ -106,15 +105,6 @@ function isTop() {
 }
 
 function releaseQueue() {
-	// kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup
-	if (reloadPending) {
-		reloadPending = false;
-		// kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup - fix/reconnect-catchup-dup-order
-		// swap the head in place; a plain reload clears the list and flashes the spinner
-		paginator.refreshHead();
-		scrollToTop(rootEl.value!);
-		return;
-	}
 	paginator.releaseQueue();
 	scrollToTop(rootEl.value!);
 }
@@ -123,13 +113,6 @@ let scrollContainer: HTMLElement | null = null;
 
 function onScrollContainerScroll() {
 	if (isTop()) {
-		// kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup
-		if (reloadPending) {
-			reloadPending = false;
-			// kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup - fix/reconnect-catchup-dup-order
-			paginator.refreshHead();
-			return;
-		}
 		paginator.releaseQueue();
 	}
 }
@@ -153,57 +136,8 @@ watch(visibility, () => {
 		if (isTop()) {
 			releaseQueue();
 		}
-		// kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup
-		catchUp();
 	}
 });
-
-// kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup
-// See MkStreamingNotesTimeline.vue for the full-page / deferred-reload reasoning.
-let reloadPending = false;
-let catchingUp = false;
-
-async function catchUp() {
-	if (!store.s.realtimeMode) return;
-	if (paginator.fetching.value || paginator.fetchingNewer.value || catchingUp) return;
-	if (reloadPending) return;
-	if (paginator.items.value.length === 0) {
-		// fetchNewer without a sinceId would insert newest-first data in reverse; start over instead
-		reload();
-		return;
-	}
-
-	// kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup - fix/reconnect-catchup-dup-order
-	// A grouped entry cannot be extended through sinceId (see Paginator.refreshHead), so swap the head instead.
-	if (prefer.s.useGroupedNotifications) {
-		if (!isTop() || isPausingUpdate) {
-			reloadPending = true;
-			return;
-		}
-		catchingUp = true;
-		await paginator.refreshHead().finally(() => {
-			catchingUp = false;
-		});
-		return;
-	}
-
-	catchingUp = true;
-	const toQueue = !isTop() || isPausingUpdate;
-	// kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup - fix/reconnect-catchup-dup-order
-	const received = await paginator.fetchNewer({ toQueue, insertById: true }).finally(() => {
-		catchingUp = false;
-	});
-	if (received < SECOND_FETCH_LIMIT) return;
-
-	if (toQueue) {
-		reloadPending = true;
-	} else {
-		// kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup - fix/reconnect-catchup-dup-order
-		paginator.refreshHead();
-	}
-}
-
-useGlobalEvent('streamReconnected', catchUp);
 
 function onNotification(notification: Misskey.entities.Notification) {
 	const isMuted = props.excludeTypes ? props.excludeTypes.includes(notification.type as typeof notificationTypes[number]) : false;
@@ -241,6 +175,8 @@ onMounted(() => {
 		connection = useStream().useChannel('main');
 		connection.on('notification', onNotification);
 		connection.on('notificationFlushed', reload);
+
+		globalEvents.on('reloadNotification', () => reload());
 	}
 });
 
@@ -298,6 +234,11 @@ defineExpose({
 
 .item {
 	border-bottom: solid 0.5px var(--MI_THEME-divider);
+
+	// 非表示ノートだけの項目には線を引かない (日付区切りは自身の線を持つ)
+	&:has(> [data-hidden-note]) {
+		border-bottom: none;
+	}
 }
 
 .date {

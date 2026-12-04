@@ -69,9 +69,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 				<div class="_buttons">
 					<MkButton inline primary style="margin-right: 12px;" @click="save(ad)">
-						<i
-							class="ti ti-device-floppy"
-						></i> {{ i18n.ts.save }}
+						<i class="ti ti-device-floppy"></i> {{ i18n.ts.save }}
 					</MkButton>
 					<MkButton inline danger @click="remove(ad)">
 						<i class="ti ti-trash"></i> {{ i18n.ts.remove }}
@@ -80,7 +78,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			</div>
 
 			<MkButton @click="more()">
-				<i class="ti ti-reload"></i>{{ i18n.ts.more }}
+				<i class="ti ti-reload"></i> {{ i18n.ts.more }}
 			</MkButton>
 		</div>
 	</div>
@@ -89,7 +87,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { ref, computed } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import MkButton from '@/components/MkButton.vue';
 import MkInput from '@/components/MkInput.vue';
 import MkTextarea from '@/components/MkTextarea.vue';

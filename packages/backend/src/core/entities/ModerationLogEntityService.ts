@@ -12,8 +12,8 @@ import { MiModerationLog } from '@/models/ModerationLog.js';
 import { bindThis } from '@/decorators.js';
 import { IdService } from '@/core/IdService.js';
 import type { Packed } from '@/misc/json-schema.js';
-import { redactSystemWebhookLog } from '@/misc/redact-system-webhook-log.js';
 import { redactServerSettingsLog } from '@/misc/redact-server-settings-log.js';
+import { redactSystemWebhookLog } from '@/misc/redact-system-webhook-log.js';
 import { UserEntityService } from './UserEntityService.js';
 import { ChatRoomIconEntityService } from './ChatRoomIconEntityService.js';
 
@@ -42,10 +42,11 @@ export class ModerationLogEntityService {
 			id: log.id,
 			createdAt: this.idService.parse(log.id).date.toISOString(),
 			type: log.type,
-			info: log.type === 'deleteChatRoom'
-				? this.chatRoomIconEntityService.packDeletedRoom(log.info)
-				: log.type === 'updateServerSettings'
-					? redactServerSettingsLog(log.info)
+			// 伏せるようにする前に残されたサーバー設定の変更履歴も、認証情報を伏せて返す
+			info: log.type === 'updateServerSettings'
+				? redactServerSettingsLog(log.info)
+				: log.type === 'deleteChatRoom'
+					? this.chatRoomIconEntityService.packDeletedRoom(log.info)
 					: redactSystemWebhookLog(log.type, log.info),
 			userId: log.userId,
 			user: hint?.packedUser ?? this.userEntityService.pack(log.user ?? log.userId, null, {

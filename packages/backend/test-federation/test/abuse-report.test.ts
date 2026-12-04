@@ -1,6 +1,6 @@
 import { describe, test, beforeAll, vi } from 'vitest';
 import { rejects, strictEqual } from 'node:assert';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { createAccount, createModerator, resolveRemoteUser, type LoginUser, WAIT_FOR_FEDERATION } from './utils.js';
 
 describe('Abuse report', () => {

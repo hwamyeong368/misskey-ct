@@ -4,7 +4,7 @@
  */
 
 import { setTimeout } from 'node:timers/promises';
-import { entities } from 'misskey-js';
+import { entities } from 'cherrypick-js';
 import { beforeEach, describe, test, beforeAll, afterAll, expect } from 'vitest';
 import {
 	api,

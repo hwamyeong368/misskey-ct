@@ -29,7 +29,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script setup lang="ts">
-import { entities } from 'misskey-js';
+import { entities } from 'cherrypick-js';
 import { computed, toRefs } from 'vue';
 import { i18n } from '@/i18n.js';
 
@@ -77,7 +77,7 @@ function onDeleteButtonClicked() {
 }
 </script>
 
-<style module lang="scss">
+<style lang="scss" module>
 .root {
 	display: flex;
 	flex-direction: row;

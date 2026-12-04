@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <div class="_selectable">
-	<div :class="$style.label" @click="focus"><slot name="label"></slot></div>
+	<div :id="accessible ? `${id}-label` : undefined" :class="$style.label" @click="focus"><slot name="label"></slot></div>
 	<div :class="[$style.input, { [$style.inline]: inline, [$style.disabled]: disabled, [$style.focused]: focused }]">
 		<div ref="prefixEl" :class="$style.prefix"><slot name="prefix"></slot></div>
 		<input
@@ -13,6 +13,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 			v-model="v"
 			v-adaptive-border
 			:class="$style.inputCore"
+			:aria-labelledby="accessible && $slots.label ? `${id}-label` : undefined"
+			:aria-describedby="accessible && $slots.caption ? `${id}-caption` : undefined"
 			:type="type"
 			:disabled="disabled"
 			:required="required"
@@ -27,7 +29,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			:list="id"
 			:min="min"
 			:max="max"
-			@focus="focused = true"
+			@focus="onFocus"
 			@blur="focused = false"
 			@keydown="onKeydown($event)"
 			@input="onInput"
@@ -37,7 +39,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		</datalist>
 		<div ref="suffixEl" :class="$style.suffix"><slot name="suffix"></slot></div>
 	</div>
-	<div :class="$style.caption"><slot name="caption"></slot></div>
+	<div :id="accessible ? `${id}-caption` : undefined" :class="$style.caption"><slot name="caption"></slot></div>
 
 	<MkButton v-if="manualSave && changed" primary :class="$style.save" @click="updated"><i class="ti ti-check"></i> {{ i18n.ts.save }}</MkButton>
 </div>
@@ -85,6 +87,8 @@ const props = defineProps<{
 	manualSave?: boolean;
 	small?: boolean;
 	large?: boolean;
+	/** 표시된 제목과 설명을 네이티브 입력에 연결합니다. */
+	accessible?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -122,7 +126,16 @@ const onKeydown = (ev: KeyboardEvent) => {
 	emit('keydown', ev);
 
 	if (ev.code === 'Enter') {
+		focused.value = false;
+		// keydown中にblurするとフォームの暗黙送信が起きなくなるので、キーイベントの処理が終わってから外す
+		window.setTimeout(() => inputEl.value?.blur());
 		emit('enter', ev);
+	}
+};
+
+const onFocus = () => {
+	if (!(props.readonly || props.disabled)) {
+		focused.value = true;
 	}
 };
 
@@ -295,7 +308,7 @@ defineExpose({
 	white-space: nowrap;
 	text-overflow: ellipsis;
 	box-sizing: border-box;
-	pointer-events: none;
+	// pointer-events: none;
 
 	&:empty {
 		display: none;
@@ -311,6 +324,7 @@ defineExpose({
 	right: 0;
 	padding-left: 6px;
 }
+
 .save {
 	margin: 8px 0 0 0;
 }

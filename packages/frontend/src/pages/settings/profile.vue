@@ -163,7 +163,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed, reactive, ref, watch } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import MkButton from '@/components/MkButton.vue';
 import MkInput from '@/components/MkInput.vue';
 import MkSwitch from '@/components/MkSwitch.vue';
@@ -185,6 +185,8 @@ import { store } from '@/store.js';
 import MkInfo from '@/components/MkInfo.vue';
 import MkTextarea from '@/components/MkTextarea.vue';
 import { genId } from '@/utility/id.js';
+import { suggestReload } from '@/utility/reload-suggest.js';
+import { prefer } from '@/preferences.js';
 import { replaceCurrentAccountData, updateCurrentAccount } from '@/accounts.js';
 
 const $i = ensureSignin();
@@ -269,8 +271,19 @@ function save() {
 	if (profile.name === 'syuilo' || profile.name === 'しゅいろ') {
 		claimAchievement('setNameToSyuilo');
 	}
-	if (profile.isCat) {
+	if (profile.name === 'noridev' || profile.name === 'NoriDev' || profile.name === '노리' || profile.name === '노리데브') {
+		claimAchievement('setNameToNoriDev');
+	}
+	if (profile.isCat && prefer.s.renameTheButtonInPostFormToNya) {
 		claimAchievement('markedAsCat');
+	} else if (profile.isCat && !prefer.s.renameTheButtonInPostFormToNya) {
+		claimAchievement('markedAsCat');
+		prefer.commit('renameTheButtonInPostFormToNya', true);
+		prefer.commit('renameTheButtonInPostFormToNyaManualSet', false);
+		suggestReload();
+	} else if (!profile.isCat && !prefer.s.renameTheButtonInPostFormToNyaManualSet) {
+		prefer.commit('renameTheButtonInPostFormToNya', false);
+		suggestReload();
 	}
 }
 

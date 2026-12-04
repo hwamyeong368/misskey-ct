@@ -19,7 +19,6 @@ import type { FollowingsRepository, NotesRepository, EmojisRepository, NoteReact
 import * as url from '@/misc/prelude/url.js';
 import type { Config } from '@/config.js';
 import { ApRendererService } from '@/core/activitypub/ApRendererService.js';
-import { ApQuoteRequestService } from '@/core/activitypub/ApQuoteRequestService.js';
 import { chatActorUri, chatMessageUri, chatRoomUriForOwner } from '@/core/activitypub/misc/chat-payloads.js';
 import { ChatRosterService } from '@/core/ChatRosterService.js';
 import { ChatRoomHistoryService } from '@/core/ChatRoomHistoryService.js';
@@ -39,13 +38,14 @@ import type { IActivity, IObject } from '@/core/activitypub/type.js';
 import { isQuote, isRenote } from '@/misc/is-renote.js';
 import * as Acct from '@/misc/acct.js';
 import { FanoutTimelineEndpointService } from '@/core/FanoutTimelineEndpointService.js';
+import { ActivityPubAccessControlService } from '@/core/ActivityPubAccessControlService.js';
 import { ApDbResolverService } from '@/core/activitypub/ApDbResolverService.js';
-import { HostPolicyService } from '@/core/HostPolicyService.js';
 import type { FastifyInstance, FastifyRequest, FastifyReply, FastifyPluginOptions, FastifyBodyParser } from 'fastify';
 import type { FindOptionsWhere } from 'typeorm';
 
 const ACTIVITY_JSON = 'application/activity+json; charset=utf-8';
 const LD_JSON = 'application/ld+json; profile="https://www.w3.org/ns/activitystreams"; charset=utf-8';
+
 // @peertube/http-signature prefers an X-Date header over Date when it checks
 // clock skew, so an attacker can replay an old signed request together with a
 // fresh, unsigned X-Date and keep the signature valid. Misskey only ever signs
@@ -118,16 +118,15 @@ export class ActivityPubServerService {
 		private chatRoomInvitationsRepository: ChatRoomInvitationsRepository,
 
 		private utilityService: UtilityService,
-		private hostPolicyService: HostPolicyService,
 		private userEntityService: UserEntityService,
 		private apRendererService: ApRendererService,
 		private queueService: QueueService,
 		private userKeypairService: UserKeypairService,
 		private queryService: QueryService,
 		private fanoutTimelineEndpointService: FanoutTimelineEndpointService,
+		private activityPubAccessControlService: ActivityPubAccessControlService,
 		private apDbResolverService: ApDbResolverService,
 		private chatRosterService: ChatRosterService,
-		private apQuoteRequestService: ApQuoteRequestService,
 		private chatRoomChannelService: ChatRoomChannelService,
 		private chatInviteLinkService: ChatInviteLinkService,
 		private chatRoomHistoryService: ChatRoomHistoryService,
@@ -175,7 +174,7 @@ export class ActivityPubServerService {
 	}
 
 	@bindThis
-	private inbox(request: FastifyRequest, reply: FastifyReply) {
+	private async inbox(request: FastifyRequest, reply: FastifyReply) {
 		if (this.meta.federation === 'none') {
 			reply.code(403);
 			return;
@@ -190,10 +189,33 @@ export class ActivityPubServerService {
 			return;
 		}
 
+		if (!hasSignedDate(signature) || !isSignedDateFresh(request)) {
+			// The signature must cover a fresh Date header; X-Date is never signed by Misskey.
+			reply.code(401);
+			return;
+		}
+
 		if (signature.params.headers.indexOf('host') === -1
 			|| request.headers.host !== this.config.host) {
 			// Host not specified or not match.
 			reply.code(401);
+			return;
+		}
+
+		// 署名鍵のホスト（keyId）でブロック/隔離を判定する。
+		// User-Agent やリクエストヘッダーは攻撃者が制御できるため使わない。
+		const signerHost = this.activityPubAccessControlService.extractHostFromKeyId(signature.keyId);
+		if (signerHost == null) {
+			reply.code(401);
+			return;
+		}
+
+		// ブロック・隔離のみ拒否する（サイレンスは inbox の配送を止めない）。
+		const accessControl = await this.activityPubAccessControlService.checkHostAccess(signerHost, true);
+		if (accessControl) {
+			reply.code(403);
+			reply.header('Content-Type', 'text/plain; charset=utf-8');
+			reply.send(`Access denied: ${accessControl.reason}`);
 			return;
 		}
 
@@ -301,13 +323,15 @@ export class ActivityPubServerService {
 
 	@bindThis
 	private async applyAccessControl(request: FastifyRequest, reply: FastifyReply, allowLimitedHosts = false, resolvedHost?: string | null): Promise<boolean> {
-		// CT does not carry CherryPick's ActivityPubAccessControlService. The chat
-		// endpoints below still require a signed participant (getSignedRequestActor),
-		// which is the part the federation contract depends on.
-		if (this.meta.federation === 'none') {
+		// `resolvedHost === undefined` means "resolve the host from the request".
+		// `null` means "the request could not be attributed to a host".
+		const accessControl = resolvedHost === undefined
+			? await this.activityPubAccessControlService.checkAccess(request, allowLimitedHosts)
+			: await this.activityPubAccessControlService.checkHostAccess(resolvedHost, allowLimitedHosts);
+		if (accessControl) {
 			reply.code(403);
 			reply.header('Content-Type', 'text/plain; charset=utf-8');
-			reply.send('Access denied: federation is disabled');
+			reply.send(`Access denied: ${accessControl.reason}`);
 			return true;
 		}
 		return false;
@@ -320,6 +344,10 @@ export class ActivityPubServerService {
 	) {
 		if (this.meta.federation === 'none') {
 			reply.code(403);
+			return;
+		}
+
+		if (await this.applyAccessControl(request, reply)) {
 			return;
 		}
 
@@ -420,6 +448,10 @@ export class ActivityPubServerService {
 			return;
 		}
 
+		if (await this.applyAccessControl(request, reply)) {
+			return;
+		}
+
 		const userId = request.params.user;
 
 		const cursor = request.query.cursor;
@@ -514,6 +546,10 @@ export class ActivityPubServerService {
 			return;
 		}
 
+		if (await this.applyAccessControl(request, reply)) {
+			return;
+		}
+
 		const userId = request.params.user;
 
 		const user = await this.usersRepository.findOneBy({
@@ -533,7 +569,11 @@ export class ActivityPubServerService {
 
 		const pinnedNotes = (await Promise.all(pinings.map(pining =>
 			this.notesRepository.findOneByOrFail({ id: pining.noteId }))))
-			.filter(note => !note.localOnly && ['public', 'home'].includes(note.visibility));
+			.filter(note => !note.localOnly && ['public', 'home'].includes(note.visibility))
+			// 配信対象が制限されたノートは公開コレクションに含めない。
+			// コレクションは Cache-Control: public でキャッシュされるため、リクエスト元ごとに
+			// 出し分けず、常に除外する（署名済みの直接取得でのみアクセス可能）。
+			.filter(note => note.deliveryTargets == null);
 
 		const renderedNotes = await Promise.all(pinnedNotes.map(note => this.apRendererService.renderNote(note)));
 
@@ -560,6 +600,10 @@ export class ActivityPubServerService {
 	) {
 		if (this.meta.federation === 'none') {
 			reply.code(403);
+			return;
+		}
+
+		if (await this.applyAccessControl(request, reply)) {
 			return;
 		}
 
@@ -611,9 +655,11 @@ export class ActivityPubServerService {
 				useDbFallback: true,
 				ignoreAuthorFromMute: true,
 				excludePureRenotes: false,
+				withCats: true,
 				noteFilter: (note) => {
 					if (note.visibility !== 'home' && note.visibility !== 'public') return false;
 					if (note.localOnly) return false;
+					if (note.deliveryTargets != null) return false;
 					return true;
 				},
 				dbFallback: async (untilId, sinceId, limit) => {
@@ -682,6 +728,8 @@ export class ActivityPubServerService {
 					.orWhere('note.visibility = \'home\'');
 			}))
 			.andWhere('note.localOnly = FALSE')
+			// 配信対象が制限されたノートは公開 outbox に含めない。
+			.andWhere('note.deliveryTargets IS NULL')
 			.limit(ps.limit)
 			.getMany();
 	}
@@ -690,6 +738,10 @@ export class ActivityPubServerService {
 	private async userInfo(request: FastifyRequest, reply: FastifyReply, user: MiUser | null) {
 		if (this.meta.federation === 'none') {
 			reply.code(403);
+			return;
+		}
+
+		if (await this.applyAccessControl(request, reply, true)) {
 			return;
 		}
 
@@ -784,6 +836,13 @@ export class ActivityPubServerService {
 				return;
 			}
 
+			// User-Agent ではなく、検証済み HTTP Signature からリクエスト元ホストを解決する。
+			const remoteHost = await this.activityPubAccessControlService.resolveRemoteHostFromRequest(request);
+
+			if (await this.applyAccessControl(request, reply, true, remoteHost)) {
+				return;
+			}
+
 			const note = await this.notesRepository.findOneBy({
 				id: request.params.note,
 				visibility: In(['public', 'home']),
@@ -791,6 +850,11 @@ export class ActivityPubServerService {
 			});
 
 			if (note == null) {
+				reply.code(404);
+				return;
+			}
+
+			if (!this.activityPubAccessControlService.checkNoteAccess(note, remoteHost)) {
 				reply.code(404);
 				return;
 			}
@@ -805,25 +869,10 @@ export class ActivityPubServerService {
 				return;
 			}
 
-			reply.header('Cache-Control', 'public, max-age=180');
+			// 配信対象が制限されたノートを共有キャッシュに載せない。
+			reply.header('Cache-Control', note.deliveryTargets != null ? 'private, no-store' : 'public, max-age=180');
 			this.setResponseType(request, reply);
 			return this.apRendererService.addContext(await this.apRendererService.renderNote(note, false));
-		});
-
-		// arti: FEP-044f quote authorization
-		fastify.get<{ Params: { id: string; } }>('/quote_authorizations/:id', async (request, reply) => {
-			if (this.meta.federation === 'none') {
-				reply.code(403);
-				return;
-			}
-			const authorization = await this.apQuoteRequestService.renderAuthorization(request.params.id);
-			if (authorization == null) {
-				reply.code(404);
-				return;
-			}
-			reply.header('Cache-Control', 'public, max-age=180');
-			this.setResponseType(request, reply);
-			return authorization;
 		});
 
 		// note activity
@@ -832,6 +881,13 @@ export class ActivityPubServerService {
 
 			if (this.meta.federation === 'none') {
 				reply.code(403);
+				return;
+			}
+
+			// User-Agent ではなく、検証済み HTTP Signature からリクエスト元ホストを解決する。
+			const remoteHost = await this.activityPubAccessControlService.resolveRemoteHostFromRequest(request);
+
+			if (await this.applyAccessControl(request, reply, true, remoteHost)) {
 				return;
 			}
 
@@ -847,7 +903,13 @@ export class ActivityPubServerService {
 				return;
 			}
 
-			reply.header('Cache-Control', 'public, max-age=180');
+			if (!this.activityPubAccessControlService.checkNoteAccess(note, remoteHost)) {
+				reply.code(404);
+				return;
+			}
+
+			// 配信対象が制限されたノートを共有キャッシュに載せない。
+			reply.header('Cache-Control', note.deliveryTargets != null ? 'private, no-store' : 'public, max-age=180');
 			this.setResponseType(request, reply);
 			return (this.apRendererService.addContext(await this.packActivity(note)));
 		});
@@ -870,11 +932,6 @@ export class ActivityPubServerService {
 			// The requester is identified by the actor that signed this GET request.
 			const actor = await this.getSignedRequestActor(request);
 			if (actor == null) {
-				reply.code(404);
-				return;
-			}
-			// A host this server refuses (blocked, unfederated or suspended) is answered as missing.
-			if (actor.host != null && await this.hostPolicyService.isRefusedRemoteHost(actor.host)) {
 				reply.code(404);
 				return;
 			}
@@ -975,11 +1032,6 @@ export class ActivityPubServerService {
 
 			const actor = await this.getSignedRequestActor(request);
 			if (actor == null) {
-				reply.code(404);
-				return;
-			}
-			// A host this server refuses (blocked, unfederated or suspended) is answered as missing.
-			if (actor.host != null && await this.hostPolicyService.isRefusedRemoteHost(actor.host)) {
 				reply.code(404);
 				return;
 			}
@@ -1126,6 +1178,10 @@ export class ActivityPubServerService {
 				return;
 			}
 
+			if (await this.applyAccessControl(request, reply, true)) {
+				return;
+			}
+
 			const userId = request.params.user;
 
 			const user = await this.usersRepository.findOneBy({
@@ -1197,6 +1253,10 @@ export class ActivityPubServerService {
 				return;
 			}
 
+			if (await this.applyAccessControl(request, reply, true)) {
+				return;
+			}
+
 			const emoji = await this.emojisRepository.findOneBy({
 				host: IsNull(),
 				name: request.params.emoji,
@@ -1219,6 +1279,11 @@ export class ActivityPubServerService {
 				return;
 			}
 
+			const remoteHost = await this.activityPubAccessControlService.resolveRemoteHostFromRequest(request);
+			if (await this.applyAccessControl(request, reply, true, remoteHost)) {
+				return;
+			}
+
 			const reaction = await this.noteReactionsRepository.findOneBy({ id: request.params.like });
 
 			if (reaction == null) {
@@ -1233,7 +1298,12 @@ export class ActivityPubServerService {
 				return;
 			}
 
-			reply.header('Cache-Control', 'public, max-age=180');
+			if (!this.activityPubAccessControlService.checkNoteAccess(note, remoteHost)) {
+				reply.code(404);
+				return;
+			}
+
+			reply.header('Cache-Control', note.deliveryTargets != null ? 'private, no-store' : 'public, max-age=180');
 			this.setResponseType(request, reply);
 			return (this.apRendererService.addContext(await this.apRendererService.renderLike(reaction, note)));
 		});
@@ -1242,6 +1312,10 @@ export class ActivityPubServerService {
 		fastify.get<{ Params: { follower: string; followee: string; } }>('/follows/:follower/:followee', async (request, reply) => {
 			if (this.meta.federation === 'none') {
 				reply.code(403);
+				return;
+			}
+
+			if (await this.applyAccessControl(request, reply, true)) {
 				return;
 			}
 
@@ -1273,6 +1347,10 @@ export class ActivityPubServerService {
 		fastify.get<{ Params: { followRequestId: string; } }>('/follows/:followRequestId', async (request, reply) => {
 			if (this.meta.federation === 'none') {
 				reply.code(403);
+				return;
+			}
+
+			if (await this.applyAccessControl(request, reply, true)) {
 				return;
 			}
 

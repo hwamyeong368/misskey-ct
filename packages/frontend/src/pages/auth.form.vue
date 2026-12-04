@@ -21,7 +21,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import MkButton from '@/components/MkButton.vue';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import { i18n } from '@/i18n.js';
@@ -38,7 +38,7 @@ const emit = defineEmits<{
 const app = computed(() => props.session.app);
 
 const permissions = computed(() => {
-	return props.session.app.permission.filter((p): p is typeof Misskey.permissions[number] => typeof p === 'string');
+	return (props.session.permission ?? props.session.app.permission).filter((p): p is typeof Misskey.permissions[number] => typeof p === 'string');
 });
 
 const name = computed(() => {

@@ -42,6 +42,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 import { onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import { prefer } from '@/preferences.js';
 import { i18n } from '@/i18n.js';
+import { haptic } from '@/utility/haptic.js';
 
 const props = withDefaults(defineProps<{
 	showHeader?: boolean;
@@ -102,6 +103,8 @@ const omitObserver = new ResizeObserver((entries, observer) => {
 });
 
 function showMore() {
+	haptic();
+
 	ignoreOmit.value = true;
 	omitted.value = false;
 }

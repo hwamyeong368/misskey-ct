@@ -82,6 +82,12 @@ export const meta = {
 			id: '04da457d-b083-4055-9082-955525eda5a5',
 		},
 
+		cannotCreateAlreadyExpiredEvent: {
+			message: 'Event is already expired.',
+			code: 'CANNOT_CREATE_ALREADY_EXPIRED_EVENT',
+			id: 'a80c5545-5126-421e-969b-35c3eb2c3646',
+		},
+
 		noSuchChannel: {
 			message: 'No such channel.',
 			code: 'NO_SUCH_CHANNEL',
@@ -172,8 +178,7 @@ export const paramDef = {
 		hashtag: { type: 'string', nullable: true, maxLength: 200 },
 		localOnly: { type: 'boolean', default: false },
 		reactionAcceptance: { type: 'string', nullable: true, enum: [null, 'likeOnly', 'likeOnlyForRemote', 'nonSensitiveOnly', 'nonSensitiveOnlyForLocalLikeOnlyForRemote'], default: null },
-		replyPolicy: { type: 'string', nullable: true, enum: [null, 'followers', 'following', 'mentioned', 'nobody'], default: null },
-		quotePolicy: { type: 'string', nullable: true, enum: [null, 'followers', 'nobody'], default: null },
+		disableRightClick: { type: 'boolean', default: false },
 		replyId: { type: 'string', format: 'misskey:id', nullable: true },
 		renoteId: { type: 'string', format: 'misskey:id', nullable: true },
 		channelId: { type: 'string', format: 'misskey:id', nullable: true },
@@ -209,6 +214,16 @@ export const paramDef = {
 			},
 			required: ['choices'],
 		},
+		event: {
+			type: 'object',
+			nullable: true,
+			properties: {
+				title: { type: 'string', minLength: 1, maxLength: 128, nullable: false },
+				start: { type: 'integer', nullable: false },
+				end: { type: 'integer', nullable: true },
+				metadata: { type: 'object' },
+			},
+		},
 		scheduledAt: { type: 'integer', nullable: true },
 		isActuallyScheduled: { type: 'boolean', default: false },
 		scheduledDelete: {
@@ -218,6 +233,19 @@ export const paramDef = {
 				deleteAt: { type: 'integer', nullable: true },
 				deleteAfter: { type: 'integer', nullable: true, minimum: 1 },
 			},
+		},
+		deliveryTargets: {
+			type: 'object',
+			nullable: true,
+			properties: {
+				mode: { type: 'string', enum: ['include', 'exclude'] },
+				hosts: {
+					type: 'array',
+					items: { type: 'string' },
+					uniqueItems: true,
+				},
+			},
+			required: ['mode', 'hosts'],
 		},
 	},
 	required: [],
@@ -244,14 +272,20 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				hashtag: ps.hashtag ?? null,
 				localOnly: ps.localOnly,
 				reactionAcceptance: ps.reactionAcceptance,
-				replyPolicy: ps.replyPolicy ?? null,
-				quotePolicy: ps.quotePolicy ?? null,
+				disableRightClick: ps.disableRightClick,
 				visibility: ps.visibility,
 				visibleUserIds: ps.visibleUserIds ?? [],
 				channelId: ps.channelId ?? null,
 				scheduledAt: ps.scheduledAt ? new Date(ps.scheduledAt) : null,
 				isActuallyScheduled: ps.isActuallyScheduled,
+				hasEvent: ps.event != null,
+				eventStart: ps.event?.start ? new Date(ps.event.start) : null,
+				eventEnd: ps.event?.end ? new Date(ps.event.end) : null,
+				eventTitle: ps.event?.title ? ps.event.title! : null,
+				// The column is NOT NULL. The metadata is spread into the ActivityPub object of the posted note, so it gets no "@context" of its own, as in notes/create.
+				eventMetadata: ps.event?.metadata ?? {},
 				deleteAt: ps.scheduledDelete?.deleteAt ? new Date(ps.scheduledDelete.deleteAt) : ps.scheduledDelete?.deleteAfter ? new Date(Date.now() + ps.scheduledDelete.deleteAfter) : null,
+				deliveryTargets: ps.deliveryTargets ?? null,
 			}).catch((err) => {
 				if (err instanceof IdentifiableError) {
 					switch (err.id) {

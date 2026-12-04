@@ -26,14 +26,15 @@ import { ActivityPubServerService } from './ActivityPubServerService.js';
 import { NodeinfoServerService } from './NodeinfoServerService.js';
 import { ApiServerService } from './api/ApiServerService.js';
 import { StreamingApiServerService } from './api/StreamingApiServerService.js';
-import { LiveKitServerService } from './LiveKitServerService.js';
-import { RecordingDownloadServerService } from './RecordingDownloadServerService.js';
 import { WellKnownServerService } from './WellKnownServerService.js';
 import { FileServerService } from './FileServerService.js';
 import { HealthServerService } from './HealthServerService.js';
+import { LiveKitServerService } from './LiveKitServerService.js';
+import { RecordingDownloadServerService } from './RecordingDownloadServerService.js';
 import { ClientServerService } from './web/ClientServerService.js';
 import { OpenApiServerService } from './api/openapi/OpenApiServerService.js';
 import { OAuth2ProviderService } from './oauth/OAuth2ProviderService.js';
+import { MastodonApiServerService, stripMastodonTrailingSlash } from './api/mastodon/MastodonApiServerService.js';
 import { registerHttpAccessLog } from './http-access-log.js';
 
 const _dirname = fileURLToPath(new URL('.', import.meta.url));
@@ -63,17 +64,18 @@ export class ServerService implements OnApplicationShutdown {
 		private apiServerService: ApiServerService,
 		private openApiServerService: OpenApiServerService,
 		private streamingApiServerService: StreamingApiServerService,
-		private liveKitServerService: LiveKitServerService,
-		private recordingDownloadServerService: RecordingDownloadServerService,
 		private activityPubServerService: ActivityPubServerService,
 		private wellKnownServerService: WellKnownServerService,
 		private nodeinfoServerService: NodeinfoServerService,
 		private fileServerService: FileServerService,
 		private healthServerService: HealthServerService,
+		private liveKitServerService: LiveKitServerService,
+		private recordingDownloadServerService: RecordingDownloadServerService,
 		private clientServerService: ClientServerService,
 		private globalEventService: GlobalEventService,
 		private loggerService: LoggerService,
 		private oauth2ProviderService: OAuth2ProviderService,
+		private mastodonApiServerService: MastodonApiServerService,
 	) {
 		this.logger = this.loggerService.getLogger('server', 'gray');
 	}
@@ -83,6 +85,7 @@ export class ServerService implements OnApplicationShutdown {
 		const fastify = Fastify({
 			trustProxy: this.config.trustProxy,
 			logger: false,
+			rewriteUrl: (request) => stripMastodonTrailingSlash(request.url ?? '/'),
 		});
 		this.#fastify = fastify;
 		registerHttpAccessLog(fastify);
@@ -157,6 +160,7 @@ export class ServerService implements OnApplicationShutdown {
 		}
 
 		fastify.register(this.apiServerService.createServer, { prefix: '/api' });
+		fastify.register(this.mastodonApiServerService.createServer, { prefix: '/api' });
 		fastify.register(this.openApiServerService.createServer);
 		fastify.register(this.fileServerService.createServer);
 		fastify.register(this.activityPubServerService.createServer);
@@ -164,8 +168,8 @@ export class ServerService implements OnApplicationShutdown {
 		fastify.register(this.wellKnownServerService.createServer);
 		fastify.register(this.oauth2ProviderService.createServer, { prefix: '/oauth' });
 		fastify.register(this.oauth2ProviderService.createTokenServer, { prefix: '/oauth/token' });
+		fastify.register(this.oauth2ProviderService.createRevokeServer, { prefix: '/oauth/revoke' });
 		fastify.register(this.healthServerService.createServer, { prefix: '/healthz' });
-		// arti: LiveKit signaling relay and webhook for voice calls (from choco)
 		fastify.register(this.liveKitServerService.createServer, { prefix: '/livekit' });
 		fastify.register(this.recordingDownloadServerService.createServer);
 
@@ -249,6 +253,8 @@ export class ServerService implements OnApplicationShutdown {
 		fastify.get<{ Params: { x: string } }>('/identicon/:x', async (request, reply) => {
 			reply.header('Content-Type', 'image/png');
 			reply.header('Cache-Control', 'public, max-age=86400');
+			// Web clients on other origins read avatars through canvas, for example to pick accent colors
+			reply.header('Access-Control-Allow-Origin', '*');
 
 			if (this.meta.enableIdenticonGeneration) {
 				return genIdenticon(request.params.x);

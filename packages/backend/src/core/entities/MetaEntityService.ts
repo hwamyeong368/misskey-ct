@@ -4,7 +4,7 @@
  */
 
 import { Brackets } from 'typeorm';
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import JSON5 from 'json5';
 import type { Packed } from '@/misc/json-schema.js';
 import type { MiMeta } from '@/models/Meta.js';
@@ -15,10 +15,8 @@ import { SystemAccountService } from '@/core/SystemAccountService.js';
 import type { Config } from '@/config.js';
 import { DI } from '@/di-symbols.js';
 import { DEFAULT_POLICIES } from '@/core/RoleService.js';
-import { DEFAULT_VOICE_CALL_LIVEKIT_SOURCE } from '@/core/MetaService.js';
-import { LiveKitService, resolveLiveKitConfig } from '@/core/LiveKitService.js';
-// kyunet: fork-only LLM translation availability flag
-import { KyunetTranslationSettingService } from '@/core/KyunetTranslationSettingService.js';
+import { VoiceBackendService as LiveKitService } from '@/core/VoiceBackendService.js';
+import { isRemoteVoiceCallEnabled } from '@/core/ChatVoiceService.js';
 
 @Injectable()
 export class MetaEntityService {
@@ -33,12 +31,7 @@ export class MetaEntityService {
 		private adsRepository: AdsRepository,
 
 		private systemAccountService: SystemAccountService,
-
-		// kyunet: fork-only LLM translation availability flag
-		private kyunetTranslationSettingService: KyunetTranslationSettingService,
-
-		@Optional()
-		private liveKitService?: LiveKitService,
+		private liveKitService: LiveKitService,
 	) { }
 
 	@bindThis
@@ -80,6 +73,7 @@ export class MetaEntityService {
 			maintainerEmail: instance.maintainerEmail,
 
 			version: this.config.version,
+			basedMisskeyVersion: this.config.basedMisskeyVersion,
 			providesTarball: this.config.publishTarballInsteadOfProvideRepositoryUrl,
 
 			name: instance.name,
@@ -94,6 +88,9 @@ export class MetaEntityService {
 			privacyPolicyUrl: instance.privacyPolicyUrl,
 			inquiryUrl: instance.inquiryUrl,
 			disableRegistration: instance.disableRegistration,
+			disableRegistrationWhenInactive: instance.disableRegistrationWhenInactive,
+			disablePublicNoteWhenInactive: instance.disablePublicNoteWhenInactive,
+			moderatorInactivityLimitDays: instance.moderatorInactivityLimitDays,
 			emailRequiredForSignup: instance.emailRequiredForSignup,
 			enableHcaptcha: instance.enableHcaptcha,
 			hcaptchaSiteKey: instance.hcaptchaSiteKey,
@@ -113,6 +110,7 @@ export class MetaEntityService {
 			infoImageUrl: instance.infoImageUrl,
 			serverErrorImageUrl: instance.serverErrorImageUrl,
 			notFoundImageUrl: instance.notFoundImageUrl,
+			youBlockedImageUrl: instance.youBlockedImageUrl,
 			iconUrl: instance.iconUrl,
 			backgroundImageUrl: instance.backgroundImageUrl,
 			logoImageUrl: instance.logoImageUrl,
@@ -133,12 +131,9 @@ export class MetaEntityService {
 			notesPerOneAd: instance.notesPerOneAd,
 			enableEmail: instance.enableEmail,
 			enableServiceWorker: instance.enableServiceWorker,
+			customRobotsTxt: instance.customRobotsTxt,
 
-			translatorAvailable: instance.deeplAuthKey != null,
-			// kyunet: true when the fork-only LLM translation route is configured (spec 6.4)
-			llmTranslatorAvailable: this.kyunetTranslationSettingService.isAvailable(),
-			// kyunet: feat/llm-translation - feat/image-translation
-			llmImageTranslatorAvailable: this.kyunetTranslationSettingService.isImageAvailable(),
+			translatorAvailable: instance.translatorType != null,
 
 			serverRules: instance.serverRules,
 
@@ -150,10 +145,7 @@ export class MetaEntityService {
 			noteSearchableScope: (this.config.fulltextSearch?.provider === 'meilisearch' && this.config.meilisearch?.scope === 'local') ? 'local' : 'global',
 			maxFileSize: this.config.maxFileSize,
 			federation: this.meta.federation,
-			voiceCallLivekitSource: instance.voiceCallLivekitSource ?? DEFAULT_VOICE_CALL_LIVEKIT_SOURCE,
-			voiceCallLivekitUrl: (instance.voiceCallLivekitSource ?? DEFAULT_VOICE_CALL_LIVEKIT_SOURCE) === 'custom'
-				? (instance.voiceCallLivekitUrl ?? null)
-				: null,
+			approvalRequiredForSignup: instance.approvalRequiredForSignup,
 		};
 
 		return packed;
@@ -171,7 +163,7 @@ export class MetaEntityService {
 
 		const proxyAccount = await this.systemAccountService.fetch('proxy');
 
-		await this.liveKitService?.refreshCapability();
+		await this.liveKitService.refreshCapability?.();
 		const packDetailed: Packed<'MetaDetailed'> = {
 			...packed,
 			cacheRemoteFiles: instance.cacheRemoteFiles,
@@ -189,9 +181,8 @@ export class MetaEntityService {
 				objectStorage: instance.useObjectStorage,
 				serviceWorker: instance.enableServiceWorker,
 				miauth: true,
-				// arti: voice calls in chat rooms (from choco)
-				voiceCall: resolveLiveKitConfig(this.config, instance) != null || this.liveKitService?.isRelayEnabled === true,
-				remoteVoiceCall: instance.enableRemoteVoiceCall && instance.federation !== 'none',
+				voiceCall: this.liveKitService.isEnabled,
+				remoteVoiceCall: isRemoteVoiceCallEnabled(instance),
 			},
 		};
 

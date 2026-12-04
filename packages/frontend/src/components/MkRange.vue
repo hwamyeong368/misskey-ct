@@ -8,7 +8,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<div class="label">
 		<slot name="label"></slot>
 	</div>
-	<div v-adaptive-border class="body" :class="{ 'disabled': disabled }">
+	<div v-adaptive-border class="body" :class="{ 'disabled': disabled, fontSizeSlider: isFontSizeSlider }">
 		<slot name="prefix"></slot>
 		<div ref="containerEl" class="container">
 			<div class="track">
@@ -45,6 +45,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 import { computed, defineAsyncComponent, onMounted, onUnmounted, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
 import { isTouchUsing } from '@/utility/touch.js';
 import * as os from '@/os.js';
+import { haptic } from '@/utility/haptic.js';
 
 const props = withDefaults(defineProps<{
 	modelValue: number;
@@ -56,6 +57,7 @@ const props = withDefaults(defineProps<{
 	showTicks?: boolean;
 	easing?: boolean;
 	continuousUpdate?: boolean;
+	isFontSizeSlider?: boolean;
 }>(), {
 	step: 1,
 	textConverter: (v: number) => (Math.round(v * 1000) / 1000).toString(),
@@ -181,6 +183,8 @@ let lastClickTime: number | null = null;
 
 function onMousedown(ev: MouseEvent | TouchEvent) {
 	if (props.disabled) return; // Prevent interaction if disabled
+
+	haptic();
 
 	ev.preventDefault();
 
@@ -395,6 +399,11 @@ function onMousedown(ev: MouseEvent | TouchEvent) {
 					pointer-events: none;
 				}
 			}
+		}
+
+		&.fontSizeSlider {
+			background: var(--MI_THEME-bg);
+			border: none;
 		}
 	}
 

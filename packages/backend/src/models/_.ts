@@ -8,6 +8,7 @@ import {
 	ObjectLiteral,
 	Repository,
 } from 'typeorm';
+import { MiAbuseReportResolver } from '@/models/AbuseReportResolver.js';
 import { MiAbuseReportNotificationRecipient } from '@/models/AbuseReportNotificationRecipient.js';
 import { MiAbuseUserReport } from '@/models/AbuseUserReport.js';
 import { MiAccessToken } from '@/models/AccessToken.js';
@@ -23,7 +24,7 @@ import { MiBubbleGameRecord } from '@/models/BubbleGameRecord.js';
 import { MiChannel } from '@/models/Channel.js';
 import { MiChannelFavorite } from '@/models/ChannelFavorite.js';
 import { MiChannelFollowing } from '@/models/ChannelFollowing.js';
-import { MiChannelMuting } from "@/models/ChannelMuting.js";
+import { MiChannelMuting } from '@/models/ChannelMuting.js';
 import { MiChatApproval } from '@/models/ChatApproval.js';
 import { MiChatMessage } from '@/models/ChatMessage.js';
 import { MiChatRoomChannel } from '@/models/ChatRoomChannel.js';
@@ -43,6 +44,7 @@ import { MiClipNote } from '@/models/ClipNote.js';
 import { MiDriveFile } from '@/models/DriveFile.js';
 import { MiDriveFolder } from '@/models/DriveFolder.js';
 import { MiEmoji } from '@/models/Emoji.js';
+import { MiEvent } from '@/models/Event.js';
 import { MiFlash } from '@/models/Flash.js';
 import { MiFlashLike } from '@/models/FlashLike.js';
 import { MiFollowing } from '@/models/Following.js';
@@ -56,10 +58,8 @@ import { MiModerationLog } from '@/models/ModerationLog.js';
 import { MiMuting } from '@/models/Muting.js';
 import { MiNote } from '@/models/Note.js';
 import { MiNoteDraft } from '@/models/NoteDraft.js';
-import { MiNoteQuoteAuthorization } from '@/models/NoteQuoteAuthorization.js';
 import { MiNoteFavorite } from '@/models/NoteFavorite.js';
 import { MiNoteReaction } from '@/models/NoteReaction.js';
-import { MiNoteRevision } from '@/models/NoteRevision.js';
 import { MiNoteThreadMuting } from '@/models/NoteThreadMuting.js';
 import { MiPage } from '@/models/Page.js';
 import { MiPageLike } from '@/models/PageLike.js';
@@ -82,6 +82,9 @@ import { MiSystemAccount } from '@/models/SystemAccount.js';
 import { MiSystemWebhook } from '@/models/SystemWebhook.js';
 import { MiUsedUsername } from '@/models/UsedUsername.js';
 import { MiUser } from '@/models/User.js';
+import { MiUserGroup } from '@/models/UserGroup.js';
+import { MiUserGroupInvitation } from '@/models/UserGroupInvitation.js';
+import { MiUserGroupJoining } from '@/models/UserGroupJoining.js';
 import { MiUserIp } from '@/models/UserIp.js';
 import { MiUserKeypair } from '@/models/UserKeypair.js';
 import { MiUserList } from '@/models/UserList.js';
@@ -93,10 +96,8 @@ import { MiUserPending } from '@/models/UserPending.js';
 import { MiUserProfile } from '@/models/UserProfile.js';
 import { MiUserPublickey } from '@/models/UserPublickey.js';
 import { MiUserSecurityKey } from '@/models/UserSecurityKey.js';
-// kyunet: fork-only LLM translation tables
-import { MiKyunetTranslationSetting } from '@/models/KyunetTranslationSetting.js';
-import { MiKyunetTranslation } from '@/models/KyunetTranslation.js';
 import { MiWebhook } from '@/models/Webhook.js';
+import { NoteHistory } from '@/models/NoteHistory.js';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity.js';
 
 export interface MiRepository<T extends ObjectLiteral> {
@@ -110,6 +111,7 @@ export const miRepository = {
 } satisfies MiRepository<ObjectLiteral>;
 
 export {
+	MiAbuseReportResolver,
 	MiAbuseUserReport,
 	MiAbuseReportNotificationRecipient,
 	MiAccessToken,
@@ -132,6 +134,7 @@ export {
 	MiDriveFile,
 	MiDriveFolder,
 	MiEmoji,
+	MiEvent,
 	MiFollowing,
 	MiFollowRequest,
 	MiGalleryLike,
@@ -144,10 +147,8 @@ export {
 	MiRenoteMuting,
 	MiNote,
 	MiNoteDraft,
-	MiNoteQuoteAuthorization,
 	MiNoteFavorite,
 	MiNoteReaction,
-	MiNoteRevision,
 	MiNoteThreadMuting,
 	MiPage,
 	MiPageLike,
@@ -164,6 +165,9 @@ export {
 	MiSystemAccount,
 	MiUsedUsername,
 	MiUser,
+	MiUserGroup,
+	MiUserGroupInvitation,
+	MiUserGroupJoining,
 	MiUserIp,
 	MiUserKeypair,
 	MiUserList,
@@ -174,9 +178,6 @@ export {
 	MiUserProfile,
 	MiUserPublickey,
 	MiUserSecurityKey,
-	// kyunet: fork-only LLM translation tables
-	MiKyunetTranslationSetting,
-	MiKyunetTranslation,
 	MiWebhook,
 	MiSystemWebhook,
 	MiChannel,
@@ -202,6 +203,7 @@ export {
 	MiReversiGame,
 };
 
+export type AbuseReportResolversRepository = Repository<MiAbuseReportResolver> & MiRepository<MiAbuseReportResolver>;
 export type AbuseUserReportsRepository = Repository<MiAbuseUserReport> & MiRepository<MiAbuseUserReport>;
 export type AbuseReportNotificationRecipientRepository =
 	Repository<MiAbuseReportNotificationRecipient>
@@ -224,6 +226,7 @@ export type ClipFavoritesRepository = Repository<MiClipFavorite> & MiRepository<
 export type DriveFilesRepository = Repository<MiDriveFile> & MiRepository<MiDriveFile>;
 export type DriveFoldersRepository = Repository<MiDriveFolder> & MiRepository<MiDriveFolder>;
 export type EmojisRepository = Repository<MiEmoji> & MiRepository<MiEmoji>;
+export type EventsRepository = Repository<MiEvent> & MiRepository<MiEvent>;
 export type FollowingsRepository = Repository<MiFollowing> & MiRepository<MiFollowing>;
 export type FollowRequestsRepository = Repository<MiFollowRequest> & MiRepository<MiFollowRequest>;
 export type GalleryLikesRepository = Repository<MiGalleryLike> & MiRepository<MiGalleryLike>;
@@ -236,10 +239,8 @@ export type MutingsRepository = Repository<MiMuting> & MiRepository<MiMuting>;
 export type RenoteMutingsRepository = Repository<MiRenoteMuting> & MiRepository<MiRenoteMuting>;
 export type NotesRepository = Repository<MiNote> & MiRepository<MiNote>;
 export type NoteDraftsRepository = Repository<MiNoteDraft> & MiRepository<MiNoteDraft>;
-export type NoteQuoteAuthorizationsRepository = Repository<MiNoteQuoteAuthorization> & MiRepository<MiNoteQuoteAuthorization>;
 export type NoteFavoritesRepository = Repository<MiNoteFavorite> & MiRepository<MiNoteFavorite>;
 export type NoteReactionsRepository = Repository<MiNoteReaction> & MiRepository<MiNoteReaction>;
-export type NoteRevisionsRepository = Repository<MiNoteRevision> & MiRepository<MiNoteRevision>;
 export type NoteThreadMutingsRepository = Repository<MiNoteThreadMuting> & MiRepository<MiNoteThreadMuting>;
 export type PagesRepository = Repository<MiPage> & MiRepository<MiPage>;
 export type PageLikesRepository = Repository<MiPageLike> & MiRepository<MiPageLike>;
@@ -256,6 +257,9 @@ export type SwSubscriptionsRepository = Repository<MiSwSubscription> & MiReposit
 export type SystemAccountsRepository = Repository<MiSystemAccount> & MiRepository<MiSystemAccount>;
 export type UsedUsernamesRepository = Repository<MiUsedUsername> & MiRepository<MiUsedUsername>;
 export type UsersRepository = Repository<MiUser> & MiRepository<MiUser>;
+export type UserGroupsRepository = Repository<MiUserGroup> & MiRepository<MiUserGroup>;
+export type UserGroupInvitationsRepository = Repository<MiUserGroupInvitation> & MiRepository<MiUserGroupInvitation>;
+export type UserGroupJoiningsRepository = Repository<MiUserGroupJoining> & MiRepository<MiUserGroupJoining>;
 export type UserIpsRepository = Repository<MiUserIp> & MiRepository<MiUserIp>;
 export type UserKeypairsRepository = Repository<MiUserKeypair> & MiRepository<MiUserKeypair>;
 export type UserListsRepository = Repository<MiUserList> & MiRepository<MiUserList>;
@@ -266,9 +270,6 @@ export type UserPendingsRepository = Repository<MiUserPending> & MiRepository<Mi
 export type UserProfilesRepository = Repository<MiUserProfile> & MiRepository<MiUserProfile>;
 export type UserPublickeysRepository = Repository<MiUserPublickey> & MiRepository<MiUserPublickey>;
 export type UserSecurityKeysRepository = Repository<MiUserSecurityKey> & MiRepository<MiUserSecurityKey>;
-// kyunet: fork-only LLM translation repositories
-export type KyunetTranslationSettingsRepository = Repository<MiKyunetTranslationSetting> & MiRepository<MiKyunetTranslationSetting>;
-export type KyunetTranslationsRepository = Repository<MiKyunetTranslation> & MiRepository<MiKyunetTranslation>;
 export type WebhooksRepository = Repository<MiWebhook> & MiRepository<MiWebhook>;
 export type SystemWebhooksRepository = Repository<MiSystemWebhook> & MiRepository<MiWebhook>;
 export type ChannelsRepository = Repository<MiChannel> & MiRepository<MiChannel>;
@@ -291,7 +292,8 @@ export type ChatRoomBansRepository = Repository<MiChatRoomBan> & MiRepository<Mi
 export type ChatApprovalsRepository = Repository<MiChatApproval> & MiRepository<MiChatApproval>;
 export type BubbleGameRecordsRepository = Repository<MiBubbleGameRecord> & MiRepository<MiBubbleGameRecord>;
 export type ReversiGamesRepository = Repository<MiReversiGame> & MiRepository<MiReversiGame>;
+export type NoteHistoryRepository = Repository<NoteHistory> & MiRepository<NoteHistory>;
+
 export type NoteCleanupRulesRepository = Repository<MiNoteCleanupRule> & MiRepository<MiNoteCleanupRule>;
 export type NoteCleanupStatesRepository = Repository<MiNoteCleanupState> & MiRepository<MiNoteCleanupState>;
-
 export type ChatRoomUserSettingsRepository = Repository<MiChatRoomUserSettings> & MiRepository<MiChatRoomUserSettings>;

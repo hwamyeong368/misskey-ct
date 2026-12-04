@@ -6,12 +6,25 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+@import url("https://cdn.jsdelivr.net/npm/jetbrains-mono@1.0.6/css/jetbrains-mono.min.css");
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css");
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-jp.min.css");
+
+$default-font: "Pretendard JP", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Hiragino Sans", "Apple SD Gothic Neo", Meiryo, "Noto Sans JP", "Noto Sans KR", "Malgun Gothic", Osaka, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;
+$monospace-font: "Pretendard JP", Pretendard, "JetBrains Mono", "Fira code", "Fira Mono", Consolas, Menlo, Courier, monospace !important;
+
 :root {
 	--MI-radius: 12px;
 	--MI-marginFull: 14px;
 	--MI-marginHalf: 10px;
 
 	--MI-margin: var(--MI-marginFull);
+
+	--CP-cherry: light-dark(#be1f45, #eab1b7);
+	--CP-pick: light-dark(#6d4131, #f9f0c7);
+	--CP-misskey: rgb(134, 179, 0);
+	--CP-cast: rgb(181, 151, 246);
+	--CP-ella: rgb(150, 198, 234);
 }
 
 html {
@@ -21,7 +34,7 @@ html {
 	accent-color: var(--MI_THEME-accent);
 	overflow: clip;
 	overflow-wrap: break-word;
-	font-family: 'Hiragino Maru Gothic Pro', "BIZ UDGothic", Roboto, HelveticaNeue, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+	font-family: $default-font;
 	font-size: 14px;
 	line-height: 1.35;
 	text-size-adjust: 100%;
@@ -63,7 +76,7 @@ html, body {
 	scroll-behavior: smooth;
 }
 
-#misskey_app {
+#cherrypick_app {
 	height: 100%;
 }
 
@@ -283,10 +296,10 @@ rt {
 }
 
 ._monospace {
-	font-family: Fira code, Fira Mono, Consolas, Menlo, Courier, monospace !important;
+	font-family: $monospace-font;
 }
 
-// MFM -----------------------------
+// MFC -----------------------------
 
 ._mfm_blur_ {
 	filter: blur(6px);
@@ -428,4 +441,10 @@ rt {
 @keyframes mfm-rainbow {
 	0% { filter: hue-rotate(0deg) contrast(150%) saturate(150%); }
 	100% { filter: hue-rotate(360deg) contrast(150%) saturate(150%); }
+}
+
+@keyframes mfm-fade {
+	0% { opacity: 0; }
+	50% { opacity: 1; }
+	100% { opacity: 0; }
 }

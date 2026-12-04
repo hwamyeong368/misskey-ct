@@ -1,6 +1,6 @@
 import { describe, test, beforeAll, vi } from 'vitest';
 import assert, { strictEqual } from 'node:assert';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { createAccount, deepStrictEqualWithExcludedFields, fetchAdmin, type LoginUser, resolveRemoteNote, resolveRemoteUser, sleep, uploadFile, waitForFollowRelation, WAIT_FOR_FEDERATION } from './utils.js';
 
 const bAdmin = await fetchAdmin('b.test');

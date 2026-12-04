@@ -93,7 +93,8 @@ describe('그룹 아이콘 API', () => {
 		const file = await image(owner);
 		expect((await api('chat/rooms/update', { roomId, iconId: file.id }, owner)).status).toBe(200);
 
-		// CT에는 drive/files/unused API가 없어 미사용 정리 보호 확인은 단위 시험에 맡긴다.
+		const unused = await api('drive/files/unused', { limit: 100 }, owner);
+		expect(unused.body.some(item => item.id === file.id)).toBe(false);
 		let observed!: (body: Record<string, unknown>) => void;
 		const changed = new Promise<Record<string, unknown>>(resolve => { observed = resolve; });
 		const socket = await connectStream(member, 'chatRoom', event => {

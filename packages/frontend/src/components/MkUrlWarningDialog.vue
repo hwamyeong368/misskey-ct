@@ -15,7 +15,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			</div>
 			<div><Mfm :text="i18n.tsx._externalNavigationWarning.description({ host: instanceName })" :plain="true"/></div>
 			<div class="_monospace" :class="$style.urlAddress">{{ url }}</div>
-			<div v-if="domain !== ''">
+			<div>
 				<MkSwitch v-model="trustThisDomain">{{ i18n.ts._externalNavigationWarning.trustThisDomain }}</MkSwitch>
 			</div>
 		</div>
@@ -50,13 +50,7 @@ const emit = defineEmits<{
 const modal = useTemplateRef('modal');
 const trustThisDomain = ref(false);
 
-const domain = computed(() => {
-	try {
-		return new URL(props.url).hostname.toLowerCase();
-	} catch {
-		return '';
-	}
-});
+const domain = computed(() => new URL(props.url).hostname);
 
 // overload function を使いたいので lint エラーを無視する
 function done(canceled: true): void;
@@ -69,7 +63,7 @@ function done(canceled: boolean, result?: Result): void { // eslint-disable-line
 
 async function ok() {
 	const result = true;
-	if (domain.value !== '' && !prefer.s.trustedDomains.includes(domain.value) && trustThisDomain.value) {
+	if (!prefer.s.trustedDomains.includes(domain.value) && trustThisDomain.value) {
 		await prefer.commit('trustedDomains', prefer.s.trustedDomains.concat(domain.value));
 	}
 	done(false, result);
@@ -79,6 +73,11 @@ function cancel() {
 	done(true);
 }
 
+/*
+function onBgClick() {
+	if (props.cancelableByBgClick) cancel();
+}
+*/
 function onKeydown(evt: KeyboardEvent) {
 	if (evt.key === 'Escape') cancel();
 }

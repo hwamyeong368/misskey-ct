@@ -8,18 +8,22 @@ on:
     paths:
       - packages/backend/**
       # for permissions
-      - packages/misskey-js/**
+      - packages/cherrypick-js/**
+      # for the Mastodon-compatible API
+      - packages/megalodon/**
       - .github/workflows/test-backend.yml
-      - .github/misskey/test.yml
+      - .github/cherrypick/test.yml
   pull_request:
     branches-ignore:
       - master
     paths:
       - packages/backend/**
       # for permissions
-      - packages/misskey-js/**
+      - packages/cherrypick-js/**
+      # for the Mastodon-compatible API
+      - packages/megalodon/**
       - .github/workflows/test-backend.yml
-      - .github/misskey/test.yml
+      - .github/cherrypick/test.yml
   workflow_dispatch:
 
 jobs:
@@ -42,7 +46,7 @@ jobs:
         ports:
           - 54312:5432
         env:
-          POSTGRES_DB: test-misskey
+          POSTGRES_DB: test-cherrypick
           POSTGRES_HOST_AUTH_METHOD: trust
       redis:
         image: redis:8
@@ -57,17 +61,17 @@ jobs:
           MEILI_ENV: development
 
     steps:
-    - uses: actions/checkout@v7.0.1
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         submodules: true
     - name: Setup pnpm
-      uses: pnpm/action-setup@v6.1.1
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
     - name: Install FFmpeg
       run: |
         sudo apt update
         sudo apt install -y ffmpeg
     - name: Use Node.js
-      uses: actions/setup-node@v7.1.0
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version-file: ${{ matrix.node-version-file }}
         cache: 'pnpm'
@@ -75,14 +79,14 @@ jobs:
     - name: Check pnpm-lock.yaml
       run: git diff --exit-code pnpm-lock.yaml
     - name: Copy Configure
-      run: cp .github/misskey/test.yml .config
+      run: cp .github/cherrypick/test.yml .config
     - name: Build
       run: pnpm build
     - name: Test
       run: pnpm --filter backend ${{ matrix.coverage && 'test-and-coverage' || 'test' }}
     - name: Upload to Codecov
       if: ${{ matrix.coverage }}
-      uses: codecov/codecov-action@v7
+      uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
         files: ./packages/backend/coverage/coverage-final.json
@@ -107,7 +111,7 @@ jobs:
         ports:
           - 54312:5432
         env:
-          POSTGRES_DB: test-misskey
+          POSTGRES_DB: test-cherrypick
           POSTGRES_HOST_AUTH_METHOD: trust
       redis:
         image: redis:8
@@ -115,13 +119,13 @@ jobs:
           - 56312:6379
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6.1.1
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - name: Use Node.js
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: ${{ matrix.node-version-file }}
           cache: 'pnpm'
@@ -129,14 +133,14 @@ jobs:
       - name: Check pnpm-lock.yaml
         run: git diff --exit-code pnpm-lock.yaml
       - name: Copy Configure
-        run: cp .github/misskey/test.yml .config
+        run: cp .github/cherrypick/test.yml .config
       - name: Build
         run: pnpm build
       - name: Test
         run: pnpm --filter backend ${{ matrix.coverage && 'test-and-coverage:e2e' || 'test:e2e' }}
       - name: Upload to Codecov
         if: ${{ matrix.coverage }}
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: ./packages/backend/coverage/coverage-final.json
@@ -156,17 +160,17 @@ jobs:
         ports:
           - 54312:5432
         env:
-          POSTGRES_DB: test-misskey
+          POSTGRES_DB: test-cherrypick
           POSTGRES_HOST_AUTH_METHOD: trust
 
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6.1.1
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - name: Use Node.js
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: ${{ matrix.node-version-file }}
           cache: 'pnpm'
@@ -174,10 +178,10 @@ jobs:
       - name: Check pnpm-lock.yaml
         run: git diff --exit-code pnpm-lock.yaml
       - name: Copy Configure
-        run: cp .github/misskey/test.yml .config
+        run: cp .github/cherrypick/test.yml .config
       - name: Build
         run: pnpm build-pre && pnpm --filter backend... build
       - name: Run migrations
-        run: MISSKEY_CONFIG_YML=test.yml pnpm --filter backend migrate
+        run: CHERRYPICK_CONFIG_YML=test.yml pnpm --filter backend migrate
       - name: Check no migrations are remaining
-        run: MISSKEY_CONFIG_YML=test.yml pnpm --filter backend check-migrations
+        run: CHERRYPICK_CONFIG_YML=test.yml pnpm --filter backend check-migrations

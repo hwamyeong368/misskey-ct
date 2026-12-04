@@ -3,10 +3,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-// arti: from choco (chalkpe/cherrypick)
 export const packedChatRoomVoiceStateSchema = {
 	type: 'object',
 	properties: {
+		unavailable: { type: 'boolean', optional: true, nullable: false },
 		roomId: {
 			type: 'string',
 			format: 'id',

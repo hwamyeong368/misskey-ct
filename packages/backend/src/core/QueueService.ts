@@ -7,8 +7,8 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { MetricsTime, type JobType } from 'bullmq';
 import type { IActivity } from '@/core/activitypub/type.js';
-import { isBulkDelivery } from '@/misc/bulk-delivery-context.js';
 import type { MiDriveFile } from '@/models/DriveFile.js';
+import type { MiAbuseUserReport } from '@/models/AbuseUserReport.js';
 import type { MiAnnouncement } from '@/models/Announcement.js';
 import type { MiChatRoom } from '@/models/ChatRoom.js';
 import type { MiWebhook, WebhookEventTypes } from '@/models/Webhook.js';
@@ -57,7 +57,6 @@ export const QUEUE_TYPES = [
 	'objectStorage',
 	'userWebhookDeliver',
 	'systemWebhookDeliver',
-	'scheduledNoteDelete',
 ] as const;
 
 const REPEATABLE_SYSTEM_JOB_DEF = [{
@@ -176,9 +175,6 @@ export class QueueService {
 			isSharedInbox,
 		};
 
-		// bscone: only bulk deletions are queued behind other deliveries
-		const priority = isBulkDelivery() ? 10 : 0;
-
 		const label = to.replace('https://', '').replace('/inbox', '');
 
 		return this.deliverQueue.add(label, data, {
@@ -186,7 +182,6 @@ export class QueueService {
 			backoff: {
 				type: 'custom',
 			},
-			priority: priority,
 			removeOnComplete: {
 				age: 3600 * 24 * 7, // keep up to 7 days
 				count: 30,
@@ -211,15 +206,11 @@ export class QueueService {
 		const contentBody = JSON.stringify(content);
 		const digest = ApRequestCreator.createDigest(contentBody);
 
-		// bscone: only bulk deletions are queued behind other deliveries
-		const priority = isBulkDelivery() ? 10 : 0;
-
 		const opts = {
 			attempts: this.config.deliverJobMaxAttempts ?? 12,
 			backoff: {
 				type: 'custom',
 			},
-			priority: priority,
 			removeOnComplete: {
 				age: 3600 * 24 * 7, // keep up to 7 days
 				count: 30,
@@ -238,7 +229,7 @@ export class QueueService {
 				digest,
 				to: d[0],
 				isSharedInbox: d[1],
-			} as DeliverJobData,
+			},
 			opts,
 		})));
 
@@ -574,6 +565,23 @@ export class QueueService {
 	}
 
 	@bindThis
+	public createImportClipsJob(user: ThinUser, fileId: MiDriveFile['id']) {
+		return this.dbQueue.add('importClips', {
+			user: { id: user.id },
+			fileId: fileId,
+		}, {
+			removeOnComplete: {
+				age: 3600 * 24 * 7, // keep up to 7 days
+				count: 30,
+			},
+			removeOnFail: {
+				age: 3600 * 24 * 7, // keep up to 7 days
+				count: 100,
+			},
+		});
+	}
+
+	@bindThis
 	public createImportCustomEmojisJob(user: ThinUser, fileId: MiDriveFile['id']) {
 		return this.dbQueue.add('importCustomEmojis', {
 			user: { id: user.id },
@@ -698,33 +706,18 @@ export class QueueService {
 	}
 
 	@bindThis
-	public createTruncateAccountJob(user: ThinUser, opts: { keepFavorites?: boolean } = {}) {
+	public createTruncateAccountJob(user: ThinUser) {
 		return this.dbQueue.add('truncateAccount', {
 			user: { id: user.id },
-			keepFavorites: opts.keepFavorites ?? false,
 		}, {
 			removeOnComplete: true,
-			// bscone: keep failed jobs for a week so that admins can see them in the job queue
-			removeOnFail: {
-				age: 3600 * 24 * 7,
-				count: 100,
-			},
+			removeOnFail: true,
 		});
 	}
 
 	@bindThis
-	public createTruncateAccountKeepDriveJob(user: ThinUser, opts: { keepFavorites?: boolean } = {}) {
-		return this.dbQueue.add('truncateAccountKeepDrive', {
-			user: { id: user.id },
-			keepFavorites: opts.keepFavorites ?? false,
-		}, {
-			removeOnComplete: true,
-			// bscone: keep failed jobs for a week so that admins can see them in the job queue
-			removeOnFail: {
-				age: 3600 * 24 * 7,
-				count: 100,
-			},
-		});
+	public createReportAbuseJob(report: MiAbuseUserReport) {
+		return this.dbQueue.add('reportAbuse', report);
 	}
 
 	@bindThis
@@ -787,9 +780,10 @@ export class QueueService {
 	}
 
 	@bindThis
-	public createDeleteObjectStorageFileJob(key: string) {
+	public createDeleteObjectStorageFileJob(key: string, isRemote = false) {
 		return this.objectStorageQueue.add('deleteFile', {
 			key: key,
+			isRemote: isRemote,
 		}, {
 			removeOnComplete: {
 				age: 3600 * 24 * 7, // keep up to 7 days
@@ -904,7 +898,6 @@ export class QueueService {
 			case 'objectStorage': return this.objectStorageQueue;
 			case 'userWebhookDeliver': return this.userWebhookDeliverQueue;
 			case 'systemWebhookDeliver': return this.systemWebhookDeliverQueue;
-			case 'scheduledNoteDelete': return this.scheduledNoteDeleteQueue;
 			default: throw new Error(`Unrecognized queue type: ${type}`);
 		}
 	}

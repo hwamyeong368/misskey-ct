@@ -21,8 +21,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 				</component>
 			</template>
 			<div :class="$style.divider"></div>
-			<MkA v-if="$i && ($i.isAdmin || $i.isModerator)" v-click-anime v-tooltip="i18n.ts.controlPanel" class="item" :activeClass="$style.active" to="/admin" :behavior="settingsWindowed ? 'window' : null">
+			<MkA v-if="$i && ($i.isAdmin || $i.isModerator)" v-click-anime v-tooltip="i18n.ts.controlPanel" :class="$style.item" :activeClass="$style.active" to="/admin" :behavior="settingsWindowed ? 'window' : null">
 				<i :class="$style.itemIcon" class="ti ti-dashboard ti-fw"></i>
+				<span v-if="controlPanelIndicated" :class="$style.indicator" class="_blink"><i class="_indicatorCircle"></i></span>
 			</MkA>
 			<button v-click-anime :class="$style.item" class="_button" @click="more">
 				<i :class="$style.itemIcon" class="ti ti-dots ti-fw"></i>
@@ -47,7 +48,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, defineAsyncComponent, onMounted, ref } from 'vue';
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue';
 import { openInstanceMenu } from './common.js';
 import * as os from '@/os.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
@@ -59,8 +60,16 @@ import { prefer } from '@/preferences.js';
 import { getAccountMenu } from '@/accounts.js';
 import { $i } from '@/i.js';
 import { getHTMLElementOrNull } from '@/utility/get-dom-node-or-null.js';
+import { fetchCherrypickReleases } from '@/utility/fetch-releases.js';
+import { haptic } from '@/utility/haptic.js';
 
 const WINDOW_THRESHOLD = 1400;
+
+const handleResize = () => {
+	settingsWindowed.value = (window.innerWidth >= WINDOW_THRESHOLD);
+};
+
+window.addEventListener('resize', handleResize, { passive: true });
 
 const props = defineProps<{
 	acrylic?: boolean;
@@ -78,7 +87,32 @@ const otherNavItemIndicated = computed<boolean>(() => {
 	return false;
 });
 
+const controlPanelIndicated = ref(false);
+
+if ($i && ($i.isAdmin || $i.isModerator)) {
+	misskeyApi('admin/abuse-user-reports', {
+		state: 'unresolved',
+		limit: 1,
+	}).then(reports => {
+		if (reports.length > 0) controlPanelIndicated.value = true;
+	});
+
+	misskeyApi('admin/show-users', {
+		state: 'pending',
+		origin: 'local',
+		limit: 1,
+	}).then(approvals => {
+		if (approvals.length > 0) controlPanelIndicated.value = true;
+	});
+
+	fetchCherrypickReleases().then((result) => {
+		if (result) controlPanelIndicated.value = true;
+	});
+}
+
 async function more(ev: PointerEvent) {
+	haptic();
+
 	const target = getHTMLElementOrNull(ev.currentTarget ?? ev.target);
 	if (!target) return;
 
@@ -91,6 +125,8 @@ async function more(ev: PointerEvent) {
 }
 
 async function openAccountMenu(ev: PointerEvent) {
+	haptic();
+
 	const menuItems = await getAccountMenu({
 		withExtraOperation: true,
 	});
@@ -98,12 +134,9 @@ async function openAccountMenu(ev: PointerEvent) {
 	os.popupMenu(menuItems, ev.currentTarget ?? ev.target);
 }
 
-onMounted(() => {
-	window.addEventListener('resize', () => {
-		settingsWindowed.value = (window.innerWidth >= WINDOW_THRESHOLD);
-	}, { passive: true });
+onUnmounted(() => {
+	window.removeEventListener('resize', handleResize);
 });
-
 </script>
 
 <style lang="scss" module>

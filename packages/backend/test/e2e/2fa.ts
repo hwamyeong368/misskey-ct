@@ -19,7 +19,7 @@ import type {
 	PublicKeyCredentialRequestOptionsJSON,
 	RegistrationResponseJSON,
 } from '@simplewebauthn/server';
-import type * as misskey from 'misskey-js';
+import type * as misskey from 'cherrypick-js';
 import { describe, beforeAll, beforeEach, test } from 'vitest';
 
 describe('2要素認証', () => {

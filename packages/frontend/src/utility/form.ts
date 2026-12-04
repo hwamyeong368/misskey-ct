@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import type { OptionValue } from '@/types/option-value.js';
 
 export type EnumItem = string | {
@@ -79,6 +79,7 @@ export interface ObjectFormItem extends FormItemBase {
 export interface ArrayFormItem extends FormItemBase {
 	type: 'array';
 	default?: unknown[] | null;
+	required?: boolean;
 }
 
 export interface ButtonFormItem extends FormItemBase {

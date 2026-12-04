@@ -3,9 +3,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import type * as Misskey from 'misskey-js';
+import type * as Misskey from 'cherrypick-js';
 import type { PollEditorModelValue } from '@/components/MkPollEditor.vue';
 import type { DeleteScheduleEditorModelValue } from '@/components/MkScheduledNoteDelete.vue';
+import type { DeliveryTargetEditorModelValue } from '@/components/MkDeliveryTargetEditor.vue';
 
 export interface PostFormProps {
 	reply?: Misskey.entities.Note | null;
@@ -28,7 +29,6 @@ export interface PostFormProps {
 	initialVisibleUsers?: Misskey.entities.UserLite[];
 	initialNote?: Misskey.entities.Note;
 	instant?: boolean;
-	// bscone: edit an existing note (notes/update) instead of creating a new one
 	updateMode?: boolean;
 }
 
@@ -39,6 +39,11 @@ export type StoredDrafts = {
 			text: string;
 			useCw: boolean;
 			cw: string | null;
+			disableRightClick?: boolean;
+			saveToDraft?: boolean;
+			event?: unknown;
+			scheduledNoteDelete?: DeleteScheduleEditorModelValue | null;
+			deliveryTargets?: DeliveryTargetEditorModelValue | null;
 			visibility: 'public' | 'home' | 'followers' | 'specified';
 			localOnly: boolean;
 			files: Misskey.entities.DriveFile[];
@@ -48,10 +53,7 @@ export type StoredDrafts = {
 			visibleUserIds?: string[];
 			quoteId: string | null;
 			reactionAcceptance: 'likeOnly' | 'likeOnlyForRemote' | 'nonSensitiveOnly' | 'nonSensitiveOnlyForLocalLikeOnlyForRemote' | null;
-			replyPolicy?: 'followers' | 'following' | 'mentioned' | 'nobody' | null;
-			quotePolicy?: 'followers' | 'nobody' | null;
 			scheduledAt: number | null;
-			scheduledNoteDelete?: DeleteScheduleEditorModelValue | null;
 		};
 	};
 };

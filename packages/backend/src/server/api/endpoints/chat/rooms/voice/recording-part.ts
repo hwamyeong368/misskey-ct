@@ -89,7 +89,7 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 		private roleService: RoleService,
 		private recordingStorage: RecordingStorageService,
 	) {
-		super(meta, paramDef, async (ps, me, _token, file, cleanup) => {
+		super(meta, paramDef, async (ps, me, _token, _flash, file, cleanup) => {
 			try {
 				// 이미 승인되어 녹화한 내용을 마무리하는 단계이므로 방 참가 자격과 채팅 이용 가능만 확인한다.
 				// 녹화 허용·보관 여부는 녹화 시작 승인(status)에서만 막고, 캡처가 끝난 조각의 마무리는 막지 않는다.

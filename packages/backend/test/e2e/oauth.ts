@@ -4,7 +4,7 @@
  */
 
 /**
- * Basic OAuth tests to make sure the library is correctly integrated to Misskey
+ * Basic OAuth tests to make sure the library is correctly integrated to CherryPick
  * and not regressed by version updates or potential migration to another library.
  */
 
@@ -23,7 +23,7 @@ import pkceChallenge from 'pkce-challenge';
 import * as htmlParser from 'node-html-parser';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import { api, port, sendEnvUpdateRequest, signup } from '../utils.js';
-import type * as misskey from 'misskey-js';
+import type * as misskey from 'cherrypick-js';
 
 const host = `http://127.0.0.1:${port}`;
 
@@ -142,7 +142,7 @@ function assertIndirectError(response: Response, error: string): void {
 	assert.strictEqual(location.searchParams.get('error'), error);
 
 	// https://datatracker.ietf.org/doc/html/rfc9207#name-response-parameter-iss
-	assert.strictEqual(location.searchParams.get('iss'), 'http://misskey.local');
+	assert.strictEqual(location.searchParams.get('iss'), 'http://cherrypick.local');
 	// https://datatracker.ietf.org/doc/html/rfc6749.html#section-4.1.2.1
 	assert.ok(location.searchParams.has('state'));
 }
@@ -179,7 +179,7 @@ describe('OAuth', () => {
 			reply.send(`
 				<!DOCTYPE html>
 				<link rel="redirect_uri" href="/redirect" />
-				<div class="h-app"><a href="/" class="u-url p-name">Misklient
+				<div class="h-app"><a href="/" class="u-url p-name">Crpklient
 			`);
 		};
 	});
@@ -205,7 +205,7 @@ describe('OAuth', () => {
 		const meta = getMeta(await response.text());
 		assert.strictEqual(typeof meta.transactionId, 'string');
 		assert.ok(meta.transactionId);
-		assert.strictEqual(meta.clientName, 'Misklient');
+		assert.strictEqual(meta.clientName, 'Crpklient');
 
 		const decisionResponse = await fetchDecision(meta.transactionId, alice);
 		assert.strictEqual(decisionResponse.status, 302);
@@ -219,7 +219,7 @@ describe('OAuth', () => {
 		assert.ok(location.searchParams.has('code'));
 		assert.strictEqual(location.searchParams.get('state'), 'state');
 		// https://datatracker.ietf.org/doc/html/rfc9207#name-response-parameter-iss
-		assert.strictEqual(location.searchParams.get('iss'), 'http://misskey.local');
+		assert.strictEqual(location.searchParams.get('iss'), 'http://cherrypick.local');
 
 		const code = new URL(location).searchParams.get('code');
 		assert.ok(code);
@@ -497,7 +497,7 @@ describe('OAuth', () => {
 		// authorization, the authorization server MUST either process the
 		// request using a pre-defined default value or fail the request
 		// indicating an invalid scope."
-		// (And Misskey does the latter)
+		// (And CherryPick does the latter)
 		test('Missing scope', async () => {
 			const client = new AuthorizationCode(clientConfig);
 
@@ -540,7 +540,7 @@ describe('OAuth', () => {
 		// is different from the one requested by the client, the authorization
 		// server MUST include the "scope" response parameter to inform the
 		// client of the actual scope granted."
-		// (Although Misskey always return scope, which is also fine)
+		// (Although CherryPick always return scope, which is also fine)
 		test('Partially known scopes', async () => {
 			const { code_challenge, code_verifier } = await pkceChallenge(128);
 
@@ -608,7 +608,7 @@ describe('OAuth', () => {
 				bearer: true,
 			});
 			assert.strictEqual(createResult.status, 403);
-			assert.ok(createResult.headers.get('WWW-Authenticate')?.startsWith('Bearer realm="Misskey", error="insufficient_scope", error_description'));
+			assert.ok(createResult.headers.get('WWW-Authenticate')?.startsWith('Bearer realm="CherryPick", error="insufficient_scope", error_description'));
 		});
 	});
 
@@ -707,11 +707,11 @@ describe('OAuth', () => {
 		assert.strictEqual(response.status, 200);
 
 		const body = await response.json() as any;
-		assert.strictEqual(body.issuer, 'http://misskey.local');
+		assert.strictEqual(body.issuer, 'http://cherrypick.local');
 		assert.ok(body.scopes_supported.includes('write:notes'));
 	});
 
-	// Any error on decision endpoint is solely on Misskey side and nothing to do with the client.
+	// Any error on decision endpoint is solely on CherryPick side and nothing to do with the client.
 	// Do not use indirect error here.
 	describe('Decision endpoint', () => {
 		test('No login token', async () => {

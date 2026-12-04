@@ -1,0 +1,27 @@
+{
+	id: '7540fce3-218f-4e1b-8182-b9481d977078',
+	base: 'light',
+	name: 'CherryPick Light',
+	author: 'noridev',
+	desc: 'CherryPick default light theme',
+
+	props: {
+		accent: '#be1f45',
+		bg: '#faf0f1',
+		fg: '#6d4131',
+		fgOnWhite: '@accent',
+		divider: '#f6e0e2',
+		panel: '#fdf7f8',
+		header: '@bg',
+		navBg: '#fcf3f4',
+		renote: '@accent',
+		buttonGradateA: '@cherry',
+		buttonGradateB: '@pick',
+		badge: '#ec9196',
+		messageBg: '#f9f0c7',
+		cherry: '#be1f45',
+		pick: '#ec9196',
+		infoBg: '#f9f0c7',
+		infoFg: '#6d4131',
+	},
+}

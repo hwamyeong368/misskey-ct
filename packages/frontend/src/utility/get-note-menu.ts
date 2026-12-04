@@ -3,8 +3,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { url } from '@@/js/config.js';
+import { shouldCollapsed } from '@@/js/collapsed.js';
+import { defineAsyncComponent } from 'vue';
 import { claimAchievement } from './achievements.js';
 import type { Ref, ShallowRef } from 'vue';
 import type { MenuItem } from '@/types/menu.js';
@@ -12,7 +14,6 @@ import { $i } from '@/i.js';
 import { i18n } from '@/i18n.js';
 import { mfmPlain } from '@/utility/mfm-plain.js';
 import { instance } from '@/instance.js';
-import { translateNoteWith, isKyunetTranslationAvailable } from '@/composables/use-kyunet-translation.js';
 import * as os from '@/os.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import { copyToClipboard } from '@/utility/copy-to-clipboard.js';
@@ -25,10 +26,12 @@ import { isSupportShare } from '@/utility/navigator.js';
 import { getAppearNote } from '@/utility/get-appear-note.js';
 import { genEmbedCode } from '@/utility/get-embed-code.js';
 import { prefer } from '@/preferences.js';
+import { openExternalUrl } from '@/utility/open-external-url.js';
 import { getPluginHandlers } from '@/plugin.js';
 import { globalEvents } from '@/events.js';
+import { addDividersBetweenMenuSections } from '@/utility/add-dividers-between-menu-sections.js';
 import { translateWithState } from '@/utility/translate-with-state.js';
-import { openExternalUrl } from '@/utility/open-external-url.js';
+import { popup } from '@/os.js';
 
 const isInBrowserTranslationAvailable = (
 	'LanguageDetector' in window &&
@@ -102,7 +105,7 @@ export async function getNoteClipMenu(props: {
 				}));
 			});
 		},
-	})), { type: 'divider' }, {
+	})), ...(clips.length > 0 ? [{ type: 'divider' as const }] : []), {
 		icon: 'ti ti-plus',
 		text: i18n.ts.createNew,
 		action: async () => {
@@ -145,12 +148,14 @@ export function getAbuseNoteMenu(note: Misskey.entities.Note, text: string): Men
 		text,
 		action: async (): Promise<void> => {
 			const localUrl = `${url}/notes/${note.id}`;
+			const username = '@' + note.user.username;
+			const host = note.user.host ? '@' + note.user.host : '';
 			let noteInfo = '';
 			if (note.url ?? note.uri != null) noteInfo = `Note: ${note.url ?? note.uri}\n`;
 			noteInfo += `Local Note: ${localUrl}\n`;
 			const { dispose } = await os.popupAsyncWithDialog(import('@/components/MkAbuseReportWindow.vue').then(x => x.default), {
 				user: note.user,
-				initialComment: `${noteInfo}-----\n`,
+				initialComment: `${noteInfo}User: ${username + host}\n-----\n`,
 			}, {
 				closed: () => dispose(),
 			});
@@ -163,7 +168,7 @@ export function getCopyNoteLinkMenu(note: Misskey.entities.Note, text: string): 
 		icon: 'ti ti-link',
 		text,
 		action: (): void => {
-			copyToClipboard(`${url}/notes/${note.id}`);
+			copyToClipboard(`${url}/notes/${note.id}`, 'link');
 		},
 	};
 }
@@ -183,8 +188,12 @@ function getNoteEmbedCodeMenu(note: Misskey.entities.Note, text: string): MenuIt
 
 export function getNoteMenu(props: {
 	note: Misskey.entities.Note;
+	collapsed?: Ref<boolean>;
 	translation: Ref<Misskey.entities.NotesTranslateResponse | null>;
 	translating: Ref<boolean>;
+	autoTranslationFailed?: boolean;
+	viewTextSource?: Ref<boolean>;
+	noNyaize?: Ref<boolean>;
 	currentClip?: Misskey.entities.Clip | null;
 	currentAntenna?: Misskey.entities.Antenna | null;
 }) {
@@ -193,18 +202,16 @@ export function getNoteMenu(props: {
 
 	const cleanups = [] as (() => void)[];
 
-	function changeVisibility(visibility: (typeof Misskey.noteVisibilities)[number]): void {
-		os.confirm({
+	async function changeVisibility(visibility: Misskey.entities.Note['visibility']): Promise<void> {
+		const { canceled } = await os.confirm({
 			type: 'warning',
 			text: i18n.ts.changeVisibilityConfirm,
-		}).then(({ canceled }) => {
-			if (canceled) return;
-
-			misskeyApi('notes/update', {
-				noteId: appearNote.id,
-				visibility: visibility,
-			});
 		});
+		if (canceled) return;
+		await os.apiWithDialog('notes/update', { noteId: appearNote.id, visibility }).then(({ updatedNote }) => {
+			Object.assign(appearNote, updatedNote);
+			if (updatedNote.isHidden) globalEvents.emit('noteDeleted', appearNote.id);
+		}).catch(() => { /* apiWithDialog already displays the error. */ });
 	}
 
 	function del(): void {
@@ -251,8 +258,52 @@ export function getNoteMenu(props: {
 		});
 	}
 
-	function edit(): void {
-		os.post({ initialNote: appearNote, renote: appearNote.renote, reply: appearNote.reply, channel: appearNote.channel, updateMode: true });
+	async function edit(): Promise<void> {
+		const neverShowInfo = miLocalStorage.getItem('neverShowNoteEditInfo');
+
+		if (neverShowInfo !== 'true') {
+			const confirm = await os.actions({
+				type: 'warning',
+				title: i18n.ts.disableNoteEditConfirm,
+				text: i18n.ts.disableNoteEditConfirmWarn,
+				actions: [
+					{
+						value: 'ok' as const,
+						text: i18n.ts.disableNoteEditOk,
+					},
+					{
+						value: 'neverShow' as const,
+						text: `${i18n.ts.disableNoteEditOk} (${i18n.ts.neverShow})`,
+						danger: true,
+					},
+					{
+						value: 'cancel' as const,
+						text: i18n.ts.cancel,
+						primary: true,
+					},
+				],
+			});
+
+			if (confirm.canceled) return;
+			if (confirm.result === 'cancel') return;
+
+			if (confirm.result === 'neverShow') {
+				miLocalStorage.setItem('neverShowNoteEditInfo', 'true');
+			}
+		}
+
+		await os.post({ initialNote: appearNote, renote: appearNote.renote, reply: appearNote.reply, channel: appearNote.channel, updateMode: true });
+	}
+
+	function copyEdit(): void {
+		os.confirm({
+			type: 'info',
+			text: i18n.ts.copyAndEditConfirm,
+		}).then(({ canceled }) => {
+			if (canceled) return;
+
+			os.post({ initialNote: appearNote, renote: appearNote.renote, reply: appearNote.reply, channel: appearNote.channel });
+		});
 	}
 
 	function toggleFavorite(favorite: boolean): void {
@@ -269,7 +320,11 @@ export function getNoteMenu(props: {
 	}
 
 	function copyContent(): void {
-		copyToClipboard(appearNote.text);
+		copyToClipboard(appearNote.text, 'content');
+	}
+
+	function openInNewTab(): void {
+		window.open(`${url}/notes/${appearNote.id}`, '_blank', 'noopener');
 	}
 
 	function togglePin(pin: boolean): void {
@@ -325,13 +380,24 @@ export function getNoteMenu(props: {
 		os.pageWindow(`/notes/${appearNote.id}`);
 	}
 
+	function showReactions(): void {
+		const { dispose } = os.popup(defineAsyncComponent(() => import('@/components/MkReactedUsersDialog.vue')), {
+			noteId: appearNote.id,
+		}, {
+			closed: () => dispose(),
+		});
+	}
+
+	function showRenotes(): void {
+		const { dispose } = os.popup(defineAsyncComponent(() => import('@/components/MkRenotedUsersDialog.vue')), {
+			noteId: appearNote.id,
+		}, {
+			closed: () => dispose(),
+		});
+	}
+
 	async function translate(): Promise<void> {
 		if (props.translation.value != null || props.translating.value) return;
-		// kyunet: prefer the fork-only LLM route over DeepL / the browser translator when the server offers it
-		if (isKyunetTranslationAvailable()) {
-			await translateNoteWith(appearNote, props.translation, props.translating);
-			return;
-		}
 
 		let text = appearNote.text ?? '';
 		if (appearNote.cw != null) {
@@ -379,6 +445,31 @@ export function getNoteMenu(props: {
 		}
 	}
 
+	function showViewTextSource(): void {
+		if (props.viewTextSource) props.viewTextSource.value = true;
+	}
+
+	function noNyaizeText(): void {
+		if (props.noNyaize) props.noNyaize.value = true;
+	}
+
+	function revertNoNyaizeText(): void {
+		if (props.noNyaize) props.noNyaize.value = false;
+	}
+
+	async function unRenoteAll(): Promise<void> {
+		const { canceled } = await os.confirm({
+			type: 'warning',
+			title: i18n.ts.unRenoteAllConfirm,
+			text: i18n.ts.unRenoteAllConfirmDescription,
+		});
+		if (canceled) return;
+
+		await os.apiWithDialog('notes/unrenote', {
+			noteId: appearNote.id,
+		});
+	}
+
 	const menuItems: MenuItem[] = [];
 
 	if ($i) {
@@ -395,37 +486,6 @@ export function getNoteMenu(props: {
 			}, { type: 'divider' });
 		}
 
-		menuItems.push({
-			icon: 'ti ti-info-circle',
-			text: i18n.ts.details,
-			action: openDetail,
-		}, {
-			icon: 'ti ti-copy',
-			text: i18n.ts.copyContent,
-			action: copyContent,
-		}, getCopyNoteLinkMenu(appearNote, i18n.ts.copyLink));
-
-		if (link) {
-			menuItems.push({
-				icon: 'ti ti-link',
-				text: i18n.ts.copyRemoteLink,
-				action: () => {
-					copyToClipboard(link);
-				},
-			}, {
-				icon: 'ti ti-external-link',
-				text: i18n.ts.showOnRemote,
-				action: () => {
-					openExternalUrl(link);
-				},
-			});
-		} else {
-			const embedMenu = getNoteEmbedCodeMenu(appearNote, i18n.ts.embed);
-			if (embedMenu != null) {
-				menuItems.push(embedMenu);
-			}
-		}
-
 		if (isSupportShare()) {
 			menuItems.push({
 				icon: 'ti ti-share',
@@ -434,8 +494,28 @@ export function getNoteMenu(props: {
 			});
 		}
 
-		// kyunet: also show the item when the fork-only LLM route is available (upstream: browser translator || DeepL only)
-		if (isKyunetTranslationAvailable() || (prefer.s['experimental.enableWebTranslatorApi'] && isInBrowserTranslationAvailable) || ($i.policies.canUseTranslator && instance.translatorAvailable)) {
+		menuItems.push(getCopyNoteLinkMenu(appearNote, i18n.ts.copyLink), {
+			icon: 'ti ti-copy',
+			text: i18n.ts.copyContent,
+			action: copyContent,
+		}, {
+			icon: 'ti ti-qrcode',
+			text: i18n.ts.getQRCode,
+			action: () => {
+				const { dispose } = popup(defineAsyncComponent(() => import('@/components/MkQRCode.vue')), {
+					qrCode: `${url}/notes/${appearNote.id}`,
+				}, {
+					closed: () => dispose(),
+				});
+			},
+		}, {
+			icon: 'ti ti-external-link',
+			text: i18n.ts.openInNewTab,
+			action: openInNewTab,
+		});
+
+		const isLong = shouldCollapsed(appearNote, []);
+		if ((prefer.s['experimental.enableWebTranslatorApi'] && isInBrowserTranslationAvailable) || ($i.policies.canUseTranslator && instance.translatorAvailable && (!prefer.s.useAutoTranslate || props.autoTranslationFailed || (!$i.policies.canUseAutoTranslate && (isLong || appearNote.cw != null))))) {
 			menuItems.push({
 				icon: 'ti ti-language-hiragana',
 				text: i18n.ts.translate,
@@ -490,6 +570,93 @@ export function getNoteMenu(props: {
 
 		menuItems.push({
 			type: 'parent',
+			icon: 'ti ti-note',
+			text: i18n.ts.note,
+			children: async () => {
+				const noteChildMenu = [] as MenuItem[];
+
+				noteChildMenu.push({
+					icon: 'ti ti-info-circle',
+					text: i18n.ts.details,
+					action: openDetail,
+				}, {
+					icon: 'ti ti-repeat',
+					text: i18n.ts.renotesList,
+					action: showRenotes,
+				}, {
+					icon: 'ti ti-icons',
+					text: i18n.ts.reactionsList,
+					action: showReactions,
+				});
+
+				if (link) {
+					menuItems.push({
+						icon: 'ti ti-link',
+						text: i18n.ts.copyRemoteLink,
+						action: () => {
+							copyToClipboard(link, 'link');
+						},
+					}, {
+						icon: 'ti ti-external-link',
+						text: i18n.ts.showOnRemote,
+						action: () => {
+							openExternalUrl(link);
+						},
+					});
+				} else {
+					const embedMenu = getNoteEmbedCodeMenu(appearNote, i18n.ts.embed);
+					if (embedMenu != null) {
+						menuItems.push(embedMenu);
+					}
+				}
+
+				noteChildMenu.push({ type: 'divider' });
+
+				noteChildMenu.push({
+					icon: 'ti ti-source-code',
+					text: i18n.ts.viewTextSource,
+					action: showViewTextSource,
+				});
+
+				if (!prefer.s.disableNyaize) {
+					if (props.noNyaize?.value) {
+						noteChildMenu.push({
+							icon: 'ti ti-paw-filled',
+							text: i18n.ts.revertNoNyaization,
+							action: revertNoNyaizeText,
+						});
+					} else {
+						noteChildMenu.push({
+							icon: 'ti ti-paw-off',
+							text: i18n.ts.noNyaization,
+							action: noNyaizeText,
+						});
+					}
+				}
+
+				noteChildMenu.push({ type: 'divider' });
+
+				noteChildMenu.push({
+					icon: 'ti ti-repeat-off',
+					text: i18n.ts.unRenoteAll,
+					action: unRenoteAll,
+				});
+
+				if ($i && appearNote.userId === $i.id) {
+					noteChildMenu.push({ type: 'divider' });
+					noteChildMenu.push({
+						icon: 'ti ti-edit-circle',
+						text: i18n.ts.copyAndEdit,
+						action: copyEdit,
+					});
+				}
+
+				return noteChildMenu;
+			},
+		});
+
+		menuItems.push({
+			type: 'parent',
 			icon: 'ti ti-user',
 			text: i18n.ts.user,
 			children: async () => {
@@ -500,9 +667,10 @@ export function getNoteMenu(props: {
 			},
 		});
 
-		if (appearNote.userId !== $i.id) {
+		if (appearNote.userId !== $i.id || props.note.userId !== $i.id) {
 			menuItems.push({ type: 'divider' });
-			menuItems.push(getAbuseNoteMenu(appearNote, i18n.ts.reportAbuse));
+			if (appearNote.userId !== $i.id) menuItems.push(getAbuseNoteMenu(appearNote, i18n.ts.reportAbuse));
+			if (props.note.userId !== $i.id) menuItems.push(getAbuseNoteMenu(props.note, i18n.ts.reportAbuseRenote));
 		}
 
 		if (appearNote.channel && (appearNote.channel.userId === $i.id || $i.isModerator || $i.isAdmin)) {
@@ -540,30 +708,23 @@ export function getNoteMenu(props: {
 			});
 		}
 
-		if ($i.isModerator || $i.isAdmin) {
-			menuItems.push({ type: 'divider' });
-			menuItems.push({
-				type: 'parent',
-				icon: 'ti ti-world',
-				text: i18n.ts.changeVisibility,
-				children: [{
+		if (($i.isModerator || $i.isAdmin) && appearNote.channel == null) {
+			// 現在より広い公開範囲には変更できない（サーバー側でも拒否される）ので、選べる範囲だけを並べる
+			const visibilityRank = { public: 3, home: 2, followers: 1, specified: 0 } as const;
+			const visibilityChoices = (['public', 'home', 'followers', 'specified'] as const)
+				.filter(visibility => visibilityRank[visibility] < visibilityRank[appearNote.visibility]);
+			if (visibilityChoices.length > 0) {
+				menuItems.push({
+					type: 'parent',
 					icon: 'ti ti-world',
-					text: i18n.ts._visibility.public,
-					action: () => changeVisibility('public'),
-				}, {
-					icon: 'ti ti-home',
-					text: i18n.ts._visibility.home,
-					action: () => changeVisibility('home'),
-				}, {
-					icon: 'ti ti-lock',
-					text: i18n.ts._visibility.followers,
-					action: () => changeVisibility('followers'),
-				}, {
-					icon: 'ti ti-mail',
-					text: i18n.ts._visibility.specified,
-					action: () => changeVisibility('specified'),
-				}],
-			});
+					text: i18n.ts.changeVisibility,
+					children: visibilityChoices.map(visibility => ({
+						text: i18n.ts._visibility[visibility],
+						icon: { public: 'ti ti-world', home: 'ti ti-home', followers: 'ti ti-lock', specified: 'ti ti-mail' }[visibility],
+						action: () => changeVisibility(visibility),
+					})),
+				});
+			}
 		}
 
 		if (appearNote.userId === $i.id || $i.isModerator || $i.isAdmin) {
@@ -576,8 +737,9 @@ export function getNoteMenu(props: {
 						action: edit,
 					});
 				}
+
 				menuItems.push({
-					icon: 'ti ti-edit',
+					icon: 'ti ti-eraser',
 					text: i18n.ts.deleteAndEdit,
 					action: delEdit,
 				});
@@ -606,36 +768,93 @@ export function getNoteMenu(props: {
 			});
 		}
 	} else {
-		menuItems.push({
-			icon: 'ti ti-info-circle',
-			text: i18n.ts.details,
-			action: openDetail,
-		}, {
+		menuItems.push(getCopyNoteLinkMenu(appearNote, i18n.ts.copyLink), {
 			icon: 'ti ti-copy',
 			text: i18n.ts.copyContent,
 			action: copyContent,
-		}, getCopyNoteLinkMenu(appearNote, i18n.ts.copyLink));
+		}, {
+			icon: 'ti ti-qrcode',
+			text: i18n.ts.getQRCode,
+			action: () => {
+				const { dispose } = popup(defineAsyncComponent(() => import('@/components/MkQRCode.vue')), {
+					qrCode: `${url}/notes/${appearNote.id}`,
+				}, {
+					closed: () => dispose(),
+				});
+			},
+		}, {
+			icon: 'ti ti-external-link',
+			text: i18n.ts.openInNewTab,
+			action: openInNewTab,
+		});
 
-		if (link != null) {
-			menuItems.push({
-				icon: 'ti ti-link',
-				text: i18n.ts.copyRemoteLink,
-				action: () => {
-					copyToClipboard(link);
-				},
-			}, {
-				icon: 'ti ti-external-link',
-				text: i18n.ts.showOnRemote,
-				action: () => {
-					openExternalUrl(link);
-				},
-			});
-		} else {
-			const embedMenu = getNoteEmbedCodeMenu(appearNote, i18n.ts.embed);
-			if (embedMenu != null) {
-				menuItems.push(embedMenu);
-			}
-		}
+		menuItems.push({
+			type: 'parent',
+			icon: 'ti ti-note',
+			text: i18n.ts.note,
+			children: async () => {
+				const noteChildMenu = [] as MenuItem[];
+
+				noteChildMenu.push({
+					icon: 'ti ti-info-circle',
+					text: i18n.ts.details,
+					action: openDetail,
+				}, {
+					icon: 'ti ti-repeat',
+					text: i18n.ts.renotesList,
+					action: showRenotes,
+				}, {
+					icon: 'ti ti-icons',
+					text: i18n.ts.reactionsList,
+					action: showReactions,
+				});
+
+				if (link != null) {
+					noteChildMenu.push({
+						icon: 'ti ti-link',
+						text: i18n.ts.copyRemoteLink,
+						action: () => {
+							copyToClipboard(link, 'link');
+						},
+					}, {
+						icon: 'ti ti-external-link',
+						text: i18n.ts.showOnRemote,
+						action: () => {
+							openExternalUrl(link);
+						},
+					});
+				} else {
+					const embedMenu = getNoteEmbedCodeMenu(appearNote, i18n.ts.embed);
+					if (embedMenu != null) {
+						noteChildMenu.push(embedMenu);
+					}
+				}
+
+				noteChildMenu.push({ type: 'divider' });
+
+				noteChildMenu.push({
+					icon: 'ti ti-source-code',
+					text: i18n.ts.viewTextSource,
+					action: showViewTextSource,
+				});
+
+				if (props.noNyaize?.value) {
+					noteChildMenu.push({
+						icon: 'ti ti-paw-filled',
+						text: i18n.ts.revertNoNyaization,
+						action: revertNoNyaizeText,
+					});
+				} else {
+					noteChildMenu.push({
+						icon: 'ti ti-paw-off',
+						text: i18n.ts.noNyaization,
+						action: noNyaizeText,
+					});
+				}
+
+				return noteChildMenu;
+			},
+		});
 	}
 
 	const noteActions = getPluginHandlers('note_action');
@@ -684,7 +903,68 @@ function smallerVisibility(a: Visibility, b: Visibility): Visibility {
 	return 'public';
 }
 
-export function getRenoteMenu(props: {
+export function getQuoteMenu(props: {
+	note: Misskey.entities.Note,
+	mock?: boolean;
+}) {
+	const menu: MenuItem[] = [];
+	const appearNote = getAppearNote(props.note);
+
+	if (appearNote && (!appearNote.channel || appearNote.channel.allowRenoteToExternal)) {
+		menu.push({
+			text: i18n.ts.quote,
+			icon: 'ti ti-quote',
+			action: () => {
+				os.post({
+					renote: appearNote,
+				});
+			},
+		});
+	}
+
+	if (appearNote && appearNote.channel) {
+		menu.push({
+			text: i18n.ts.inChannelQuote,
+			icon: 'ti ti-device-tv',
+			action: () => {
+				if (!props.mock) {
+					os.post({
+						renote: appearNote,
+						channel: appearNote.channel,
+					});
+				}
+			},
+		});
+	}
+
+	return { menu };
+}
+
+async function checkRenoted(props: {
+	note: Misskey.entities.Note;
+	mock?: boolean;
+}): Promise<boolean> {
+	const appearNote = getAppearNote(props.note) ?? props.note;
+
+	if (!props.mock && $i) {
+		const state = await misskeyApi('notes/state', {
+			noteId: appearNote.id,
+		}) as { isFavorited: boolean; isMutedThread: boolean; isRenoted: boolean };
+
+		if (state.isRenoted) {
+			const { canceled } = await os.confirm({
+				type: 'warning',
+				title: i18n.ts.alreadyRenotedConfirm,
+				text: i18n.ts.alreadyRenotedConfirmDescription,
+				caption: i18n.ts.alreadyRenotedConfirmCaption,
+			});
+			if (canceled) return true;
+		}
+	}
+	return false;
+}
+
+export async function getRenoteMenu(props: {
 	note: Misskey.entities.Note;
 	renoteButton: ShallowRef<HTMLElement | null | undefined>;
 	mock?: boolean;
@@ -694,12 +974,14 @@ export function getRenoteMenu(props: {
 	const channelRenoteItems: MenuItem[] = [];
 	const normalRenoteItems: MenuItem[] = [];
 	const normalExternalChannelRenoteItems: MenuItem[] = [];
+	const visibilityRenoteItems: MenuItem[] = [];
 
+	// Add channel renote/quote buttons
 	if (appearNote.channel) {
-		channelRenoteItems.push(...[{
+		const channelRenoteButton = {
 			text: i18n.ts.inChannelRenote,
 			icon: 'ti ti-repeat',
-			action: () => {
+			action: async () => {
 				const el = props.renoteButton.value;
 				if (el && prefer.s.animation) {
 					const rect = el.getBoundingClientRect();
@@ -711,34 +993,50 @@ export function getRenoteMenu(props: {
 				}
 
 				if (!props.mock) {
+					const canceled = await checkRenoted(props);
+					if (canceled) return;
+
 					misskeyApi('notes/create', {
 						renoteId: appearNote.id,
 						channelId: appearNote.channelId,
 					}).then((res) => {
-						os.toast(i18n.ts.renoted);
+						os.toast(i18n.ts.renoted, 'renote');
 						globalEvents.emit('notePosted', res.createdNote);
 					});
 				}
 			},
-		}, {
-			text: i18n.ts.inChannelQuote,
-			icon: 'ti ti-quote',
-			action: () => {
-				if (!props.mock) {
-					os.post({
-						renote: appearNote,
-						channel: appearNote.channel,
-					});
-				}
-			},
-		}]);
+		};
+		if (prefer.s.renoteQuoteButtonSeparation) {
+			normalRenoteItems.unshift(channelRenoteButton);
+		} else {
+			channelRenoteItems.push(channelRenoteButton);
+		}
+
+		// Add quote button if quote button is not separated
+		if (!prefer.s.renoteQuoteButtonSeparation) {
+			channelRenoteItems.push({
+				text: i18n.ts.inChannelQuote,
+				icon: 'ti ti-quote',
+				action: async () => {
+					if (!props.mock) {
+						const canceled = await checkRenoted(props);
+						if (canceled) return;
+
+						os.post({
+							renote: appearNote,
+							channel: appearNote.channel,
+						});
+					}
+				},
+			});
+		}
 	}
 
 	if (!appearNote.channel || appearNote.channel.allowRenoteToExternal) {
-		normalRenoteItems.push(...[{
+		normalRenoteItems.push({
 			text: i18n.ts.renote,
 			icon: 'ti ti-repeat',
-			action: () => {
+			action: async () => {
 				const el = props.renoteButton.value;
 				if (el && prefer.s.animation) {
 					const rect = el.getBoundingClientRect();
@@ -759,25 +1057,36 @@ export function getRenoteMenu(props: {
 				}
 
 				if (!props.mock) {
+					const canceled = await checkRenoted(props);
+					if (canceled) return;
+
 					misskeyApi('notes/create', {
 						localOnly,
 						visibility,
 						renoteId: appearNote.id,
 					}).then((res) => {
-						os.toast(i18n.ts.renoted);
+						os.toast(i18n.ts.renoted, 'renote');
 						globalEvents.emit('notePosted', res.createdNote);
 					});
 				}
 			},
-		}, ...(props.mock || appearNote.canQuote === false ? [] : [{
-			text: i18n.ts.quote,
-			icon: 'ti ti-quote',
-			action: () => {
-				os.post({
-					renote: appearNote,
-				});
-			},
-		}])]);
+		});
+
+		// Add quote button if quote button is not separated
+		if (!props.mock && !prefer.s.renoteQuoteButtonSeparation) {
+			normalRenoteItems.push({
+				text: i18n.ts.quote,
+				icon: 'ti ti-quote',
+				action: async () => {
+					const canceled = await checkRenoted(props);
+					if (canceled) return;
+
+					os.post({
+						renote: appearNote,
+					});
+				},
+			});
+		}
 
 		normalExternalChannelRenoteItems.push({
 			type: 'parent',
@@ -790,7 +1099,7 @@ export function getRenoteMenu(props: {
 					return channel.id !== appearNote.channelId;
 				}).map((channel) => ({
 					text: channel.name,
-					action: () => {
+					action: async () => {
 						const el = props.renoteButton.value;
 						if (el && prefer.s.animation) {
 							const rect = el.getBoundingClientRect();
@@ -802,6 +1111,9 @@ export function getRenoteMenu(props: {
 						}
 
 						if (!props.mock) {
+							const canceled = await checkRenoted(props);
+							if (canceled) return;
+
 							misskeyApi('notes/create', {
 								renoteId: appearNote.id,
 								channelId: channel.id,
@@ -814,17 +1126,211 @@ export function getRenoteMenu(props: {
 				}));
 			},
 		});
+
+		// Add visibility section
+		if (prefer.s.renoteVisibilitySelection && !['followers', 'specified'].includes(appearNote.visibility)) {
+			const localOnly = store.s.rememberNoteVisibility ? (store.s.localOnly ?? false) : store.s.defaultNoteLocalOnly;
+
+			// renote to public
+			if (appearNote.visibility === 'public') {
+				visibilityRenoteItems.push({
+					text: `${i18n.ts.renote} (${i18n.ts._visibility.public})`,
+					icon: 'ti ti-world',
+					action: async () => {
+						const canceled = await checkRenoted(props);
+						if (canceled) return;
+
+						misskeyApi('notes/create', {
+							localOnly,
+							visibility: 'public',
+							renoteId: appearNote.id,
+						}).then(() => {
+							os.toast(i18n.ts.renoted, 'renote');
+						});
+					},
+				});
+			}
+
+			// renote to home
+			if (['home', 'public'].includes(appearNote.visibility)) {
+				visibilityRenoteItems.push({
+					text: `${i18n.ts.renote} (${i18n.ts._visibility.home})`,
+					icon: 'ti ti-home',
+					action: async () => {
+						const canceled = await checkRenoted(props);
+						if (canceled) return;
+
+						misskeyApi('notes/create', {
+							localOnly,
+							visibility: 'home',
+							renoteId: appearNote.id,
+						}).then(() => {
+							os.toast(i18n.ts.renoted, 'renote');
+						});
+					},
+				});
+			}
+
+			// renote to followers
+			visibilityRenoteItems.push({
+				text: `${i18n.ts.renote} (${i18n.ts._visibility.followers})`,
+				icon: 'ti ti-lock',
+				action: async () => {
+					const canceled = await checkRenoted(props);
+					if (canceled) return;
+
+					misskeyApi('notes/create', {
+						localOnly,
+						visibility: 'followers',
+						renoteId: appearNote.id,
+					}).then(() => {
+						os.toast(i18n.ts.renoted, 'renote');
+					});
+				},
+			});
+		}
 	}
 
-	const renoteItems = [
-		...normalRenoteItems,
-		...(channelRenoteItems.length > 0 && normalRenoteItems.length > 0) ? [{ type: 'divider' }] as MenuItem[] : [],
-		...channelRenoteItems,
-		...(normalExternalChannelRenoteItems.length > 0 && (normalRenoteItems.length > 0 || channelRenoteItems.length > 0)) ? [{ type: 'divider' }] as MenuItem[] : [],
-		...normalExternalChannelRenoteItems,
-	];
+	const renoteItems = addDividersBetweenMenuSections(
+		normalRenoteItems,
+		channelRenoteItems,
+		visibilityRenoteItems,
+		normalExternalChannelRenoteItems,
+	);
 
 	return {
 		menu: renoteItems,
 	};
+}
+
+export async function getRenoteOnly(props: {
+	note: Misskey.entities.Note;
+	renoteButton: ShallowRef<HTMLElement | null | undefined>;
+	mock?: boolean;
+}) {
+	const appearNote = getAppearNote(props.note) ?? props.note;
+
+	if (prefer.s.showRenoteConfirmPopup) {
+		const { canceled } = await os.confirm({
+			type: 'info',
+			text: i18n.ts.renoteConfirm,
+			caption: i18n.ts.renoteConfirmDescription,
+		});
+		if (canceled) return;
+	}
+
+	const canceled = await checkRenoted(props);
+	if (canceled) return;
+
+	if (appearNote.channel) {
+		const el = props.renoteButton.value as HTMLElement | null | undefined;
+		if (el && prefer.s.animation) {
+			const rect = el.getBoundingClientRect();
+			const x = rect.left + (el.offsetWidth / 2);
+			const y = rect.top + (el.offsetHeight / 2);
+			const { dispose } = os.popup(MkRippleEffect, { x, y }, {
+				end: () => dispose(),
+			});
+		}
+
+		if (!props.mock) {
+			misskeyApi('notes/create', {
+				renoteId: appearNote.id,
+				channelId: appearNote.channelId,
+			}).then(() => {
+				os.toast(i18n.ts.renoted, 'renote');
+			});
+		}
+	}
+
+	if (!appearNote.channel || appearNote.channel.allowRenoteToExternal) {
+		const el = props.renoteButton.value as HTMLElement | null | undefined;
+		if (el && prefer.s.animation) {
+			const rect = el.getBoundingClientRect();
+			const x = rect.left + (el.offsetWidth / 2);
+			const y = rect.top + (el.offsetHeight / 2);
+			const { dispose } = os.popup(MkRippleEffect, { x, y }, {
+				end: () => dispose(),
+			});
+		}
+
+		const configuredVisibility = store.s.rememberNoteVisibility ? store.s.visibility : store.s.defaultNoteVisibility;
+		const localOnly = store.s.rememberNoteVisibility ? (store.s.localOnly ?? false) : store.s.defaultNoteLocalOnly;
+
+		let visibility = appearNote.visibility;
+		visibility = smallerVisibility(visibility, configuredVisibility);
+		if (appearNote.channel?.isSensitive) {
+			visibility = smallerVisibility(visibility, 'home');
+		}
+
+		if (!props.mock && prefer.s.renoteVisibilitySelection) {
+			misskeyApi('notes/create', {
+				localOnly,
+				visibility,
+				renoteId: appearNote.id,
+			}).then(() => {
+				os.toast(i18n.ts.renoted, 'renote');
+			});
+		}
+
+		// Add visibility section
+		if (
+			!prefer.s.renoteVisibilitySelection &&
+			appearNote.visibility !== 'specified'
+		) {
+			if (prefer.s.forceRenoteVisibilitySelection !== 'none') {
+				if (appearNote.visibility === 'public' && prefer.s.forceRenoteVisibilitySelection === 'public') { // renote to public
+					misskeyApi('notes/create', {
+						localOnly,
+						visibility: 'public',
+						renoteId: appearNote.id,
+					}).then(() => {
+						os.toast(i18n.ts.renoted, 'renote');
+					});
+				} else if (['home', 'public'].includes(appearNote.visibility) && prefer.s.forceRenoteVisibilitySelection === 'home') { // renote to home
+					misskeyApi('notes/create', {
+						localOnly,
+						visibility: 'home',
+						renoteId: appearNote.id,
+					}).then(() => {
+						os.toast(i18n.ts.renoted, 'renote');
+					});
+				} else if (appearNote.visibility === 'followers' && prefer.s.forceRenoteVisibilitySelection === 'followers') { // renote to followers
+					misskeyApi('notes/create', {
+						localOnly,
+						visibility: 'followers',
+						renoteId: appearNote.id,
+					}).then(() => {
+						os.toast(i18n.ts.renoted, 'renote');
+					});
+				}
+			} else {
+				if (appearNote.visibility === 'public') { // renote to public
+					misskeyApi('notes/create', {
+						localOnly,
+						visibility: 'public',
+						renoteId: appearNote.id,
+					}).then(() => {
+						os.toast(i18n.ts.renoted, 'renote');
+					});
+				} else if (['home', 'public'].includes(appearNote.visibility)) { // renote to home
+					misskeyApi('notes/create', {
+						localOnly,
+						visibility: 'home',
+						renoteId: appearNote.id,
+					}).then(() => {
+						os.toast(i18n.ts.renoted, 'renote');
+					});
+				} else if (appearNote.visibility === 'followers') { // renote to followers
+					misskeyApi('notes/create', {
+						localOnly,
+						visibility: 'followers',
+						renoteId: appearNote.id,
+					}).then(() => {
+						os.toast(i18n.ts.renoted, 'renote');
+					});
+				}
+			}
+		}
+	}
 }

@@ -16,7 +16,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import MkTooltip from './MkTooltip.vue';
 
 defineProps<{
@@ -44,7 +44,7 @@ const emit = defineEmits<{
 	text-overflow: ellipsis;
 
 	&:not(:last-child) {
-		margin-bottom: 3px;
+		margin-bottom: 8px;
 	}
 }
 

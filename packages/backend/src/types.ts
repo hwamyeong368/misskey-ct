@@ -16,6 +16,7 @@
  * scheduledNotePostFailed - 予約したノートの投稿に失敗した
  * receiveFollowRequest - フォローリクエストされた
  * followRequestAccepted - 自分の送ったフォローリクエストが承認された
+ * groupInvited - グループに招待された
  * roleAssigned - ロールが付与された
  * chatRoomInvitationReceived - チャットルームに招待された
  * achievementEarned - 実績を獲得
@@ -40,6 +41,7 @@ export const notificationTypes = [
 	'scheduledNotePostFailed',
 	'receiveFollowRequest',
 	'followRequestAccepted',
+	'groupInvited',
 	'roleAssigned',
 	'chatRoomInvitationReceived',
 	'achievementEarned',
@@ -54,9 +56,10 @@ export const groupedNotificationTypes = [
 	...notificationTypes,
 	'reaction:grouped',
 	'renote:grouped',
+	'note:grouped',
 ] as const;
 
-export const obsoleteNotificationTypes = ['pollVote', 'groupInvited'] as const;
+export const obsoleteNotificationTypes = ['pollVote'/*, 'groupInvited'*/] as const;
 
 export const noteVisibilities = ['public', 'home', 'followers', 'specified'] as const;
 
@@ -89,6 +92,8 @@ export const moderationLogTypes = [
 	'updateServerSettings',
 	'suspend',
 	'unsuspend',
+	'approve',
+	'decline',
 	'updateUserNote',
 	'addCustomEmoji',
 	'updateCustomEmoji',
@@ -159,6 +164,16 @@ export type ModerationLogPayloads = {
 		userUsername: string;
 		userHost: string | null;
 	};
+	approve: {
+		userId: string;
+		userUsername: string;
+		userHost: string | null;
+	};
+	decline: {
+		userId: string;
+		userUsername: string;
+		userHost: string | null;
+	};
 	updateUserNote: {
 		userId: string;
 		userUsername: string;
@@ -217,6 +232,15 @@ export type ModerationLogPayloads = {
 		fileUserUsername: string | null;
 		fileUserHost: string | null;
 	};
+	updateNote: {
+		noteId: string;
+		noteUserId: string;
+		noteUserUsername: string;
+		noteUserHost: string | null;
+		before: typeof noteVisibilities[number];
+		after: typeof noteVisibilities[number];
+	};
+
 	deleteNote: {
 		noteId: string;
 		noteUserId: string;

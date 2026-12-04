@@ -170,7 +170,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { ref, useTemplateRef, computed, watch, nextTick, onMounted, onBeforeUnmount, onDeactivated, onActivated, onUnmounted } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { getScrollContainer } from '@@/js/scroll.js';
 import { channelConversationPath, channelListPath } from './chat-channel-references.js';
 import { useReplyWindowLifecycle } from './use-reply-window-lifecycle.js';
@@ -1376,8 +1376,8 @@ function onSheetEsc(ev: KeyboardEvent) {
 const chatStickyEl = useTemplateRef('chatStickyEl');
 watch(split, () => {
 	// 배치가 바뀌면 배너와 페이지 헤더의 높이를 바로 다시 잰다.
-	(pageEl.value as any)?.refreshStickyLayout?.();
-	(chatStickyEl.value as any)?.refresh?.();
+	pageEl.value?.refreshStickyLayout();
+	chatStickyEl.value?.refresh();
 }, { flush: 'post' });
 
 const formEl = useTemplateRef('formEl');
@@ -1421,7 +1421,7 @@ const headerTabs = computed(() => room.value ? [{
 }, ...searchTab.value]);
 
 // 参加バナーは誰かが通話中 (または relay が到達不能) のときだけ出す。誰も通話していなければ開始はヘッダーのボタンに任せる
-const joinPanelVisible = computed(() => voiceCallState.participants.value.length > 0);
+const joinPanelVisible = computed(() => voiceCallState.participants.value.length > 0 || voiceCallState.providerUnavailable.value);
 
 // ヘッダーの通話ボタン。参加バナーが出ていないとき (誰も通話していないメッセージタブ、またはバナーの無いほかのタブ) に出す
 const showHeaderCall = computed(() => {

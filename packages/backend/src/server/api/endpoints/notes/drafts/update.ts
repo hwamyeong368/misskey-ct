@@ -178,6 +178,12 @@ export const meta = {
 			id: 'ed1a6673-d0d1-4364-aaae-9bf3f139cbc5',
 		},
 
+		cannotCreateAlreadyExpiredEvent: {
+			message: 'Event is already expired.',
+			code: 'CANNOT_CREATE_ALREADY_EXPIRED_EVENT',
+			id: 'a80c5545-5126-421e-969b-35c3eb2c3646',
+		},
+
 		cannotScheduleDeleteEarlierThanNow: {
 			message: 'Cannot specify delete time earlier than now.',
 			code: 'CANNOT_SCHEDULE_DELETE_EARLIER_THAN_NOW',
@@ -200,11 +206,10 @@ export const paramDef = {
 			type: 'string', format: 'misskey:id',
 		} },
 		cw: { type: 'string', nullable: true, minLength: 1, maxLength: 100 },
+		disableRightClick: { type: 'boolean', default: false },
 		hashtag: { type: 'string', nullable: true, maxLength: 200 },
 		localOnly: { type: 'boolean' },
 		reactionAcceptance: { type: 'string', nullable: true, enum: [null, 'likeOnly', 'likeOnlyForRemote', 'nonSensitiveOnly', 'nonSensitiveOnlyForLocalLikeOnlyForRemote'] },
-		replyPolicy: { type: 'string', nullable: true, enum: [null, 'followers', 'following', 'mentioned', 'nobody'] },
-		quotePolicy: { type: 'string', nullable: true, enum: [null, 'followers', 'nobody'] },
 		replyId: { type: 'string', format: 'misskey:id', nullable: true },
 		renoteId: { type: 'string', format: 'misskey:id', nullable: true },
 		channelId: { type: 'string', format: 'misskey:id', nullable: true },
@@ -243,6 +248,16 @@ export const paramDef = {
 		},
 		scheduledAt: { type: 'integer', nullable: true },
 		isActuallyScheduled: { type: 'boolean' },
+		event: {
+			type: 'object',
+			nullable: true,
+			properties: {
+				title: { type: 'string', minLength: 1, maxLength: 128, nullable: false },
+				start: { type: 'integer', nullable: false },
+				end: { type: 'integer', nullable: true },
+				metadata: { type: 'object' },
+			},
+		},
 		scheduledDelete: {
 			type: 'object',
 			nullable: true,
@@ -250,6 +265,19 @@ export const paramDef = {
 				deleteAt: { type: 'integer', nullable: true },
 				deleteAfter: { type: 'integer', nullable: true, minimum: 1 },
 			},
+		},
+		deliveryTargets: {
+			type: 'object',
+			nullable: true,
+			properties: {
+				mode: { type: 'string', enum: ['include', 'exclude'] },
+				hosts: {
+					type: 'array',
+					items: { type: 'string' },
+					uniqueItems: true,
+				},
+			},
+			required: ['mode', 'hosts'],
 		},
 	},
 	required: ['draftId'],
@@ -264,10 +292,15 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 		super(meta, paramDef, async (ps, me) => {
 			const draft = await this.noteDraftService.update(me, ps.draftId, {
 				fileIds: ps.fileIds,
-				pollChoices: ps.poll?.choices,
-				pollMultiple: ps.poll?.multiple,
-				pollExpiresAt: ps.poll?.expiresAt ? new Date(ps.poll.expiresAt) : null,
-				pollExpiredAfter: ps.poll?.expiredAfter,
+				// An omitted poll or scheduled deletion keeps the one of the draft, like an omitted event below, and null removes it.
+				// hasPoll is what the draft is packed and posted by, so it moves together with the poll columns, as in notes/drafts/create
+				...(ps.poll !== undefined ? {
+					hasPoll: ps.poll != null,
+					pollChoices: ps.poll?.choices ?? [],
+					pollMultiple: ps.poll?.multiple ?? false,
+					pollExpiresAt: ps.poll?.expiresAt ? new Date(ps.poll.expiresAt) : null,
+					pollExpiredAfter: ps.poll?.expiredAfter ?? null,
+				} : {}),
 				text: ps.text,
 				replyId: ps.replyId,
 				renoteId: ps.renoteId,
@@ -275,16 +308,25 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				hashtag: ps.hashtag,
 				localOnly: ps.localOnly,
 				reactionAcceptance: ps.reactionAcceptance,
-				replyPolicy: ps.replyPolicy,
-				quotePolicy: ps.quotePolicy,
+				disableRightClick: ps.disableRightClick,
 				visibility: ps.visibility,
 				visibleUserIds: ps.visibleUserIds,
 				channelId: ps.channelId,
 				scheduledAt: ps.scheduledAt ? new Date(ps.scheduledAt) : null,
 				isActuallyScheduled: ps.isActuallyScheduled,
+				// An omitted event keeps the one of the draft, such as when only the schedule is cancelled, and null removes it
+				...(ps.event !== undefined ? {
+					hasEvent: ps.event != null,
+					eventStart: ps.event?.start ? new Date(ps.event.start) : null,
+					eventEnd: ps.event?.end ? new Date(ps.event.end) : null,
+					eventTitle: ps.event?.title ? ps.event.title! : null,
+					// The column is NOT NULL. The metadata is spread into the ActivityPub object of the posted note, so it gets no "@context" of its own, as in notes/create.
+					eventMetadata: ps.event?.metadata ?? {},
+				} : {}),
 				...(ps.scheduledDelete !== undefined ? {
 					deleteAt: ps.scheduledDelete?.deleteAt ? new Date(ps.scheduledDelete.deleteAt) : ps.scheduledDelete?.deleteAfter ? new Date(Date.now() + ps.scheduledDelete.deleteAfter) : null,
 				} : {}),
+				deliveryTargets: ps.deliveryTargets,
 			}).catch((err) => {
 				if (err instanceof IdentifiableError) {
 					switch (err.id) {
@@ -332,7 +374,9 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 							throw new ApiError(meta.errors.scheduledAtRequired);
 						case 'b34d0c1b-996f-4e34-a428-c636d98df457':
 							throw new ApiError(meta.errors.scheduledAtMustBeInFuture);
-						case 'e16efd6a-8f31-4d24-9fe3-e06df47c2d4e':
+						case 'a7b2bc6a-a2c2-4ad8-9492-ba81dfce1b82':
+							throw new ApiError(meta.errors.cannotCreateAlreadyExpiredEvent);
+						case 'ba56ed57-5380-44b2-8d84-d9ebcf2c08de':
 							throw new ApiError(meta.errors.cannotScheduleDeleteEarlierThanNow);
 						default:
 							throw err;

@@ -33,7 +33,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script setup lang="ts">
 import { useTemplateRef, shallowRef, ref, computed, watch, onBeforeUnmount } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import tinycolor from 'tinycolor2';
 import type { Content } from '@/components/MkLightbox.item.vue';
 import { i18n } from '@/i18n.js';

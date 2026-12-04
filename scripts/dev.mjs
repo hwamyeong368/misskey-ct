@@ -217,7 +217,7 @@ try {
 			stdout: process.stdout,
 			stderr: process.stderr,
 		}),
-		runChildProcess('pnpm', ['--filter', 'misskey-js', 'build'], {
+		runChildProcess('pnpm', ['--filter', 'cherrypick-js', 'build'], {
 			cwd: _dirname + '/../',
 			stdout: process.stdout,
 			stderr: process.stderr,
@@ -260,7 +260,7 @@ try {
 		stderr: process.stderr,
 	});
 
-	startChildProcess('pnpm', ['--filter', 'misskey-js', 'watch', '--no-clean'], {
+	startChildProcess('pnpm', ['--filter', 'cherrypick-js', 'watch', '--no-clean'], {
 		cwd: _dirname + '/../',
 		stdout: process.stdout,
 		stderr: process.stderr,

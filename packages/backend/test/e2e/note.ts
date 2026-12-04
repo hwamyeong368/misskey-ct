@@ -3,16 +3,16 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import type { Repository } from "typeorm";
+import type { Repository } from 'typeorm';
 
 process.env.NODE_ENV = 'test';
 
 import * as assert from 'assert';
+import type * as misskey from 'cherrypick-js';
 import { describe, beforeAll, afterAll, test } from 'vitest';
 import { MiNote } from '@/models/Note.js';
 import { MAX_NOTE_TEXT_LENGTH } from '@/const.js';
 import { api, castAsError, initTestDb, post, role, signup, uploadFile, uploadUrl } from '../utils.js';
-import type * as misskey from 'misskey-js';
 
 describe('Note', () => {
 	let Notes: Repository<MiNote>;
@@ -67,7 +67,7 @@ describe('Note', () => {
 	});
 
 	test('ファイルを添付できる', async () => {
-		const file = await uploadUrl(alice, 'https://raw.githubusercontent.com/misskey-dev/misskey/develop/packages/backend/test/resources/192.jpg');
+		const file = await uploadUrl(alice, 'https://raw.githubusercontent.com/kokonect-link/cherrypick/develop/packages/backend/test/resources/192.jpg');
 
 		const res = await api('notes/create', {
 			fileIds: [file.id],
@@ -79,7 +79,7 @@ describe('Note', () => {
 	}, 1000 * 10);
 
 	test('他人のファイルで怒られる', async () => {
-		const file = await uploadUrl(bob, 'https://raw.githubusercontent.com/misskey-dev/misskey/develop/packages/backend/test/resources/192.jpg');
+		const file = await uploadUrl(bob, 'https://raw.githubusercontent.com/kokonect-link/cherrypick/develop/packages/backend/test/resources/192.jpg');
 
 		const res = await api('notes/create', {
 			text: 'test',
@@ -1075,6 +1075,63 @@ describe('Note', () => {
 		});
 	});
 
+	describe('notes/drafts', () => {
+		type Draft = { id: string; event?: { title: string; metadata: Record<string, unknown> } };
+
+		test('creates drafts without an event, scheduled or not', async () => {
+			const draft = await api('notes/drafts/create', { text: 'a draft' }, alice);
+			assert.strictEqual(draft.status, 200);
+			assert.strictEqual((draft.body.createdDraft as Draft).event, undefined);
+
+			const scheduled = await api('notes/drafts/create', { text: 'posted later', scheduledAt: Date.now() + 60 * 60 * 1000, isActuallyScheduled: true }, alice);
+			assert.strictEqual(scheduled.status, 200);
+			assert.strictEqual((scheduled.body.createdDraft as Draft).event, undefined);
+			await api('notes/drafts/delete', { draftId: scheduled.body.createdDraft.id }, alice);
+		});
+
+		test('keeps the event of a draft when an update leaves it out, and removes it with null', async () => {
+			const start = Date.now() + 24 * 60 * 60 * 1000;
+			const created = await api('notes/drafts/create', { text: 'party', event: { title: 'party', start } }, alice);
+			assert.strictEqual(created.status, 200);
+			const draft = created.body.createdDraft as Draft;
+			// The metadata is spread into the ActivityPub object of the note, so it must not bring a "@context" of its own
+			assert.deepStrictEqual(draft.event?.metadata, {});
+
+			// Cancelling a schedule, as the web client does, sends no event
+			const kept = await api('notes/drafts/update', { draftId: draft.id, isActuallyScheduled: false, scheduledAt: null }, alice);
+			assert.strictEqual(kept.status, 200);
+			assert.strictEqual((kept.body.updatedDraft as Draft).event?.title, 'party');
+
+			const removed = await api('notes/drafts/update', { draftId: draft.id, event: null }, alice);
+			assert.strictEqual((removed.body.updatedDraft as Draft).event, undefined);
+
+			const added = await api('notes/drafts/update', { draftId: draft.id, event: { title: 'again', start } }, alice);
+			assert.strictEqual((added.body.updatedDraft as Draft).event?.title, 'again');
+		});
+
+		test('keeps the poll of a draft when an update leaves it out, removes it with null, and adds one', async () => {
+			type PollDraft = { id: string; poll: { choices: string[]; multiple: boolean } | null };
+			const created = await api('notes/drafts/create', { text: 'vote', poll: { choices: ['a', 'b'] } }, alice);
+			assert.strictEqual(created.status, 200);
+			const draft = created.body.createdDraft as unknown as PollDraft;
+			assert.deepStrictEqual(draft.poll?.choices, ['a', 'b']);
+
+			const kept = await api('notes/drafts/update', { draftId: draft.id, text: 'vote again' }, alice);
+			assert.strictEqual(kept.status, 200);
+			assert.deepStrictEqual((kept.body.updatedDraft as unknown as PollDraft).poll?.choices, ['a', 'b']);
+
+			const removed = await api('notes/drafts/update', { draftId: draft.id, poll: null }, alice);
+			assert.strictEqual(removed.status, 200);
+			assert.strictEqual((removed.body.updatedDraft as unknown as PollDraft).poll, null);
+
+			const added = await api('notes/drafts/update', { draftId: draft.id, poll: { choices: ['c', 'd'], multiple: true } }, alice);
+			assert.strictEqual(added.status, 200);
+			const poll = (added.body.updatedDraft as unknown as PollDraft).poll;
+			assert.deepStrictEqual(poll?.choices, ['c', 'd']);
+			assert.strictEqual(poll?.multiple, true);
+		});
+	});
+
 	describe('notes/translate', () => {
 		describe('翻訳機能の利用が許可されていない場合', () => {
 			let cannotTranslateRole: misskey.entities.Role;
@@ -1128,7 +1185,7 @@ describe('Note', () => {
 
 			// NOTE: デフォルトでは登録されていないので落ちる
 			assert.strictEqual(res.status, 400);
-			assert.strictEqual(castAsError(res.body).error.code, 'UNAVAILABLE');
+			assert.strictEqual(castAsError(res.body).error.code, 'NO_TRANSLATE_SERVICE');
 		});
 	});
 });

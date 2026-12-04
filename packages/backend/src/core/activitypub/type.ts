@@ -149,27 +149,12 @@ export interface IPost extends IObject {
 	};
 	_misskey_quote?: string;
 	_misskey_content?: string;
-	// arti: chat message federation (legacy Misskey talk format, from CherryPick)
 	_misskey_talk?: boolean;
 	_misskey_dice?: unknown;
 	quoteUrl?: string;
-	// arti: FEP-044f quote posts (Mastodon 4.5+)
-	quote?: string;
-	quoteUri?: string;
-	quoteAuthorization?: string;
-	interactionPolicy?: unknown;
+	disableRightClick?: boolean;
 	deleteAt?: string;
 }
-
-// arti: FEP-044f quote request (Mastodon 4.5+). `object` is the quoted note, `instrument` the quoting post.
-export interface IQuoteRequest extends IObject {
-	type: 'QuoteRequest';
-	actor: IObject | string;
-	object: IObject | string;
-	instrument?: IObject | string;
-}
-
-export const isQuoteRequest = (object: IObject): object is IQuoteRequest => getApType(object) === 'QuoteRequest';
 
 export interface IQuestion extends IObject {
 	type: 'Note' | 'Question';
@@ -188,6 +173,9 @@ export interface IQuestion extends IObject {
 
 export const isQuestion = (object: IObject): object is IQuestion =>
 	getApType(object) === 'Note' || getApType(object) === 'Question';
+
+export const isEvent = (object: IObject): object is IObject =>
+	getApType(object) === 'Note' || getApType(object) === 'Event';
 
 interface IQuestionChoice {
 	name?: string;
@@ -233,6 +221,8 @@ export interface IActor extends IObject {
 	};
 	'vcard:bday'?: string;
 	'vcard:Address'?: string;
+	setFederationAvatarShape?: boolean,
+	isSquareAvatars?: boolean,
 }
 
 export const isCollection = (object: IObject): object is ICollection =>
@@ -351,11 +341,6 @@ export interface IRemove extends IActivity {
 	type: 'Remove';
 }
 
-// arti: chat room invitation (from CherryPick)
-export interface IInvite extends IActivity {
-	type: 'Invite';
-}
-
 export interface ILike extends IActivity {
 	type: 'Like' | 'EmojiReaction' | 'EmojiReact';
 	_misskey_reaction?: string;
@@ -378,13 +363,17 @@ export interface IMove extends IActivity {
 	target: IObject | string;
 }
 
+export interface IInvite extends IActivity {
+	type: 'Invite';
+}
+
 export interface IJoin extends IActivity {
 	type: 'Join';
 }
 
 /**
- * arti: the participants of a room's voice call. The server that owns the room sends it
- * as an Update from the owner to the members on other servers.
+ * CherryPick: チャットルームの通話の参加者の現況。ルームを持つサーバーが、持ち主の Update として他のサーバーのメンバーに送る。
+ * id はルームの URI に `/voice` を付けたもの。participants の id は参加者の identity (ユーザーの URI)
  */
 export interface IChatRoomVoiceState extends IObject {
 	type: 'ChatRoomVoiceState';
@@ -397,14 +386,12 @@ export interface IChatRoomVoiceState extends IObject {
 export const isCreate = (object: IObject): object is ICreate => getApType(object) === 'Create';
 export const isDelete = (object: IObject): object is IDelete => getApType(object) === 'Delete';
 export const isUpdate = (object: IObject): object is IUpdate => getApType(object) === 'Update';
-export const isRead = (object: IObject): object is IRead => getApType(object) === 'Read';
 export const isUndo = (object: IObject): object is IUndo => getApType(object) === 'Undo';
 export const isFollow = (object: IObject): object is IFollow => getApType(object) === 'Follow';
 export const isAccept = (object: IObject): object is IAccept => getApType(object) === 'Accept';
 export const isReject = (object: IObject): object is IReject => getApType(object) === 'Reject';
 export const isAdd = (object: IObject): object is IAdd => getApType(object) === 'Add';
 export const isRemove = (object: IObject): object is IRemove => getApType(object) === 'Remove';
-export const isInvite = (object: IObject): object is IInvite => getApType(object) === 'Invite';
 export const isLike = (object: IObject): object is ILike => {
 	const type = getApType(object);
 	return type != null && ['Like', 'EmojiReaction', 'EmojiReact'].includes(type);
@@ -413,5 +400,6 @@ export const isAnnounce = (object: IObject): object is IAnnounce => getApType(ob
 export const isBlock = (object: IObject): object is IBlock => getApType(object) === 'Block';
 export const isFlag = (object: IObject): object is IFlag => getApType(object) === 'Flag';
 export const isMove = (object: IObject): object is IMove => getApType(object) === 'Move';
+export const isInvite = (object: IObject): object is IInvite => getApType(object) === 'Invite';
 export const isJoin = (object: IObject): object is IJoin => getApType(object) === 'Join';
 export const isNote = (object: IObject): object is IPost => getApType(object) === 'Note';

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { toRaw } from 'vue';
-import type { NoteCleanupCondition as Condition } from 'misskey-js/entities.js';
+import type { NoteCleanupCondition as Condition } from 'cherrypick-js/entities.js';
 import { deepEqual } from '@/utility/deep-equal.js';
 
 const ids = new WeakMap<object, string>();

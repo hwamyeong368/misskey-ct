@@ -4,7 +4,7 @@
  */
 
 import RE2 from 're2';
-import * as mfm from 'mfm-js';
+import * as mfm from 'mfc-js';
 import { Inject, Injectable } from '@nestjs/common';
 import ms from 'ms';
 import { extractCustomEmojisFromMfm } from '@/misc/extract-custom-emojis-from-mfm.js';
@@ -168,7 +168,6 @@ export const paramDef = {
 				flipH: { type: 'boolean', nullable: true },
 				offsetX: { type: 'number', nullable: true, maximum: 0.25, minimum: -0.25 },
 				offsetY: { type: 'number', nullable: true, maximum: 0.25, minimum: -0.25 },
-				// arti: from CherryPick (same ranges as CherryPick's i/update and RemoteAvatarDecorationService)
 				scale: { type: 'number', nullable: true, maximum: 1.5, minimum: 0.5 },
 				opacity: { type: 'number', nullable: true, maximum: 1, minimum: 0.1 },
 			},
@@ -194,7 +193,6 @@ export const paramDef = {
 		publicReactions: { type: 'boolean' },
 		carefulBot: { type: 'boolean' },
 		autoAcceptFollowed: { type: 'boolean' },
-		notificationRequestsEnabled: { type: 'boolean' },
 		followApprovalLocalSeconds: { type: 'integer', nullable: true, minimum: 0, maximum: FOLLOW_APPROVAL_MAX_SECONDS },
 		followApprovalRemoteSeconds: { type: 'integer', nullable: true, minimum: 0, maximum: FOLLOW_APPROVAL_MAX_SECONDS },
 		noCrawle: { type: 'boolean' },
@@ -211,8 +209,9 @@ export const paramDef = {
 		autoDeleteNoteFiles: { type: 'boolean' },
 		followingVisibility: { type: 'string', enum: ['public', 'followers', 'private'] },
 		followersVisibility: { type: 'string', enum: ['public', 'followers', 'private'] },
-		bridgeHomeVisibility: { type: 'boolean' },
 		chatScope: { type: 'string', enum: ['everyone', 'followers', 'following', 'mutual', 'none'] },
+		bridgeHomeVisibility: { type: 'boolean' },
+		noteVisibilityLimit: { type: 'string', enum: ['none', 'home', 'followers'] },
 		pinnedPageId: { type: 'string', format: 'misskey:id', nullable: true },
 		mutedWords: muteWords,
 		hardMutedWords: muteWords,
@@ -235,6 +234,7 @@ export const paramDef = {
 				scheduledNotePostFailed: notificationRecieveConfig,
 				receiveFollowRequest: notificationRecieveConfig,
 				followRequestAccepted: notificationRecieveConfig,
+				groupInvited: notificationRecieveConfig,
 				roleAssigned: notificationRecieveConfig,
 				chatRoomInvitationReceived: notificationRecieveConfig,
 				achievementEarned: notificationRecieveConfig,
@@ -251,6 +251,8 @@ export const paramDef = {
 			uniqueItems: true,
 			items: { type: 'string' },
 		},
+		setFederationAvatarShape: { type: 'boolean', nullable: true },
+		isSquareAvatars: { type: 'boolean', nullable: true },
 	},
 } as const;
 
@@ -289,9 +291,9 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 		private avatarDecorationService: AvatarDecorationService,
 		private utilityService: UtilityService,
 	) {
-		super(meta, paramDef, async (ps, _user, token) => {
+		super(meta, paramDef, async (ps, _user, token, flashToken) => {
 			const user = await this.usersRepository.findOneByOrFail({ id: _user.id }) as MiLocalUser;
-			const isSecure = token == null;
+			const isSecure = token == null && flashToken == null;
 
 			const updates = {} as Partial<MiUser>;
 			const profileUpdates = {} as Partial<MiUserProfile>;
@@ -374,7 +376,6 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 			if (typeof ps.isBot === 'boolean') updates.isBot = ps.isBot;
 			if (typeof ps.carefulBot === 'boolean') profileUpdates.carefulBot = ps.carefulBot;
 			if (typeof ps.autoAcceptFollowed === 'boolean') profileUpdates.autoAcceptFollowed = ps.autoAcceptFollowed;
-			if (typeof ps.notificationRequestsEnabled === 'boolean') profileUpdates.notificationRequestsEnabled = ps.notificationRequestsEnabled;
 			if (ps.followApprovalLocalSeconds !== undefined) profileUpdates.followApprovalLocalSeconds = ps.followApprovalLocalSeconds;
 			if (ps.followApprovalRemoteSeconds !== undefined) profileUpdates.followApprovalRemoteSeconds = ps.followApprovalRemoteSeconds;
 			if (typeof ps.noCrawle === 'boolean') profileUpdates.noCrawle = ps.noCrawle;
@@ -393,6 +394,7 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 			if (typeof ps.autoSensitive === 'boolean') profileUpdates.autoSensitive = ps.autoSensitive;
 			if (typeof ps.autoDeleteNoteFiles === 'boolean') profileUpdates.autoDeleteNoteFiles = ps.autoDeleteNoteFiles;
 			if (typeof ps.bridgeHomeVisibility === 'boolean') profileUpdates.bridgeHomeVisibility = ps.bridgeHomeVisibility;
+			if (ps.noteVisibilityLimit !== undefined) profileUpdates.noteVisibilityLimit = ps.noteVisibilityLimit;
 			if (ps.emailNotificationTypes !== undefined) profileUpdates.emailNotificationTypes = ps.emailNotificationTypes;
 
 			if (ps.avatarId) {
@@ -504,6 +506,15 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 
 				updates.alsoKnownAs = newAlsoKnownAs.size > 0 ? Array.from(newAlsoKnownAs) : null;
 			}
+
+			if (typeof ps.setFederationAvatarShape === 'boolean') {
+				if (ps.setFederationAvatarShape) {
+					policies ??= await this.roleService.getUserPolicies(user.id);
+					if (!policies.canSetFederationAvatarShape) throw new ApiError(meta.errors.restrictedByRole);
+				}
+				updates.setFederationAvatarShape = ps.setFederationAvatarShape;
+			}
+			if (typeof ps.isSquareAvatars === 'boolean') updates.isSquareAvatars = ps.isSquareAvatars;
 
 			//#region emojis/tags
 

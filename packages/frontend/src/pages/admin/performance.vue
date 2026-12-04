@@ -63,9 +63,17 @@ SPDX-License-Identifier: AGPL-3.0-only
 				</SearchMarker>
 
 				<SearchMarker>
+					<div class="_panel" style="padding: 16px;">
+						<MkSwitch v-model="doNotSendNotificationEmailsForAbuseReport" @change="onChange_doNotSendNotificationEmailsForAbuseReport">
+							<template #label><SearchLabel>{{ i18n.ts.doNotSendNotificationEmailsForAbuseReport }}</SearchLabel></template>
+						</MkSwitch>
+					</div>
+				</SearchMarker>
+
+				<SearchMarker>
 					<MkFolder :defaultOpen="true">
 						<template #icon><SearchIcon><i class="ti ti-bolt"></i></SearchIcon></template>
-						<template #label><SearchLabel>Misskey® Fan-out Timeline Technology™ (FTT)</SearchLabel></template>
+						<template #label><SearchLabel>CherryPick® Fan-out Timeline Technology™ (FTT)</SearchLabel></template>
 						<template v-if="fttForm.savedState.enableFanoutTimeline" #suffix>Enabled</template>
 						<template v-else #suffix>Disabled</template>
 						<template v-if="fttForm.modified.value" #footer>
@@ -122,7 +130,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 				<SearchMarker>
 					<MkFolder :defaultOpen="true">
 						<template #icon><SearchIcon><i class="ti ti-bolt"></i></SearchIcon></template>
-						<template #label><SearchLabel>Misskey® Reactions Boost Technology™ (RBT)</SearchLabel></template>
+						<template #label><SearchLabel>CherryPick® Reactions Boost Technology™ (RBT)</SearchLabel></template>
 						<template v-if="rbtForm.savedState.enableReactionsBuffering" #suffix>Enabled</template>
 						<template v-else #suffix>Disabled</template>
 						<template v-if="rbtForm.modified.value" #footer>
@@ -198,6 +206,7 @@ const enableChartsForRemoteUser = ref(meta.enableChartsForRemoteUser);
 const enableStatsForFederatedInstances = ref(meta.enableStatsForFederatedInstances);
 const enableChartsForFederatedInstances = ref(meta.enableChartsForFederatedInstances);
 const showRoleBadgesOfRemoteUsers = ref(meta.showRoleBadgesOfRemoteUsers);
+const doNotSendNotificationEmailsForAbuseReport = ref(meta.doNotSendNotificationEmailsForAbuseReport);
 
 function onChange_enableServerMachineStats(value: boolean) {
 	os.apiWithDialog('admin/update-meta', {
@@ -242,6 +251,14 @@ function onChange_enableChartsForFederatedInstances(value: boolean) {
 function onChange_showRoleBadgesOfRemoteUsers(value: boolean) {
 	os.apiWithDialog('admin/update-meta', {
 		showRoleBadgesOfRemoteUsers: value,
+	}).then(() => {
+		fetchInstance(true);
+	});
+}
+
+function onChange_doNotSendNotificationEmailsForAbuseReport(value: boolean) {
+	os.apiWithDialog('admin/update-meta', {
+		doNotSendNotificationEmailsForAbuseReport: value,
 	}).then(() => {
 		fetchInstance(true);
 	});

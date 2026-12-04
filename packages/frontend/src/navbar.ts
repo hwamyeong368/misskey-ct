@@ -90,6 +90,12 @@ export const navbarItemDef = reactive<{
 		show: computed(() => $i != null),
 		to: '/my/lists',
 	},
+	groups: {
+		title: i18n.ts.groups,
+		icon: 'ti ti-users',
+		show: computed(() => $i != null),
+		to: '/my/groups',
+	},
 	antennas: {
 		title: i18n.ts.antennas,
 		icon: 'ti ti-antenna',
@@ -143,7 +149,7 @@ export const navbarItemDef = reactive<{
 		to: '/my/achievements',
 	},
 	games: {
-		title: 'Misskey Games',
+		title: 'CherryPick Games',
 		icon: 'ti ti-device-gamepad',
 		to: '/games',
 	},
@@ -152,8 +158,15 @@ export const navbarItemDef = reactive<{
 		icon: 'ti ti-devices',
 		action: (ev) => {
 			os.popupMenu([{
-				text: i18n.ts.default,
-				active: ui === 'default' || ui === null,
+				text: 'Friendly',
+				active: ui === 'friendly' || ui === null,
+				action: () => {
+					miLocalStorage.setItem('ui', 'friendly');
+					unisonReload();
+				},
+			}, {
+				text: 'Misskey',
+				active: ui === 'default',
 				action: () => {
 					miLocalStorage.setItem('ui', 'default');
 					unisonReload();
@@ -165,6 +178,29 @@ export const navbarItemDef = reactive<{
 					miLocalStorage.setItem('ui', 'deck');
 					unisonReload();
 				},
+			}], ev.currentTarget ?? ev.target);
+		},
+	},
+	help: {
+		title: i18n.ts.help,
+		icon: 'ti ti-help-circle',
+		action: (ev) => {
+			os.popupMenu([{
+				type: 'a',
+				text: i18n.ts.document,
+				icon: 'ti ti-bulb',
+				href: 'https://misskey-hub.net/docs/for-users/',
+				target: '_blank',
+			}, {
+				type: 'link',
+				text: i18n.ts._mfc.cheatSheet,
+				icon: 'ti ti-help-circle',
+				to: '/mfc-cheat-sheet',
+			}, {
+				type: 'link',
+				text: i18n.ts._keyboardShortCut.list,
+				icon: 'ti ti-keyboard',
+				to: '/keyboard-shortcuts',
 			}], ev.currentTarget ?? ev.target);
 		},
 	},

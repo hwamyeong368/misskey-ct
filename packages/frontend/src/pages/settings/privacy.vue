@@ -72,6 +72,13 @@ SPDX-License-Identifier: AGPL-3.0-only
 			</MkSwitch>
 		</SearchMarker>
 
+		<SearchMarker :keywords="['note', 'visibility', 'limit', 'privacy']">
+			<MkSelect v-model="noteVisibilityLimit" :items="noteVisibilityLimitDef" :disabled="savingNoteVisibilityLimit" @update:modelValue="saveNoteVisibilityLimit">
+				<template #label><SearchLabel>{{ i18n.ts._noteVisibilityLimit.label }}</SearchLabel></template>
+				<template #caption><SearchText>{{ i18n.ts._noteVisibilityLimit.description }}</SearchText></template>
+			</MkSelect>
+		</SearchMarker>
+
 		<SearchMarker :keywords="['following', 'visibility']">
 			<MkSelect v-model="followingVisibility" :items="followingVisibilityDef" @update:modelValue="save()">
 				<template #label><SearchLabel>{{ i18n.ts.followingVisibility }}</SearchLabel></template>
@@ -82,16 +89,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<MkSelect v-model="followersVisibility" :items="followersVisibilityDef" @update:modelValue="save()">
 				<template #label><SearchLabel>{{ i18n.ts.followersVisibility }}</SearchLabel></template>
 			</MkSelect>
-		</SearchMarker>
-
-		<SearchMarker :keywords="['bluesky', 'bridge', 'note', 'visibility']">
-			<MkSwitch v-model="bridgeHomeVisibility" @update:modelValue="save()">
-				<template #label><SearchLabel>{{ i18n.ts.bridgeHomeVisibility }}</SearchLabel></template>
-				<template #caption>
-					<div>{{ i18n.ts.bridgeHomeVisibilityDescription1 }}</div>
-					<div><i class="ti ti-alert-triangle" style="color: var(--MI_THEME-warn);"></i> {{ i18n.ts.bridgeHomeVisibilityDescription2 }}</div>
-				</template>
-			</MkSwitch>
 		</SearchMarker>
 
 		<SearchMarker :keywords="['online', 'status']">
@@ -122,6 +119,16 @@ SPDX-License-Identifier: AGPL-3.0-only
 			</MkSwitch>
 		</SearchMarker>
 
+		<SearchMarker :keywords="['bluesky', 'bridge', 'note', 'visibility']">
+			<MkSwitch v-model="bridgeHomeVisibility" @update:modelValue="save()">
+				<template #label><SearchLabel>{{ i18n.ts.bridgeHomeVisibility }}</SearchLabel></template>
+				<template #caption>
+					<div><SearchText>{{ i18n.ts.bridgeHomeVisibilityDescription1 }}</SearchText></div>
+					<div><i class="ti ti-alert-triangle" style="color: var(--MI_THEME-warn);"></i> <SearchText>{{ i18n.ts.bridgeHomeVisibilityDescription2 }}</SearchText></div>
+				</template>
+			</MkSwitch>
+		</SearchMarker>
+
 		<SearchMarker :keywords="['chat']">
 			<FormSection>
 				<template #label><SearchLabel>{{ i18n.ts.directMessage }}</SearchLabel></template>
@@ -131,7 +138,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<SearchMarker :keywords="['chat']">
 						<MkSelect v-model="chatScope" :items="chatScopeDef" @update:modelValue="save()">
 							<template #label><SearchLabel>{{ i18n.ts._chat.chatAllowedUsers }}</SearchLabel></template>
-							<template #caption>{{ i18n.ts._chat.chatAllowedUsers_note }}</template>
+							<template #caption><SearchText>{{ i18n.ts._chat.chatAllowedUsers_note }}</SearchText></template>
 						</MkSelect>
 					</SearchMarker>
 				</div>
@@ -147,8 +154,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 						<MkSwitch :modelValue="requireSigninToViewContents" @update:modelValue="update_requireSigninToViewContents">
 							<template #label><SearchLabel>{{ i18n.ts._accountSettings.requireSigninToViewContents }}</SearchLabel></template>
 							<template #caption>
-								<div>{{ i18n.ts._accountSettings.requireSigninToViewContentsDescription1 }}</div>
-								<div><i class="ti ti-alert-triangle" style="color: var(--MI_THEME-warn);"></i> {{ i18n.ts._accountSettings.requireSigninToViewContentsDescription2 }}</div>
+								<div><SearchText>{{ i18n.ts._accountSettings.requireSigninToViewContentsDescription1 }}</SearchText></div>
+								<div><i class="ti ti-alert-triangle" style="color: var(--MI_THEME-warn);"></i> <SearchText>{{ i18n.ts._accountSettings.requireSigninToViewContentsDescription2 }}</SearchText></div>
 							</template>
 						</MkSwitch>
 					</SearchMarker>
@@ -369,6 +376,34 @@ const makeNotesFollowersOnlyBefore = ref($i.makeNotesFollowersOnlyBefore ?? null
 const makeNotesHiddenBefore = ref($i.makeNotesHiddenBefore ?? null);
 const hideOnlineStatus = ref($i.hideOnlineStatus);
 const publicReactions = ref($i.publicReactions);
+const bridgeHomeVisibility = ref($i.bridgeHomeVisibility);
+
+const {
+	model: noteVisibilityLimit,
+	def: noteVisibilityLimitDef,
+} = useMkSelect({
+	items: [
+		{ label: i18n.ts._noteVisibilityLimit.none, value: 'none' },
+		{ label: i18n.ts._visibility.home, value: 'home' },
+		{ label: i18n.ts._visibility.followers, value: 'followers' },
+	],
+	initialValue: $i.noteVisibilityLimit ?? 'none',
+});
+
+const savingNoteVisibilityLimit = ref(false);
+
+async function saveNoteVisibilityLimit() {
+	savingNoteVisibilityLimit.value = true;
+	try {
+		const updated = await os.apiWithDialog('i/update', { noteVisibilityLimit: noteVisibilityLimit.value });
+		$i.noteVisibilityLimit = updated.noteVisibilityLimit;
+	} catch {
+		noteVisibilityLimit.value = $i.noteVisibilityLimit ?? 'none';
+	} finally {
+		savingNoteVisibilityLimit.value = false;
+	}
+}
+
 const {
 	model: followingVisibility,
 	def: followingVisibilityDef,
@@ -391,7 +426,6 @@ const {
 	],
 	initialValue: $i.followersVisibility,
 });
-const bridgeHomeVisibility = ref($i.bridgeHomeVisibility);
 const {
 	model: chatScope,
 	def: chatScopeDef,
@@ -541,8 +575,8 @@ function save() {
 		publicReactions: !!publicReactions.value,
 		followingVisibility: followingVisibility.value,
 		followersVisibility: followersVisibility.value,
-		bridgeHomeVisibility: !!bridgeHomeVisibility.value,
 		chatScope: chatScope.value,
+		bridgeHomeVisibility: !!bridgeHomeVisibility.value,
 	});
 }
 

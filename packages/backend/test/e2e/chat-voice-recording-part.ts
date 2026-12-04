@@ -9,7 +9,7 @@ import * as assert from 'assert';
 import { readFile } from 'node:fs/promises';
 import { beforeAll, describe, test } from 'vitest';
 import { api, castAsError, relativeFetch, role, signup } from '../utils.js';
-import type * as misskey from 'misskey-js';
+import type * as misskey from 'cherrypick-js';
 
 let root: misskey.entities.SignupResponse;
 

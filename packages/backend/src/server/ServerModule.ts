@@ -9,6 +9,8 @@ import { CoreModule } from '@/core/CoreModule.js';
 import { ApiCallService } from './api/ApiCallService.js';
 import { FileServerService } from './FileServerService.js';
 import { HealthServerService } from './HealthServerService.js';
+import { LiveKitServerService } from './LiveKitServerService.js';
+import { RecordingDownloadServerService } from './RecordingDownloadServerService.js';
 import { NodeinfoServerService } from './NodeinfoServerService.js';
 import { ServerService } from './ServerService.js';
 import { WellKnownServerService } from './WellKnownServerService.js';
@@ -31,6 +33,7 @@ import { FeedService } from './web/FeedService.js';
 import { UrlPreviewService } from './web/UrlPreviewService.js';
 import { ClientLoggerService } from './web/ClientLoggerService.js';
 import { OAuth2ProviderService } from './oauth/OAuth2ProviderService.js';
+import { mastodonProviders } from './api/mastodon/providers.js';
 
 import MainStreamConnection from '@/server/api/stream/Connection.js';
 import { MainChannel } from './api/stream/channels/main.js';
@@ -54,6 +57,7 @@ import { ReversiChannel } from './api/stream/channels/reversi.js';
 import { ReversiGameChannel } from './api/stream/channels/reversi-game.js';
 import { NoteStreamingHidingService } from './api/stream/NoteStreamingHidingService.js';
 import { SigninWithPasskeyApiService } from './api/SigninWithPasskeyApiService.js';
+import { BubbleTimelineChannel } from './api/stream/channels/bubble-timeline.js';
 
 @Module({
 	imports: [
@@ -66,6 +70,8 @@ import { SigninWithPasskeyApiService } from './api/SigninWithPasskeyApiService.j
 		HtmlTemplateService,
 		FeedService,
 		HealthServerService,
+		LiveKitServerService,
+		RecordingDownloadServerService,
 		UrlPreviewService,
 		ActivityPubServerService,
 		FileServerService,
@@ -108,6 +114,8 @@ import { SigninWithPasskeyApiService } from './api/SigninWithPasskeyApiService.j
 		NoteStreamingHidingService,
 		OpenApiServerService,
 		OAuth2ProviderService,
+		BubbleTimelineChannel,
+		...mastodonProviders,
 	],
 	exports: [
 		ServerService,

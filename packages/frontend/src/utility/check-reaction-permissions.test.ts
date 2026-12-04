@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, test } from 'vitest';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 
 import { checkReactionPermissions } from './check-reaction-permissions.js';
 

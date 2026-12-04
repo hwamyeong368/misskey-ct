@@ -19,7 +19,7 @@ export const packedFederationInstanceSchema = {
 		host: {
 			type: 'string',
 			optional: false, nullable: false,
-			example: 'misskey.example.com',
+			example: 'cherrypick.example.com',
 		},
 		usersCount: {
 			type: 'number',
@@ -57,7 +57,7 @@ export const packedFederationInstanceSchema = {
 		softwareName: {
 			type: 'string',
 			optional: false, nullable: true,
-			example: 'misskey',
+			example: 'cherrypick',
 		},
 		softwareVersion: {
 			type: 'string',

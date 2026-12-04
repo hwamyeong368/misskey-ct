@@ -6,14 +6,18 @@
 import type { Config } from '@/config.js';
 
 export const comment = `<!--
-  _____ _         _
- |     |_|___ ___| |_ ___ _ _
- | | | | |_ -|_ -| '_| -_| | |
- |_|_|_|_|___|___|_,_|___|_  |
-                         |___|
- Thank you for using Misskey!
+   _____ _                          _____ _      _
+  / ____| |                        |  __ (_)    | |
+ | |    | |__   ___ _ __ _ __ _   _| |__) |  ___| | __
+ | |    | '_ \\ / _ \\ '__| '__| | | |  ___/ |/ __| |/ /
+ | |____| | | |  __/ |  | |  | |_| | |   | | (__|   <
+  \\_____|_| |_|\\___|_|  |_|   \\__, |_|   |_|\\___|_|\\_\\
+                               __/ |
+                              |___/
+
+ Thank you for using CherryPick!
  If you are reading this message... how about joining the development?
- https://github.com/misskey-dev/misskey
+ https://github.com/chalkpe/cherrypick
 
 -->`;
 
@@ -21,6 +25,7 @@ export const defaultDescription = '✨🌎✨ A interplanetary communication pla
 
 export type MinimumCommonData = {
 	version: string;
+	basedMisskeyVersion: string;
 	config: Config;
 };
 
@@ -39,6 +44,7 @@ export type CommonData = MinimumCommonData & {
 	serverErrorImageUrl: string;
 	infoImageUrl: string;
 	notFoundImageUrl: string;
+	youBlockedImageUrl: string;
 	instanceUrl: string;
 	now: number;
 	federationEnabled: boolean;
@@ -52,6 +58,7 @@ export type CommonData = MinimumCommonData & {
 	customCssHash?: string | null;
 	metaJson?: string;
 	clientCtxJson?: string;
+	customSplashText: string[] | null;
 };
 
 export type CommonPropsMinimum<T = Record<string, any>> = MinimumCommonData & T;

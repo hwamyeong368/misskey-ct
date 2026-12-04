@@ -3,13 +3,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 
 type DragDataMap = {
 	driveFiles: Misskey.entities.DriveFile[];
 	driveFolders: Misskey.entities.DriveFolder[];
 	deckColumn: string;
-	MkDraggable: { item: { id: string }; instanceId: string; group: string; };
+	MkDraggable: { item: { id: string }; instanceId: string; group: string; confined?: boolean; };
 };
 
 // NOTE: dataTransfer の format は大文字小文字区別されないっぽいので toLowerCase が必要
@@ -21,7 +21,7 @@ export function setDragData<T extends keyof DragDataMap>(
 ) {
 	if (event.dataTransfer == null) return;
 
-	event.dataTransfer.setData(`misskey/${type}`.toLowerCase(), JSON.stringify(data));
+	event.dataTransfer.setData(`cherrypick/${type}`.toLowerCase(), JSON.stringify(data));
 }
 
 export function setPlainDragData(
@@ -39,7 +39,7 @@ export function getDragData<T extends keyof DragDataMap>(
 ): DragDataMap[T] | null {
 	if (event.dataTransfer == null) return null;
 
-	const data = event.dataTransfer.getData(`misskey/${type}`.toLowerCase());
+	const data = event.dataTransfer.getData(`cherrypick/${type}`.toLowerCase());
 	if (data == null || data === '') return null;
 
 	return JSON.parse(data);
@@ -62,8 +62,7 @@ export function checkDragDataType(
 ): boolean {
 	if (event.dataTransfer == null) return false;
 
-	const dataType = event.dataTransfer.types[0];
-	if (dataType == null || dataType === '') return false;
-
-	return types.some((type) => `misskey/${type}`.toLowerCase() === dataType.toLowerCase());
+	// ブラウザは一度のドラッグに複数の形式を載せる (text/plain など) ので、先頭だけでなく全部を見る
+	const wanted = types.map((type) => `cherrypick/${type}`.toLowerCase());
+	return Array.from(event.dataTransfer.types).some((dataType) => wanted.includes(dataType.toLowerCase()));
 }

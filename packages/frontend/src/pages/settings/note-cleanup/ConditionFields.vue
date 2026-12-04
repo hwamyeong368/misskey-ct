@@ -46,7 +46,7 @@ import { ref } from 'vue';
 import { ageUnit, flagNames, targetNames } from './labels.js';
 import ReferencePicker from './ReferencePicker.vue';
 import { vSelectLabel } from './select-label.js';
-import type { NoteCleanupCondition as Condition } from 'misskey-js/entities.js';
+import type { NoteCleanupCondition as Condition } from 'cherrypick-js/entities.js';
 import MkInput from '@/components/MkInput.vue';
 import MkSelect from '@/components/MkSelect.vue';
 import MkTextarea from '@/components/MkTextarea.vue';

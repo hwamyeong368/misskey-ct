@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { inject, isRef, onActivated, onBeforeUnmount, provide, ref, toValue, watch } from 'vue';
 import { DI } from './di.js';
 import type { MaybeRefOrGetter, Ref } from 'vue';
@@ -18,6 +18,7 @@ export type PageMetadata = {
 	roomAvatar?: Misskey.entities.ChatRoom | null;
 	userName?: Misskey.entities.User | null;
 	needWideArea?: boolean;
+	mobileFooterInFlow?: boolean;
 };
 
 type PageMetadataGetter = () => PageMetadata;

@@ -18,6 +18,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<XThemePreviewing v-if="isThemePreviewMode"/>
 			<XAnnouncements v-if="$i"/>
 			<XStatusBars/>
+			<!-- モバイルでは通話バーがここ (カラムの上) に入る -->
 			<XVoiceCallBarSlot kind="top"/>
 			<div :class="$style.columnsWrapper">
 				<!-- passive: https://bugs.webkit.org/show_bug.cgi?id=281300 -->
@@ -87,7 +88,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { defineAsyncComponent, ref, useTemplateRef } from 'vue';
+import { defineAsyncComponent, ref, useTemplateRef, onUnmounted } from 'vue';
 import XCommon from './_common_/common.vue';
 import { genId } from '@/utility/id.js';
 import XSidebar from '@/ui/_common_/navbar.vue';
@@ -97,6 +98,7 @@ import XTitlebar from '@/ui/_common_/titlebar.vue';
 import XPreferenceRestore from '@/ui/_common_/PreferenceRestore.vue';
 import XReloadSuggestion from '@/ui/_common_/ReloadSuggestion.vue';
 import XThemePreviewing from '@/ui/_common_/ThemePreviewing.vue';
+import XVoiceCallBarSlot from '@/ui/_common_/voice-call-bar-slot.vue';
 import * as os from '@/os.js';
 import { $i } from '@/i.js';
 import { i18n } from '@/i18n.js';
@@ -124,9 +126,9 @@ import { shouldSuggestRestoreBackup } from '@/preferences/utility.js';
 import { shouldSuggestReload } from '@/utility/reload-suggest.js';
 import { startTour } from '@/utility/tour.js';
 import { closeTip } from '@/tips.js';
+import { haptic } from '@/utility/haptic.js';
 
 const XStatusBars = defineAsyncComponent(() => import('@/ui/_common_/statusbars.vue'));
-const XVoiceCallBarSlot = defineAsyncComponent(() => import('@/ui/_common_/voice-call-bar-slot.vue'));
 const XAnnouncements = defineAsyncComponent(() => import('@/ui/_common_/announcements.vue'));
 
 const columnComponents = {
@@ -155,9 +157,11 @@ mainRouter.navHook = (path, flag): boolean => {
 };
 
 const isMobile = ref(window.innerWidth <= 500);
-window.addEventListener('resize', () => {
+const handleResize = () => {
 	isMobile.value = window.innerWidth <= 500;
-});
+};
+
+window.addEventListener('resize', handleResize);
 
 // ポインターイベント非対応用に初期値はUAから出す
 const snapScroll = ref(deviceKind === 'smartphone' || deviceKind === 'tablet');
@@ -174,6 +178,8 @@ watch(route, () => {
 */
 
 function showSettings() {
+	haptic();
+
 	os.pageWindow('/settings/deck');
 }
 
@@ -183,6 +189,8 @@ const settingsButtonEl = useTemplateRef('settingsButtonEl');
 const swicthProfileButtonEl = useTemplateRef('swicthProfileButtonEl');
 
 async function addColumn(ev: PointerEvent) {
+	haptic();
+
 	const { canceled, result: column } = await os.select({
 		title: i18n.ts._deck.addColumn,
 		items: columnTypes.filter(column => column !== 'chat' || $i == null || $i.policies.chatAvailability !== 'unavailable').map(column => ({
@@ -262,6 +270,11 @@ function showTour() {
 
 window.document.documentElement.style.overflowY = 'hidden';
 window.document.documentElement.style.scrollBehavior = 'auto';
+
+onUnmounted(() => {
+	window.removeEventListener('resize', handleResize);
+	window.document.removeEventListener('pointerdown', pointerEvent);
+});
 </script>
 
 <style lang="scss" module>

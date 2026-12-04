@@ -5,7 +5,7 @@
 
 import { apiUrl } from '@@/js/config.js';
 import type { App } from 'vue';
-import type * as Misskey from 'misskey-js';
+import type * as Misskey from 'cherrypick-js';
 
 /** 中継元のアドレスや利用者を特定できるHTTPヘッダー名の断片 */
 const PEER_IDENTIFYING_HEADER_SNIPPETS = ['forwarded', '-ip', 'remote-', 'via', '-user'];

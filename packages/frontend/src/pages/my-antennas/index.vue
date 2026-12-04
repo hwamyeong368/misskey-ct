@@ -9,8 +9,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<div>
 			<MkResult v-if="antennas.length === 0" type="empty"/>
 
-			<MkButton type="routerLink" to="/my/antennas/create" primary :class="$style.add"><i class="ti ti-plus"></i> {{ i18n.ts.add }}</MkButton>
-
 			<div v-if="antennas.length > 0" class="_gaps">
 				<MkA v-for="antenna in antennas" :key="antenna.id" :class="$style.antenna" :to="`/timeline/antenna/${antenna.id}`">
 					<div class="name">{{ antenna.name }}</div>
@@ -23,10 +21,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { onActivated, computed } from 'vue';
-import MkButton from '@/components/MkButton.vue';
 import { i18n } from '@/i18n.js';
 import { definePage } from '@/page.js';
 import { antennasCache } from '@/cache.js';
+import { useRouter } from '@/router.js';
+
+const router = useRouter();
 
 const antennas = computed(() => antennasCache.value.value ?? []);
 
@@ -37,6 +37,12 @@ function _fetch_() {
 _fetch_();
 
 const headerActions = computed(() => [{
+	icon: 'ti ti-plus',
+	text: i18n.ts.add,
+	handler: () => {
+		router.push('/my/antennas/create');
+	},
+}, {
 	asFullButton: true,
 	icon: 'ti ti-refresh',
 	text: i18n.ts.reload,
@@ -59,10 +65,6 @@ onActivated(() => {
 </script>
 
 <style lang="scss" module>
-.add {
-	margin: 0 auto 16px auto;
-}
-
 .antenna {
 	display: block;
 	padding: 16px;

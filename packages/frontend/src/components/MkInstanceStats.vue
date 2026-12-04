@@ -48,6 +48,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<div class="title">Pub</div>
 					<canvas ref="pubDoughnutEl"></canvas>
 				</div>
+				<div class="soft">
+					<div class="title">Software</div>
+					<canvas ref="softwareDoughnutEl"></canvas>
+				</div>
 			</div>
 		</div>
 	</MkFoldableSection>
@@ -166,6 +170,7 @@ const {
 
 const subDoughnutEl = useTemplateRef('subDoughnutEl');
 const pubDoughnutEl = useTemplateRef('pubDoughnutEl');
+const softwareDoughnutEl = useTemplateRef('softwareDoughnutEl');
 
 let subDoughnutChartInstance: Chart | null = null;
 let pubDoughnutChartInstance: Chart | null = null;
@@ -174,6 +179,9 @@ const { handler: externalTooltipHandler1 } = useChartTooltip({
 	position: 'middle',
 });
 const { handler: externalTooltipHandler2 } = useChartTooltip({
+	position: 'middle',
+});
+const { handler: externalTooltipHandler3 } = useChartTooltip({
 	position: 'middle',
 });
 
@@ -273,6 +281,26 @@ onMounted(() => {
 			pubDoughnutChartInstance = createDoughnut(pubDoughnutEl.value, externalTooltipHandler2, pubs);
 		}
 	});
+
+	misskeyApiGet('federation/remote-software', {}).then(fedStats => {
+		type ChartData = {
+			name: string,
+		color: string,
+			value: number,
+			onClick?: () => void,
+		}[];
+
+		const softwareData: ChartData = fedStats.map(x => ({
+			name: x.softwareName,
+			color: x.color ?? '#80808080',
+			value: x.count,
+			onClick: () => {},
+		}));
+
+		const sortedSoftwareData = softwareData.sort((a, b) => a.value > b.value ? -1 : 1);
+
+		if (softwareDoughnutEl.value) createDoughnut(softwareDoughnutEl.value, externalTooltipHandler3, sortedSoftwareData);
+	});
 });
 
 onUnmounted(() => {
@@ -324,7 +352,7 @@ onUnmounted(() => {
 			display: flex;
 			gap: 16px;
 
-			> .sub, > .pub {
+			> .sub, > .pub, > .soft {
 				flex: 1;
 				min-width: 0;
 				position: relative;

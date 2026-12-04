@@ -10,7 +10,7 @@ import type { Ref } from 'vue';
 import type { CompleteInfo } from '@/components/MkAutocomplete.vue';
 import { popup } from '@/os.js';
 
-export type SuggestionType = 'chatChannel' | 'user' | 'hashtag' | 'emoji' | 'mfmTag' | 'mfmParam';
+export type SuggestionType = 'chatChannel' | 'user' | 'hashtag' | 'emoji' | 'mfmTag' | 'mfmParam' | 'htmlTag';
 
 type CompleteProps<T extends keyof CompleteInfo> = {
 	type: T;
@@ -63,7 +63,7 @@ export class Autocomplete {
 		this.textRef = textRef;
 		this.opening = false;
 		this.chatChannels = chatChannels;
-		this.onlyType = onlyType ?? ['user', 'hashtag', 'emoji', 'mfmTag', 'mfmParam'];
+		this.onlyType = onlyType ?? ['user', 'hashtag', 'emoji', 'mfmTag', 'mfmParam', 'htmlTag'];
 
 		this.attach();
 	}
@@ -98,12 +98,14 @@ export class Autocomplete {
 		const emojiIndex = text.lastIndexOf(':');
 		const mfmTagIndex = text.lastIndexOf('$');
 		const mfmParamIndex = text.lastIndexOf('.');
+		const htmlTagIndex = text.lastIndexOf('<');
 
 		const max = Math.max(
 			mentionIndex,
 			hashtagIndex,
 			emojiIndex,
-			mfmTagIndex);
+			mfmTagIndex,
+			htmlTagIndex);
 
 		if (max === -1) {
 			this.close();
@@ -116,6 +118,7 @@ export class Autocomplete {
 		const isHashtag = hashtagIndex !== -1;
 		const isMfmParam = mfmParamIndex !== -1 && afterLastMfmParam?.includes('.') && !afterLastMfmParam.includes(' ');
 		const isMfmTag = mfmTagIndex !== -1 && !isMfmParam;
+		const isHtmlTag = htmlTagIndex !== -1;
 		const isEmoji = emojiIndex !== -1 && text.split(/:[a-z0-9_+\-]+:/).pop()!.includes(':');
 		// :ok:などを🆗にするたいおぷ
 		const isEmojiCompleteToUnicode = !isEmoji && emojiIndex === text.length - 1;
@@ -196,6 +199,14 @@ export class Autocomplete {
 					tag: text.substring(mfmTagIndex + 2, mfmParamIndex),
 					params: mfmParam.split(','),
 				});
+				opened = true;
+			}
+		}
+
+		if (isHtmlTag && !opened && this.onlyType.includes('htmlTag')) {
+			const htmlTag = text.substring(htmlTagIndex + 1);
+			if (!htmlTag.includes(' ')) {
+				this.open('htmlTag', htmlTag.replace('<', ''));
 				opened = true;
 			}
 		}
@@ -388,6 +399,49 @@ export class Autocomplete {
 			nextTick(() => {
 				this.textarea.focus();
 				const pos = trimmedBefore.length + (props.value.length + 1);
+				this.textarea.setSelectionRange(pos, pos);
+			});
+		} else if (isCompleteType('htmlTag', props)) {
+			const source = this.text;
+
+			const before = source.substring(0, caret);
+			const trimmedBefore = before.substring(0, before.lastIndexOf('<'));
+			const after = source.substring(caret);
+
+			// 挿入
+			if (props.value === 'bold') this.text = `${trimmedBefore}<b>${after}</b>`;
+			if (props.value === 'strike') this.text = `${trimmedBefore}~~${after}~~`;
+			if (props.value === 'italic') this.text = `${trimmedBefore}<i>${after}</i>`;
+			if (props.value === 'small') this.text = `${trimmedBefore}<small>${after}</small>`;
+			if (props.value === 'center') this.text = `${trimmedBefore}<center>${after}</center>`;
+			if (props.value === 'plain') this.text = `${trimmedBefore}<plain>${after}</plain>`;
+			if (props.value === 'inlinecode') this.text = trimmedBefore + '`' + after + '`';
+			if (props.value === 'blockcode') this.text = trimmedBefore + '```' + '\n' + after + '\n' + '```';
+			if (props.value === 'mathinline') this.text = trimmedBefore + '\\(' + after + '\\)';
+			if (props.value === 'mathblock') this.text = trimmedBefore + '\\(' + after + '\\\\ \\)';
+
+			// キャレットを戻す
+			nextTick(() => {
+				this.textarea.focus();
+				const pos = trimmedBefore.length + (props.value.length + (
+					props.value.includes('bold')
+						? -1
+						: props.value.includes('strike')
+							?	-4
+							: props.value.includes('italic')
+								? -3
+								: props.value.includes('small') || props.value.includes('center') || props.value.includes('plain')
+									? 2
+									: props.value.includes('inlinecode')
+										? -9
+										: props.value.includes('blockcode')
+											? -5
+											: props.value.includes('mathinline')
+												? -8
+												: props.value.includes('mathblock')
+													? -7
+													: 3
+				));
 				this.textarea.setSelectionRange(pos, pos);
 			});
 		}

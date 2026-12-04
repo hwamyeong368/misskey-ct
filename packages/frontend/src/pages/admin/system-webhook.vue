@@ -8,12 +8,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<div class="_spacer" style="--MI_SPACER-w: 900px;">
 		<SearchMarker path="/admin/system-webhook" label="SystemWebhook" :keywords="['webhook']" icon="ti ti-webhook">
 			<div class="_gaps_m">
-				<SearchMarker>
-					<MkButton primary @click="onCreateWebhookClicked">
-						<i class="ti ti-plus"></i> <SearchLabel>{{ i18n.ts._webhookSettings.createWebhook }}</SearchLabel>
-					</MkButton>
-				</SearchMarker>
-
 				<FormSection>
 					<div class="_gaps">
 						<XItem v-for="item in webhooks" :key="item.id" :entity="item" @edit="onEditButtonClicked" @delete="onDeleteButtonClicked"/>
@@ -27,7 +21,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed, onMounted, ref } from 'vue';
-import { entities } from 'misskey-js';
+import { entities } from 'cherrypick-js';
 import XItem from './system-webhook.item.vue';
 import FormSection from '@/components/form/section.vue';
 import { definePage } from '@/page.js';
@@ -39,7 +33,13 @@ import * as os from '@/os.js';
 
 const webhooks = ref<entities.SystemWebhook[]>([]);
 
-const headerActions = computed(() => []);
+const headerActions = computed(() => [{
+	asFullButton: true,
+	icon: 'ti ti-plus',
+	text: i18n.ts._webhookSettings.createWebhook,
+	handler: onCreateWebhookClicked,
+}]);
+
 const headerTabs = computed(() => []);
 
 async function onCreateWebhookClicked() {
@@ -87,6 +87,6 @@ definePage(() => ({
 }));
 </script>
 
-<style module lang="scss">
+<style lang="scss" module>
 
 </style>

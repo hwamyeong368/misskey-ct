@@ -5,117 +5,294 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <div
-	v-if="!hardMuted && !hideByPlugin && muted === false"
+	v-if="!hardMuted && !hideByPlugin && muted === false && !isDeleted"
 	ref="rootEl"
 	v-hotkey="keymap"
 	:class="[$style.root, { [$style.showActionsOnlyHover]: prefer.s.showNoteActionsOnlyHover, [$style.skipRender]: prefer.s.skipNoteRender }]"
 	tabindex="0"
-	@click="nav($event, notePage(appearNote))"
 >
-	<MkNoteSub v-if="appearNote.replyId && !renoteCollapsed" :note="appearNote?.reply ?? null" :class="$style.replyTo"/>
 	<div v-if="pinned" :class="$style.tip"><i class="ti ti-pin"></i> {{ i18n.ts.pinnedNote }}</div>
-	<div v-if="isRenote" :class="$style.renote">
+	<div v-if="isRenote || (appearNote.reply && prefer.s.collapseReplies)" :class="$style.renote">
 		<div v-if="note.channel" :class="$style.colorBar" :style="{ background: note.channel.color }"></div>
-		<MkAvatar :class="$style.renoteAvatar" :user="note.user" link preview/>
-		<i class="ti ti-repeat" style="margin-right: 4px;"></i>
-		<I18n :src="i18n.ts.renotedBy" tag="span" :class="$style.renoteText">
-			<template #user>
-				<MkA v-user-preview="note.userId" :class="$style.renoteUserName" :to="userPage(note.user)" @click.stop>
+		<MkAvatar v-if="!prefer.s.hideAvatarsInNote" :class="$style.renoteAvatar" :user="note.user" link preview/>
+		<i :class="isRenote ? 'ti ti-repeat' : appearNote.reply ? 'ti ti-arrow-back-up' : ''" style="margin-right: 4px;"></i>
+		<I18n :src="isRenote ? i18n.ts.renotedBy : appearNote.reply ? i18n.ts.repliedBy : ''" tag="span" :class="$style.renoteText">
+			<template v-if="'user' in note && note.user" #user>
+				<MkA v-user-preview="note.userId" :class="$style.renoteUserName" :to="userPage(note.user)">
 					<MkUserName :user="note.user"/>
 				</MkA>
 			</template>
 		</I18n>
 		<div :class="$style.renoteInfo">
-			<button ref="renoteTime" :class="$style.renoteTime" class="_button" @mousedown.prevent="showRenoteMenu()">
-				<i class="ti ti-dots" :class="$style.renoteMenu"></i>
-				<MkTime :time="note.createdAt"/>
-			</button>
-			<span v-if="note.visibility !== 'public'" style="margin-left: 0.5em;" :title="i18n.ts._visibility[note.visibility]">
-				<i v-if="note.visibility === 'home'" class="ti ti-home"></i>
-				<i v-else-if="note.visibility === 'followers'" class="ti ti-lock"></i>
-				<i v-else-if="note.visibility === 'specified'" ref="specified" class="ti ti-mail"></i>
+			<span v-if="note.visibility !== 'public'" style="margin-right: 0.5em;">
+				<i v-if="note.visibility === 'home'" v-tooltip="i18n.ts._visibility[note.visibility]" class="ti ti-home"></i>
+				<i v-else-if="note.visibility === 'followers'" v-tooltip="i18n.ts._visibility[note.visibility]" class="ti ti-lock"></i>
+				<i v-else-if="note.visibility === 'specified'" ref="specified" v-tooltip="i18n.ts._visibility[note.visibility]" class="ti ti-mail"></i>
 			</span>
-			<span v-if="note.localOnly" style="margin-left: 0.5em;" :title="i18n.ts._visibility['disableFederation']"><i class="ti ti-rocket-off"></i></span>
-			<span v-if="note.channel" style="margin-left: 0.5em;" :title="note.channel.name"><i class="ti ti-device-tv"></i></span>
+			<span v-if="note.reactionAcceptance != null" style="margin-right: 0.5em;" :class="{ [$style.danger]: ['nonSensitiveOnly', 'nonSensitiveOnlyForLocalLikeOnlyForRemote', 'likeOnly'].includes(<string>note.reactionAcceptance) }" :title="i18n.ts.reactionAcceptance">
+				<i v-if="note.reactionAcceptance === 'likeOnlyForRemote'" v-tooltip="i18n.ts.likeOnlyForRemote" class="ti ti-heart-plus"></i>
+				<i v-else-if="note.reactionAcceptance === 'nonSensitiveOnly'" v-tooltip="i18n.ts.nonSensitiveOnly" class="ti ti-icons"></i>
+				<i v-else-if="note.reactionAcceptance === 'nonSensitiveOnlyForLocalLikeOnlyForRemote'" v-tooltip="i18n.ts.nonSensitiveOnlyForLocalLikeOnlyForRemote" class="ti ti-heart-plus"></i>
+				<i v-else-if="note.reactionAcceptance === 'likeOnly'" v-tooltip="i18n.ts.likeOnly" class="ti ti-heart"></i>
+			</span>
+			<span v-if="note.localOnly" style="margin-right: 0.5em;"><i v-tooltip="i18n.ts._visibility['disableFederation']" class="ti ti-rocket-off"></i></span>
+			<span
+				v-if="note.deliveryTargets"
+				v-tooltip="`${i18n.ts._deliveryTargetControl[note.deliveryTargets.mode === 'include' ? 'deliveryTargetsInclude' : 'deliveryTargetsExclude'] + ':' + (note.deliveryTargets.hosts?.length ? '\n' + note.deliveryTargets.hosts.join('\n') : '\n' + i18n.ts.none)}`"
+				style="margin-right: 0.5em;"
+			>
+				<i :class="note.deliveryTargets.mode === 'include' ? 'ti ti-truck' : 'ti ti-truck-filled'"></i>
+			</span>
+			<span v-if="note.channel" style="margin-right: 0.5em;"><i v-tooltip="note.channel.name" class="ti ti-device-tv"></i></span>
+			<span :class="$style.renoteTime">
+				<button ref="renoteTime" class="_button">
+					<i class="ti ti-dots" :class="$style.renoteMenu" @mousedown.prevent="showRenoteMenu()"></i>
+				</button>
+				<MkA :to="notePage(note)">
+					<MkTime :time="note.createdAt" :mode="prefer.s.enableAbsoluteTime ? 'absolute' : 'relative'"/>
+				</MkA>
+			</span>
 		</div>
 	</div>
+	<MkNoteSub v-if="appearNote.replyId && !renoteCollapsed && !replyCollapsed && notification && prefer.s.showReplyInNotification" :note="appearNote?.reply ?? null" :class="$style.replyTo"/>
+	<MkNoteSub v-else-if="appearNote.replyId && !renoteCollapsed && !replyCollapsed && !notification && (forceShowReplyTargetNote || prefer.s.showReplyTargetNote)" :note="appearNote?.reply ?? null" :class="[$style.replyTo, { [$style.showReplyTargetNoteInSemiTransparent]: prefer.s.showReplyTargetNoteInSemiTransparent }]"/>
 	<div v-if="isRenote && note.renote == null" :class="$style.deleted">
 		{{ i18n.ts.deletedNote }}
 	</div>
-	<div v-else-if="renoteCollapsed" :class="$style.collapsedRenoteTarget">
-		<MkAvatar :class="$style.collapsedRenoteTargetAvatar" :user="appearNote.user" link preview/>
-		<Mfm :text="getNoteSummary(appearNote)" :plain="true" :nowrap="true" :author="appearNote.user" :nyaize="'respect'" :class="$style.collapsedRenoteTargetText" @click="renoteCollapsed = false"/>
+	<div v-else-if="renoteCollapsed || replyCollapsed" :class="$style.collapsedRenoteTarget">
+		<MkAvatar v-if="!prefer.s.hideAvatarsInNote" :class="$style.collapsedRenoteTargetAvatar" :user="appearNote.user" link preview/>
+		<Mfm :text="getNoteSummary(appearNote)" :plain="true" :nowrap="true" :author="appearNote.user" :nyaize="'respect'" :class="[$style.collapsedRenoteTargetText, { [$style.showReplyTargetNoteInSemiTransparent]: prefer.s.showReplyTargetNoteInSemiTransparent }]" @click="renoteCollapsed ? renoteCollapsed = false : replyCollapsed ? replyCollapsed = false : ''"/>
 	</div>
-	<article v-else :class="$style.article" @contextmenu.stop="onContextmenu">
-		<div v-if="appearNote.channel" :class="$style.colorBar" :style="{ background: appearNote.channel.color }"></div>
-		<MkAvatar :class="[$style.avatar, prefer.s.useStickyIcons ? $style.useSticky : null]" :user="appearNote.user" :link="!mock" :preview="!mock"/>
-		<div :class="$style.main">
-			<MkNoteHeader :note="appearNote" :updatedAt="$appearNote.updatedAt" :visibility="$appearNote.visibility" :mini="true" @click.stop/>
-			<MkInstanceTicker v-if="showTicker" :host="appearNote.user.host" :instance="appearNote.user.instance"/>
-			<div style="container-type: inline-size;">
-				<p v-if="$appearNote.cw != null" :class="$style.cw">
-					<Mfm
-						v-if="$appearNote.cw != ''"
-						:text="$appearNote.cw"
-						:author="appearNote.user"
-						:nyaize="'respect'"
-						:enableEmojiMenu="true"
-						:enableEmojiMenuReaction="true"
-					/>
-					<MkCwButton v-model="showContent" :text="$appearNote.text" :renote="appearNote.renote" :files="appearNote.files" :poll="appearNote.poll" style="margin: 4px 0;" @click.stop/>
-				</p>
-				<div v-show="$appearNote.cw == null || showContent" :class="[{ [$style.contentCollapsed]: collapsed }]">
-					<div :class="$style.text">
-						<span v-if="appearNote.isHidden" style="opacity: 0.5">({{ i18n.ts.private }})</span>
-						<MkA v-if="appearNote.replyId" :class="$style.replyIcon" :to="`/notes/${appearNote.replyId}`"><i class="ti ti-arrow-back-up"></i></MkA>
+	<article v-else :class="$style.article" :style="{ cursor: expandOnNoteClick ? 'pointer' : '', paddingTop: prefer.s.showSubNoteFooterButton && appearNote.reply && (!renoteCollapsed && !replyCollapsed && ((!notification && (forceShowReplyTargetNote || prefer.s.showReplyTargetNote)) || (notification && prefer.s.showReplyInNotification))) ? '14px' : '' }" @click.stop="noteClick" @dblclick.stop="noteDblClick" @contextmenu.stop="onContextmenu">
+		<div :style="prefer.s.showGapBodyOfTheNote ? null : 'padding-bottom: 10px;'" style="display: flex;">
+			<div v-if="appearNote.channel" :class="$style.colorBar" :style="{ background: appearNote.channel.color }"></div>
+			<MkAvatar v-if="!prefer.s.hideAvatarsInNote" :class="[$style.avatar, prefer.s.useStickyIcons ? $style.useSticky : null, { [$style.avatarReplyTo]: appearNote.reply, [$style.showEl]: !appearNote.reply && (showEl && ['hideHeaderOnly', 'hideHeaderFloatBtn', 'hide'].includes(<string>prefer.s.displayHeaderNavBarWhenScroll)) && mainRouter.currentRoute.value.name === 'index', [$style.showElTab]: !appearNote.reply && (showEl && ['hideHeaderOnly', 'hideHeaderFloatBtn', 'hide'].includes(<string>prefer.s.displayHeaderNavBarWhenScroll)) && mainRouter.currentRoute.value.name !== 'index' }]" :user="appearNote.user" :link="!mock" :preview="!mock" noteClick/>
+			<div :class="$style.main">
+				<MkNoteHeader :note="appearNote" :mini="true"/>
+				<div v-if="prefer.s.showGapBodyOfTheNote" :style="prefer.s.showGapBodyOfTheNote ? 'margin-top: 4px;' : null" style="container-type: inline-size;">
+					<MkInfo v-if="appearNote.deleteAt != null" warn :class="$style.deleteAt">
+						<I18n :src="i18n.ts.scheduledToDeleteOnX" tag="span">
+							<template #x>
+								<MkTime :time="appearNote.deleteAt" :mode="'detail'" style="font-weight: bold;"/>
+							</template>
+						</I18n>
+					</MkInfo>
+					<MkEvent v-if="appearNote.event" :note="appearNote"/>
+					<div v-if="appearNote.replyId && appearNote.reply && !(forceShowReplyTargetNote || prefer.s.showReplyTargetNote)" style="margin-bottom: 4px;">
+						<MkA :class="$style.replyIcon" :to="`/notes/${appearNote.replyId}`" @click.stop><i class="ti ti-arrow-back-up"></i></MkA>
+						<MkA v-user-preview="appearNote.reply.userId" :class="$style.replyToText" :to="userPage(appearNote.reply.user)" @click.stop><span v-html="replyTo"></span></MkA>
+					</div>
+					<p v-if="appearNote.cw != null" :class="$style.cw">
 						<Mfm
-							v-if="$appearNote.text"
-							:parsedNodes="parsed"
-							:text="$appearNote.text"
+							v-if="appearNote.cw != ''"
+							:text="appearNote.cw"
 							:author="appearNote.user"
-							:nyaize="'respect'"
-							:emojiUrls="appearNote.emojis"
-							:enableEmojiMenu="true"
-							:enableEmojiMenuReaction="true"
-							class="_selectable"
+							:nyaize="prefer.s.disableNyaize || noNyaize ? false : 'respect'"
+							:enableEmojiMenu="!!$i"
+							:enableEmojiMenuReaction="!!$i"
 						/>
-						<div v-if="translating || translation" :class="$style.translation">
-							<MkLoading v-if="translating" mini/>
-							<div v-else-if="translation">
-								<b>{{ i18n.tsx.translatedFrom({ x: translation.sourceLang }) }}: </b>
-								<Mfm :text="translation.text" :author="appearNote.user" :nyaize="'respect'" :emojiUrls="appearNote.emojis" class="_selectable"/>
+						<MkCwButton v-model="showContent" :text="appearNote.text" :renote="appearNote.renote" :files="appearNote.files" :poll="appearNote.poll" style="margin: 4px 0;" @click.stop/>
+					</p>
+					<div v-show="appearNote.cw == null || showContent" :class="[{ [$style.contentCollapsed]: collapsed }]">
+						<div :class="$style.text">
+							<span v-if="appearNote.isHidden" style="opacity: 0.5">({{ i18n.ts._ffVisibility.private }})</span>
+							<MkA v-if="appearNote.replyId && (forceShowReplyTargetNote || prefer.s.showReplyTargetNote)" :class="$style.replyIcon" :to="`/notes/${appearNote.replyId}`" @click.stop><i class="ti ti-arrow-back-up"></i></MkA>
+							<Mfm
+								v-if="appearNote.text"
+								:parsedNodes="parsed"
+								:text="appearNote.text"
+								:author="appearNote.user"
+								:nyaize="prefer.s.disableNyaize || noNyaize ? false : 'respect'"
+								:emojiUrls="appearNote.emojis"
+								:enableEmojiMenu="!!$i"
+								:enableEmojiMenuReaction="!!$i"
+								class="_selectable"
+							/>
+							<div v-if="prefer.s.showTranslateButtonInNote && $i && (!prefer.s.useAutoTranslate || !$i.policies.canUseAutoTranslate || (isLong || appearNote.cw != null || !showContent) || autoTranslationFailed) && instance.translatorAvailable && $i.policies.canUseTranslator && appearNote.text && isForeignLanguage" style="padding: 5px 0; color: var(--MI_THEME-accent);">
+								<button v-if="!(translating || translation)" ref="translateButton" class="_button" @click.stop="translate()">{{ i18n.ts.translateNote }}</button>
+								<button v-else class="_button" @click.stop="translation = null">{{ i18n.ts.close }}</button>
+							</div>
+							<div v-if="translating || translation" :class="$style.translation">
+								<MkLoading v-if="translating" mini/>
+								<div v-else-if="translation">
+									<b>{{ i18n.tsx.translatedFrom({ x: translation.sourceLang }) }}:</b><hr style="margin: 10px 0;">
+									<Mfm
+										:text="translation.text"
+										:author="appearNote.user"
+										:nyaize="prefer.s.disableNyaize || noNyaize ? false : 'respect'"
+										:emojiUrls="appearNote.emojis"
+										:enableEmojiMenu="!!$i"
+										:enableEmojiMenuReaction="!!$i"
+										class="_selectable"
+										@click.stop
+									/>
+									<MkPoll
+										v-if="appearNote.poll"
+										:noteId="appearNote.id"
+										:multiple="appearNote.poll.multiple"
+										:expiresAt="appearNote.poll.expiresAt"
+										:choices="$appearNote.pollChoices"
+										:author="appearNote.user"
+										:emojiUrls="appearNote.emojis"
+										:class="$style.poll"
+										isTranslation
+										@click.stop
+									/>
+									<div v-if="'translator' in translation && translation.translator === 'ctav3'" style="margin-top: 10px; padding: 0 0 15px;">
+										<img v-if="!store.s.darkMode" src="/client-assets/color-short.svg" alt="" style="float: right;">
+										<img v-else src="/client-assets/white-short.svg" alt="" style="float: right;"/>
+									</div>
+								</div>
+							</div>
+							<div v-if="viewTextSource">
+								<hr style="margin: 10px 0;">
+								<pre style="margin: initial; white-space: pre-wrap; word-wrap: break-word;"><small>{{ appearNote.text }}</small></pre>
+								<button class="_button" style="padding: 5px 0; color: var(--MI_THEME-accent);" @click.stop="viewTextSource = false"><small>{{ i18n.ts.close }}</small></button>
+							</div>
+						</div>
+						<div v-if="appearNote.files && appearNote.files.length > 0" style="margin-top: 8px;">
+							<MkMediaList ref="galleryEl" :mediaList="appearNote.files" :disableRightClick="appearNote.disableRightClick" @click.stop @contextmenu="disableRightClickHandler"/>
+						</div>
+						<MkPoll
+							v-if="appearNote.poll"
+							:noteId="appearNote.id"
+							:multiple="appearNote.poll.multiple"
+							:expiresAt="appearNote.poll.expiresAt"
+							:choices="$appearNote.pollChoices"
+							:author="appearNote.user"
+							:emojiUrls="appearNote.emojis"
+							:class="$style.poll"
+							@click.stop
+						/>
+						<div v-if="isEnabledUrlPreview">
+							<MkUrlPreview v-for="url in urls" :key="url" :url="url" :compact="true" :detail="false" :class="$style.urlPreview"/>
+						</div>
+						<button v-if="((isLong && prefer.s.collapseLongNoteContent) || (isMFM && prefer.s.collapseDefault) || (appearNote.files && appearNote.files.length > 0 && prefer.s.allMediaNoteCollapse)) && collapsed" :class="$style.collapsed" class="_button" @click.stop="collapsed = false">
+							<span :class="$style.collapsedLabel">
+								{{ i18n.ts.showMore }}
+								<span v-if="appearNote.files && appearNote.files.length > 0" :class="$style.label">({{ collapseLabel }})</span>
+							</span>
+						</button>
+						<button v-else-if="((isLong && prefer.s.collapseLongNoteContent) || (isMFM && prefer.s.collapseDefault) || (appearNote.files && appearNote.files.length > 0 && prefer.s.allMediaNoteCollapse)) && !collapsed" :class="$style.showLess" class="_button" @click.stop="collapsed = true">
+							<span :class="$style.showLessLabel">{{ i18n.ts.showLess }}</span>
+						</button>
+					</div>
+					<MkA v-if="appearNote.channel && !inChannel" :class="$style.channel" :to="`/channels/${appearNote.channel.id}`"><i class="ti ti-device-tv"></i> {{ appearNote.channel.name }}</MkA>
+				</div>
+			</div>
+		</div>
+		<div v-if="!prefer.s.showGapBodyOfTheNote" style="container-type: inline-size;">
+			<MkInfo v-if="appearNote.deleteAt != null" warn :class="$style.deleteAt">
+				<I18n :src="i18n.ts.scheduledToDeleteOnX" tag="span">
+					<template #x>
+						<MkTime :time="appearNote.deleteAt" :mode="'detail'" style="font-weight: bold;"/>
+					</template>
+				</I18n>
+			</MkInfo>
+			<MkEvent v-if="appearNote.event" :note="appearNote"/>
+			<div v-if="appearNote.replyId && appearNote.reply && !(forceShowReplyTargetNote || prefer.s.showReplyTargetNote)" style="margin-bottom: 4px;">
+				<MkA :class="$style.replyIcon" :to="`/notes/${appearNote.replyId}`" @click.stop><i class="ti ti-arrow-back-up"></i></MkA>
+				<MkA v-user-preview="appearNote.reply.userId" :class="$style.replyToText" :to="userPage(appearNote.reply.user)" @click.stop><span v-html="replyTo"></span></MkA>
+			</div>
+			<p v-if="appearNote.cw != null" :class="$style.cw">
+				<Mfm
+					v-if="appearNote.cw != ''"
+					:text="appearNote.cw"
+					:author="appearNote.user"
+					:nyaize="prefer.s.disableNyaize || noNyaize ? false : 'respect'"
+					:enableEmojiMenu="!!$i"
+					:enableEmojiMenuReaction="!!$i"
+				/>
+				<MkCwButton v-model="showContent" :text="appearNote.text" :renote="appearNote.renote" :files="appearNote.files" :poll="appearNote.poll" style="margin: 4px 0;" @click.stop/>
+			</p>
+			<div v-show="appearNote.cw == null || showContent" :class="[{ [$style.contentCollapsed]: collapsed }]">
+				<div :class="$style.text">
+					<span v-if="appearNote.isHidden" style="opacity: 0.5">({{ i18n.ts._ffVisibility.private }})</span>
+					<MkA v-if="appearNote.replyId && (forceShowReplyTargetNote || prefer.s.showReplyTargetNote)" :class="$style.replyIcon" :to="`/notes/${appearNote.replyId}`" @click.stop><i class="ti ti-arrow-back-up"></i></MkA>
+					<Mfm
+						v-if="appearNote.text"
+						:parsedNodes="parsed"
+						:text="appearNote.text"
+						:author="appearNote.user"
+						:nyaize="prefer.s.disableNyaize || noNyaize ? false : 'respect'"
+						:emojiUrls="appearNote.emojis"
+						:enableEmojiMenu="!!$i"
+						:enableEmojiMenuReaction="!!$i"
+						class="_selectable"
+					/>
+					<div v-if="prefer.s.showTranslateButtonInNote && $i && (!prefer.s.useAutoTranslate || !$i.policies.canUseAutoTranslate || (isLong || appearNote.cw != null || !showContent) || autoTranslationFailed) && instance.translatorAvailable && $i.policies.canUseTranslator && appearNote.text && isForeignLanguage" style="padding: 5px 0; color: var(--MI_THEME-accent);">
+						<button v-if="!(translating || translation)" ref="translateButton" class="_button" @click.stop="translate()">{{ i18n.ts.translateNote }}</button>
+						<button v-else class="_button" @click.stop="translation = null">{{ i18n.ts.close }}</button>
+					</div>
+					<div v-if="translating || translation" :class="$style.translation">
+						<MkLoading v-if="translating" mini/>
+						<div v-else-if="translation">
+							<b>{{ i18n.tsx.translatedFrom({ x: translation.sourceLang }) }}:</b><hr style="margin: 10px 0;">
+							<Mfm
+								:text="translation.text"
+								:author="appearNote.user"
+								:nyaize="prefer.s.disableNyaize || noNyaize ? false : 'respect'"
+								:emojiUrls="appearNote.emojis"
+								:enableEmojiMenu="!!$i"
+								:enableEmojiMenuReaction="!!$i"
+								class="_selectable"
+								@click.stop
+							/>
+							<MkPoll
+								v-if="appearNote.poll"
+								:noteId="appearNote.id"
+								:multiple="appearNote.poll.multiple"
+								:expiresAt="appearNote.poll.expiresAt"
+								:choices="$appearNote.pollChoices"
+								:author="appearNote.user"
+								:emojiUrls="appearNote.emojis"
+								:class="$style.poll"
+								isTranslation
+								@click.stop
+							/>
+							<div v-if="'translator' in translation && translation.translator === 'ctav3'" style="margin-top: 10px; padding: 0 0 15px;">
+								<img v-if="!store.s.darkMode" src="/client-assets/color-short.svg" alt="" style="float: right;">
+								<img v-else src="/client-assets/white-short.svg" alt="" style="float: right;"/>
 							</div>
 						</div>
 					</div>
-					<div v-if="appearNote.files && appearNote.files.length > 0" style="margin-top: 8px;" @click.stop>
-						<MkMediaList ref="galleryEl" :mediaList="appearNote.files" :user="appearNote.user"/>
+					<div v-if="viewTextSource">
+						<hr style="margin: 10px 0;">
+						<pre style="margin: initial; white-space: pre-wrap; word-wrap: break-word;"><small>{{ appearNote.text }}</small></pre>
+						<button class="_button" style="padding: 5px 0; color: var(--MI_THEME-accent);" @click.stop="viewTextSource = false"><small>{{ i18n.ts.close }}</small></button>
 					</div>
-					<!-- kyunet: feat/llm-translation - feat/image-translation -->
-					<MkKyunetImageTranslation v-if="kyunetImageFileId != null" :files="kyunetImageFiles" :noteId="appearNote.id" :selectedFileId="kyunetImageFileId" data-click-to-open-ignore @update:selectedFileId="kyunetImageFileId = $event"/>
-					<MkPoll
-						v-if="appearNote.poll"
-						:noteId="appearNote.id"
-						:multiple="appearNote.poll.multiple"
-						:expiresAt="appearNote.poll.expiresAt"
-						:choices="$appearNote.pollChoices"
-						:author="appearNote.user"
-						:emojiUrls="appearNote.emojis"
-						:class="$style.poll"
-						@click.stop
-					/>
-					<div v-if="isEnabledUrlPreview">
-						<MkUrlPreview v-for="url in urls" :key="url" :url="url" :compact="true" :detail="false" :class="$style.urlPreview" @click.stop/>
-					</div>
-					<div v-if="appearNote.renoteId" :class="$style.quote"><MkNoteSimple :note="appearNote?.renote ?? null" :class="$style.quoteNote" @click.stop/></div>
-					<button v-if="isLong && collapsed" :class="$style.collapsed" class="_button" @click.stop="collapsed = false">
-						<span :class="$style.collapsedLabel">{{ i18n.ts.showMore }}</span>
-					</button>
-					<button v-else-if="isLong && !collapsed" :class="$style.showLess" class="_button" @click.stop="collapsed = true">
-						<span :class="$style.showLessLabel">{{ i18n.ts.showLess }}</span>
-					</button>
 				</div>
-				<MkA v-if="appearNote.channel && !inChannel" :class="$style.channel" :to="`/channels/${appearNote.channel.id}`" @click.stop><i class="ti ti-device-tv"></i> {{ appearNote.channel.name }}</MkA>
+				<div v-if="appearNote.files && appearNote.files.length > 0">
+					<MkMediaList ref="galleryEl" :mediaList="appearNote.files" :disableRightClick="appearNote.disableRightClick" @click.stop @contextmenu="disableRightClickHandler"/>
+				</div>
+				<MkPoll
+					v-if="appearNote.poll"
+					:noteId="appearNote.id"
+					:multiple="appearNote.poll.multiple"
+					:expiresAt="appearNote.poll.expiresAt"
+					:choices="$appearNote.pollChoices"
+					:author="appearNote.user"
+					:emojiUrls="appearNote.emojis"
+					:class="$style.poll"
+					@click.stop
+				/>
+				<div v-if="isEnabledUrlPreview">
+					<MkUrlPreview v-for="url in urls" :key="url" :url="url" :compact="true" :detail="false" :class="$style.urlPreview"/>
+				</div>
+				<button v-if="((isLong && prefer.s.collapseLongNoteContent) || (isMFM && prefer.s.collapseDefault) || (appearNote.files && appearNote.files.length > 0 && prefer.s.allMediaNoteCollapse)) && collapsed" :class="$style.collapsed" class="_button" @click.stop="collapsed = false">
+					<span :class="$style.collapsedLabel">
+						{{ i18n.ts.showMore }}
+						<span v-if="appearNote.files && appearNote.files.length > 0" :class="$style.label">({{ collapseLabel }})</span>
+					</span>
+				</button>
+				<button v-else-if="((isLong && prefer.s.collapseLongNoteContent) || (isMFM && prefer.s.collapseDefault) || (appearNote.files && appearNote.files.length > 0 && prefer.s.allMediaNoteCollapse)) && !collapsed" :class="$style.showLess" class="_button" @click.stop="collapsed = true">
+					<span :class="$style.showLessLabel">{{ i18n.ts.showLess }}</span>
+				</button>
 			</div>
+			<MkA v-if="appearNote.channel && !inChannel" :class="$style.channel" :to="`/channels/${appearNote.channel.id}`"><i class="ti ti-device-tv"></i> {{ appearNote.channel.name }}</MkA>
+		</div>
+		<div v-if="appearNote.renoteId" :class="$style.quote"><MkNoteSimple :note="appearNote?.renote ?? null" :class="$style.quoteNote"/></div>
+		<div>
 			<MkReactionsViewer
 				v-if="appearNote.reactionAcceptance !== 'likeOnly'"
 				style="margin-top: 6px;"
@@ -123,7 +300,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 				:reactionEmojis="$appearNote.reactionEmojis"
 				:myReaction="$appearNote.myReaction"
 				:noteId="appearNote.id"
+				:note="appearNote"
 				:maxNumber="16"
+				@click.stop
+				@contextmenu.prevent.stop
 				@mockUpdateMyReaction="emitUpdReaction"
 			>
 				<template #more>
@@ -131,41 +311,51 @@ SPDX-License-Identifier: AGPL-3.0-only
 				</template>
 			</MkReactionsViewer>
 			<footer :class="$style.footer">
-				<button :class="$style.footerButton" class="_button" :disabled="appearNote.canReply === false" :title="appearNote.canReply === false ? i18n.ts._interactionPolicy.replyRestricted : undefined" @click.stop="reply()">
-					<i class="ti ti-arrow-back-up"></i>
-					<!-- kyunet: fix/note-capture-shared-state -->
-					<p v-if="$appearNote.repliesCount > 0" :class="$style.footerButtonCount">{{ number($appearNote.repliesCount) }}</p>
+				<template v-if="prefer.s.showReplyButtonInNoteFooter">
+					<button v-if="!note.isHidden" v-tooltip="i18n.ts.reply" :class="$style.footerButton" class="_button" @click.stop="reply()">
+						<i class="ti ti-arrow-back-up"></i>
+						<p v-if="appearNote.repliesCount > 0" :class="$style.footerButtonCount">{{ number(appearNote.repliesCount) }}</p>
+					</button>
+					<button v-else-if="note.isHidden" :class="$style.footerButton" class="_button" disabled>
+						<i class="ti ti-ban"></i>
+					</button>
+				</template>
+				<template v-if="prefer.s.showRenoteButtonInNoteFooter">
+					<button
+						v-if="canRenote"
+						ref="renoteButton"
+						v-tooltip="i18n.ts.renote"
+						:class="$style.footerButton"
+						class="_button"
+						@click.stop="prefer.s.renoteQuoteButtonSeparation && ((!prefer.s.renoteVisibilitySelection && !appearNote.channel) || (appearNote.channel && !appearNote.channel.allowRenoteToExternal) || appearNote.visibility === 'followers') ? renoteOnly() : renote()"
+					>
+						<i class="ti ti-repeat"></i>
+						<p v-if="appearNote.renoteCount > 0" :class="$style.footerButtonCount">{{ number(appearNote.renoteCount) }}</p>
+					</button>
+					<button v-else-if="!canRenote" :class="$style.footerButton" class="_button" disabled>
+						<i class="ti ti-ban"></i>
+					</button>
+				</template>
+				<button v-if="appearNote.reactionAcceptance !== 'likeOnly' && $appearNote.myReaction == null && prefer.s.showLikeButtonInNoteFooter" ref="heartReactButton" v-tooltip="i18n.ts.like" :class="$style.footerButton" class="_button" @click.stop="heartReact()">
+					<i class="ti ti-heart"></i>
 				</button>
-				<button
-					v-if="canRenote"
-					ref="renoteButton"
-					:class="$style.footerButton"
-					class="_button"
-					@mousedown.prevent="renote()"
-				>
-					<i class="ti ti-repeat"></i>
-					<!-- kyunet: fix/note-capture-shared-state -->
-					<p v-if="$appearNote.renoteCount > 0" :class="$style.footerButtonCount">{{ number($appearNote.renoteCount) }}</p>
-				</button>
-				<button v-else :class="$style.footerButton" class="_button" disabled>
-					<i class="ti ti-ban"></i>
-				</button>
-				<button ref="reactButton" :class="$style.footerButton" class="_button" @click.stop="handleToggleReact()">
+				<button v-if="prefer.s.showDoReactionButtonInNoteFooter" ref="reactButton" v-tooltip="appearNote.reactionAcceptance === 'likeOnly' && $appearNote.myReaction != null ? i18n.ts.unlike : $appearNote.myReaction != null ? i18n.ts.editReaction : appearNote.reactionAcceptance === 'likeOnly' ? i18n.ts.like : i18n.ts.doReaction" :class="$style.footerButton" class="_button" @click.stop="toggleReact()">
 					<i v-if="appearNote.reactionAcceptance === 'likeOnly' && $appearNote.myReaction != null" class="ti ti-heart-filled" style="color: var(--MI_THEME-love);"></i>
-					<i v-else-if="$appearNote.myReaction != null" class="ti ti-minus" style="color: var(--MI_THEME-accent);"></i>
+					<i v-else-if="$appearNote.myReaction != null" class="ti ti-mood-edit" style="color: var(--MI_THEME-accent);"></i>
 					<i v-else-if="appearNote.reactionAcceptance === 'likeOnly'" class="ti ti-heart"></i>
-					<i v-else class="ti ti-plus"></i>
+					<i v-else class="ti ti-mood-plus"></i>
 					<p v-if="(appearNote.reactionAcceptance === 'likeOnly' || prefer.s.showReactionsCount) && $appearNote.reactionCount > 0" :class="$style.footerButtonCount">{{ number($appearNote.reactionCount) }}</p>
 				</button>
-				<button v-if="prefer.s.showClipButtonInNoteFooter" ref="clipButton" :class="$style.footerButton" class="_button" @mousedown.prevent="clip()">
+				<button v-if="canRenote && prefer.s.renoteQuoteButtonSeparation && prefer.s.showQuoteButtonInNoteFooter" ref="quoteButton" v-tooltip="i18n.ts.quote" class="_button" :class="$style.footerButton" @click.stop="quote()">
+					<i class="ti ti-quote"></i>
+				</button>
+				<button v-if="prefer.s.showClipButtonInNoteFooter" ref="clipButton" v-tooltip="i18n.ts.clip" :class="$style.footerButton" class="_button" @click.stop="clip()">
 					<i class="ti ti-paperclip"></i>
 				</button>
-				<!-- kyunet: LLM translate button (fork-only); pressing it again hides the translation -->
-				<button v-if="kyunetTranslateButtonVisible" :class="[$style.footerButton, { [$style.footerButtonActive]: translation != null }]" class="_button" :aria-label="i18n.ts.translate" :aria-pressed="translation != null" :aria-busy="translating || kyunetAutoTranslating" @click="kyunetTranslate()">
-					<MkLoading v-if="translating || kyunetAutoTranslating" :em="true" :colored="false"/>
-					<i v-else class="ti ti-language-hiragana"></i>
-				</button>
-				<button ref="menuButton" :class="$style.footerButton" class="_button" @mousedown.prevent="showMenu()">
+				<MkA v-if="prefer.s.infoButtonForNoteActionsEnabled && prefer.s.showNoteActionsOnlyHover" v-tooltip="i18n.ts.details" :to="notePage(note)" :class="$style.footerButton" style="text-decoration: none;" class="_button">
+					<i class="ti ti-info-circle"></i>
+				</MkA>
+				<button v-if="prefer.s.showMoreButtonInNoteFooter" ref="menuButton" v-tooltip="i18n.ts.more" :class="$style.footerButton" class="_button" @click.stop="showMenu()">
 					<i class="ti ti-dots"></i>
 				</button>
 			</footer>
@@ -198,7 +388,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		</template>
 	</I18n>
 </div>
-<div v-else>
+<div v-else data-hidden-note>
 	<!--
 		MkDateSeparatedList uses TransitionGroup which requires single element in the child elements
 		so MkNote create empty div instead of no elements
@@ -207,141 +397,701 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { inject, ref, useTemplateRef, provide, computed } from 'vue';
+import { computed, inject, onMounted, reactive, ref, useTemplateRef, watch, provide } from 'vue';
+import * as mfm from 'mfc-js';
+import * as Misskey from 'cherrypick-js';
+import { isLink } from '@@/js/is-link.js';
+import { isTouchContextmenu } from '@/utility/is-touch-contextmenu.js';
+import { shouldCollapsed, shouldMfmCollapsed } from '@@/js/collapsed.js';
+import { host } from '@@/js/config.js';
+import { concat } from '@@/js/array.js';
+import { toUnicode } from 'punycode.js';
 import type { Ref } from 'vue';
-import * as Misskey from 'misskey-js';
-import { useNote } from '@/composables/use-note.js';
-import { prefer } from '@/preferences.js';
-import { i18n } from '@/i18n.js';
-import { userPage } from '@@/js/user.js';
-import { notePage } from '@@/js/note.js';
-import { getNoteSummary } from '@/utility/get-note-summary.js';
-import { isEnabledUrlPreview } from '@/utility/url-preview.js';
-import { focusPrev, focusNext } from '@/utility/focus.js';
-import number from '@/filters/number.js';
-import { DI } from '@/di.js';
-import * as os from '@/os.js';
-import { useRouter } from '@/router.js';
+import type { MenuItem } from '@/types/menu.js';
+import type { OpenOnRemoteOptions } from '@/utility/please-login.js';
 import type { Keymap } from '@/utility/hotkey.js';
-
-// コンポーネント外部の依存関係
+import { parseMfmCached } from '@/utility/mfm-cache.js';
 import MkNoteSub from '@/components/MkNoteSub.vue';
 import MkNoteHeader from '@/components/MkNoteHeader.vue';
 import MkNoteSimple from '@/components/MkNoteSimple.vue';
 import MkReactionsViewer from '@/components/MkReactionsViewer.vue';
+import MkReactionsViewerDetails from '@/components/MkReactionsViewer.details.vue';
 import MkMediaList from '@/components/MkMediaList.vue';
-// kyunet: feat/llm-translation - feat/image-translation
-import MkKyunetImageTranslation from '@/components/MkKyunetImageTranslation.vue';
-import { isKyunetImageTranslationAvailable, createKyunetImageTranslationContext, KYUNET_IMAGE_TRANSLATION_KEY } from '@/composables/use-kyunet-image-translation.js';
 import MkCwButton from '@/components/MkCwButton.vue';
 import MkPoll from '@/components/MkPoll.vue';
+import MkUsersTooltip from '@/components/MkUsersTooltip.vue';
 import MkUrlPreview from '@/components/MkUrlPreview.vue';
-import MkInstanceTicker from '@/components/MkInstanceTicker.vue';
+import MkEvent from '@/components/MkEvent.vue';
+import { pleaseLogin } from '@/utility/please-login.js';
+import { checkWordMute } from '@/utility/check-word-mute.js';
+import { notePage } from '@@/js/note.js';
+import { userPage } from '@@/js/user.js';
+import number from '@/filters/number.js';
+import * as os from '@/os.js';
+import * as sound from '@/utility/sound.js';
+import { misskeyApi } from '@/utility/misskey-api.js';
+import { reactionPicker } from '@/utility/reaction-picker.js';
+import { extractUrlFromMfm } from '@/utility/extract-url-from-mfm.js';
+import { $i } from '@/i.js';
+import { i18n } from '@/i18n.js';
+import { getAbuseNoteMenu, getCopyNoteLinkMenu, getNoteClipMenu, getNoteMenu, getRenoteMenu, getRenoteOnly, getQuoteMenu } from '@/utility/get-note-menu.js';
+import { noteEvents, useNoteCapture } from '@/composables/use-note-capture.js';
+import { deepClone } from '@/utility/clone.js';
+import { useTooltip } from '@/composables/use-tooltip.js';
+import { claimAchievement } from '@/utility/achievements.js';
+import { getNoteSummary } from '@/utility/get-note-summary.js';
+import MkRippleEffect from '@/components/MkRippleEffect.vue';
+import { showMovedDialog } from '@/utility/show-moved-dialog.js';
+import { isEnabledUrlPreview } from '@/utility/url-preview.js';
+import { focusPrev, focusNext } from '@/utility/focus.js';
+import { getAppearNote } from '@/utility/get-appear-note.js';
+import { prefer } from '@/preferences.js';
+import { getPluginHandlers } from '@/plugin.js';
+import { DI } from '@/di.js';
+import { globalEvents, useGlobalEvent } from '@/events.js';
+import { instance } from '@/instance.js';
+import { mainRouter, useRouter } from '@/router.js';
+import { miLocalStorage } from '@/local-storage.js';
+import { haptic, hapticConfirm } from '@/utility/haptic.js';
+import { store } from '@/store.js';
+import { scrollToVisibility } from '@/utility/scroll-to-visibility.js';
+import { isForeignNoteLanguage } from '@/utility/detect-language.js';
+import { translateWithState } from '@/utility/translate-with-state.js';
+import MkInfo from '@/components/MkInfo.vue';
+
+const { showEl } = scrollToVisibility();
 
 const props = withDefaults(defineProps<{
 	note: Misskey.entities.Note;
 	pinned?: boolean;
 	mock?: boolean;
 	withHardMute?: boolean;
+	notification?: boolean;
+	forceShowReplyTargetNote?: boolean;
 }>(), {
 	mock: false,
 });
+
+provide(DI.mock, props.mock);
 
 const emit = defineEmits<{
 	(ev: 'reaction', emoji: string): void;
 	(ev: 'removeReaction', emoji: string): void;
 }>();
 
-provide(DI.mock, props.mock);
-
-// 周辺コンテキストのインジェクト
 const inTimeline = inject<boolean>('inTimeline', false);
 const tl_withSensitive = inject<Ref<boolean>>('tl_withSensitive', ref(true));
 const inChannel = inject(DI.inChannel, null);
 const currentClip = inject<Ref<Misskey.entities.Clip> | null>('currentClip', null);
-const currentAntenna = inject<Ref<Misskey.entities.Antenna | null> | null>('currentAntenna', null);
 
-// Template Refsの定義
+let note = deepClone(props.note);
+
+// plugin
+const noteViewInterruptors = getPluginHandlers('note_view_interruptor');
+const hideByPlugin = ref(false);
+if (noteViewInterruptors.length > 0) {
+	let result: Misskey.entities.Note | null = deepClone(note);
+	for (const interruptor of noteViewInterruptors) {
+		try {
+			result = interruptor.handler(result!) as Misskey.entities.Note | null;
+		} catch (err) {
+			console.error(err);
+		}
+	}
+	if (result == null) {
+		hideByPlugin.value = true;
+	} else {
+		note = result as Misskey.entities.Note;
+	}
+}
+
+// Plugins may replace the clone, so make the final displayed note reactive.
+note = reactive(note);
+
+const isRenote = Misskey.note.isPureRenote(note);
+const appearNote = getAppearNote(note) ?? note;
+const { $note: $appearNote, subscribe: subscribeManuallyToNoteCapture } = useNoteCapture({
+	note: appearNote,
+	parentNote: note,
+	mock: props.mock,
+});
+
 const rootEl = useTemplateRef('rootEl');
 const menuButton = useTemplateRef('menuButton');
 const renoteButton = useTemplateRef('renoteButton');
 const renoteTime = useTemplateRef('renoteTime');
 const reactButton = useTemplateRef('reactButton');
+const heartReactButton = useTemplateRef('heartReactButton');
+const quoteButton = useTemplateRef('quoteButton');
 const clipButton = useTemplateRef('clipButton');
 const galleryEl = useTemplateRef('galleryEl');
+const isMyRenote = $i && ($i.id === note.userId);
+const showContent = ref(false);
+const isDeleted = ref(false);
+const parsed = computed(() => appearNote.text ? parseMfmCached(appearNote.text) : null);
+const urls = computed(() => parsed.value ? extractUrlFromMfm(parsed.value).filter((url) => appearNote.renote?.url !== url && appearNote.renote?.uri !== url) : null);
+const isLong = shouldCollapsed(appearNote, urls.value ?? []);
+const isMFM = shouldMfmCollapsed(appearNote);
+const collapsed = ref(appearNote.cw == null && ((isLong && prefer.s.collapseLongNoteContent) || (isMFM && prefer.s.collapseDefault) || ((appearNote.files?.length ?? 0) > 0 && prefer.s.allMediaNoteCollapse)));
+const muted = ref(checkMute(appearNote, $i?.mutedWords));
+const hardMuted = ref(props.withHardMute && checkMute(appearNote, $i?.hardMutedWords, true));
+const showSoftWordMutedWord = computed(() => prefer.s.showSoftWordMutedWord);
+const translation = ref<Misskey.entities.NotesTranslateResponse | null>(null);
+const translating = ref(false);
+const autoTranslationFailed = ref(false);
+const canRenote = computed(() => ['public', 'home'].includes(appearNote.visibility) || (appearNote.visibility === 'followers' && appearNote.userId === $i?.id));
+const renoteCollapsed = ref(
+	isRenote && (
+		prefer.s.forceCollapseAllRenotes || (
+			prefer.s.collapseRenotes && (
+				($i && ($i.id === note.userId || $i.id === appearNote.userId)) || // `||` must be `||`! See https://github.com/misskey-dev/misskey/issues/13131
+				($appearNote.myReaction != null)
+			)
+		)
+	),
+);
+const viewTextSource = ref(false);
+const noNyaize = ref(false);
+useGlobalEvent('noteDeleted', noteId => {
+	if (noteId === note.id || noteId === appearNote.id) isDeleted.value = true;
+});
+const expandOnNoteClick = prefer.s.expandOnNoteClick;
+const router = useRouter();
+const replyCollapsed = ref(
+	prefer.s.collapseReplies && appearNote.reply && $appearNote.myReaction == null,
+);
 
-// コンポーサブルの呼び出し
-const {
-	note,
-	appearNote,
-	$appearNote,
-	hideByPlugin,
-	isRenote,
-	showContent,
-	translating,
-	translation,
-	// kyunet: fork-only LLM translation
-	kyunetTranslateButtonVisible,
-	kyunetAutoTranslating,
-	kyunetTranslate,
-	muted,
-	hardMuted,
-	collapsed,
-	renoteCollapsed,
-	parsed,
-	urls,
-	isLong,
-	showTicker,
-	canRenote,
+const pleaseLoginContext = computed<OpenOnRemoteOptions>(() => ({
+	type: 'lookup',
+	url: `https://${host}/notes/${appearNote.id}`,
+}));
 
-	renote,
-	reply,
-	react,
-	reactViaMfmEmoji,
-	toggleReact,
-	onContextmenu,
-	showMenu,
-	clip,
-	showRenoteMenu,
-	blur,
-} = useNote(props, {
-	rootEl,
-	menuButton,
-	renoteButton,
-	renoteTime,
-	reactButton,
-	clipButton,
-}, {
-	inTimeline,
-	tl_withSensitive,
-	inChannel,
-	currentClip,
-	currentAntenna,
+const collapseLabel = computed(() => {
+	return concat([
+		appearNote.files && appearNote.files.length !== 0 ? [i18n.tsx._cw.files({ count: appearNote.files.length })] : [],
+	] as string[][]).join(' / ');
 });
 
-// provide
-provide(DI.mfmEmojiReactCallback, reactViaMfmEmoji);
+const disableRightClickHandler = (event: Event) => {
+	if (appearNote.disableRightClick) event.preventDefault();
+};
 
-// kyunet: feat/llm-translation - feat/image-translation
-// the block shows one image at a time; opening the selected image again closes it
-const kyunetImageFiles = computed(() => (appearNote.files ?? []).filter(f => f.type.startsWith('image/')));
-const kyunetImageContext = createKyunetImageTranslationContext(() => kyunetImageFiles.value, () => { collapsed.value = false; });
-const kyunetImageFileId = kyunetImageContext.selectedFileId;
-provide(KYUNET_IMAGE_TRANSLATION_KEY, !props.mock && isKyunetImageTranslationAvailable() && kyunetImageFiles.value.length > 0 ? kyunetImageContext : null);
+/* eslint-disable no-redeclare */
+/** checkOnlyでは純粋なワードミュート結果をbooleanで返却する */
+function checkMute(noteToCheck: Misskey.entities.Note, mutedWords: Array<string | string[]> | undefined | null, checkOnly: true): boolean;
+function checkMute(noteToCheck: Misskey.entities.Note, mutedWords: Array<string | string[]> | undefined | null, checkOnly?: false): Array<string | string[]> | false | 'sensitiveMute';
 
-// MkNote固有
-const showSoftWordMutedWord = computed(() => prefer.s.showSoftWordMutedWord);
-
-function handleToggleReact() {
-	toggleReact((reaction) => {
-		if ($appearNote.myReaction === reaction) {
-			emit('removeReaction', reaction);
-		} else {
-			emit('reaction', reaction);
-			$appearNote.reactions[reaction] = 1;
-			$appearNote.reactionCount++;
-			$appearNote.myReaction = reaction;
+function checkMute(noteToCheck: Misskey.entities.Note, mutedWords: Array<string | string[]> | undefined | null, checkOnly = false): Array<string | string[]> | boolean | 'sensitiveMute' {
+	if (mutedWords != null) {
+		const result = checkWordMute(noteToCheck, $i, mutedWords);
+		if (Array.isArray(result)) {
+			return checkOnly ? (result.length > 0) : result;
 		}
+
+		const replyResult = noteToCheck.reply && checkWordMute(noteToCheck.reply, $i, mutedWords);
+		if (Array.isArray(replyResult)) {
+			return checkOnly ? (replyResult.length > 0) : replyResult;
+		}
+
+		const renoteResult = noteToCheck.renote && checkWordMute(noteToCheck.renote, $i, mutedWords);
+		if (Array.isArray(renoteResult)) {
+			return checkOnly ? (renoteResult.length > 0) : renoteResult;
+		}
+	}
+
+	if (checkOnly) return false;
+
+	if (inTimeline && tl_withSensitive.value === false && noteToCheck.files?.some((v) => v.isSensitive)) {
+		return 'sensitiveMute';
+	}
+
+	return false;
+}
+/* eslint-enable no-redeclare */
+
+const keymap = {
+	'r': () => {
+		if (renoteCollapsed.value) return;
+		if (replyCollapsed.value) return;
+		reply();
+	},
+	'e|a|plus': () => {
+		if (renoteCollapsed.value) return;
+		if (replyCollapsed.value) return;
+		react();
+	},
+	'q': () => {
+		if (renoteCollapsed.value) return;
+		if (replyCollapsed.value) return;
+		renote();
+	},
+	'm': () => {
+		if (renoteCollapsed.value) return;
+		if (replyCollapsed.value) return;
+		showMenu();
+	},
+	'c': () => {
+		if (renoteCollapsed.value) return;
+		if (replyCollapsed.value) return;
+		if (!prefer.s.showClipButtonInNoteFooter) return;
+		clip();
+	},
+	'o': () => {
+		if (renoteCollapsed.value) return;
+		if (replyCollapsed.value) return;
+		galleryEl.value?.openGallery();
+	},
+	'v|enter': () => {
+		if (renoteCollapsed.value) {
+			renoteCollapsed.value = false;
+		} else if (replyCollapsed.value) {
+			replyCollapsed.value = false;
+		} else if (appearNote.cw != null) {
+			showContent.value = !showContent.value;
+		} else if (isLong || isMFM) {
+			collapsed.value = !collapsed.value;
+		}
+	},
+	'esc': {
+		allowRepeat: true,
+		callback: () => blur(),
+	},
+	'up|k|shift+tab': {
+		allowRepeat: true,
+		callback: () => focusBefore(),
+	},
+	'down|j|tab': {
+		allowRepeat: true,
+		callback: () => focusAfter(),
+	},
+} as const satisfies Keymap;
+
+const replyTo = computed(() => {
+	const username = appearNote.reply?.user.host == null ? `@${appearNote.reply?.user.username}` : `@${appearNote.reply?.user.username}@${toUnicode(appearNote.reply?.user.host)}`;
+	const text = i18n.tsx.replyTo({ user: username });
+	const user = `<span style="color: var(--MI_THEME-accent); margin-right: 0.25em;">${username}</span>`;
+
+	return text.replace(username, user);
+});
+
+provide(DI.mfmEmojiReactCallback, (reaction) => {
+	sound.playMisskeySfx('reaction');
+	misskeyApi('notes/reactions/create', {
+		noteId: appearNote.id,
+		reaction: reaction,
+	}).then(() => {
+		noteEvents.emit(`reacted:${appearNote.id}`, {
+			userId: $i!.id,
+			reaction: reaction,
+		});
+	});
+});
+
+if (!props.mock) {
+	useTooltip(renoteButton, async (showing) => {
+		const renotes = await misskeyApi('notes/renotes', {
+			noteId: appearNote.id,
+			limit: 11,
+		});
+
+		const users = renotes.map(x => x.user);
+
+		if (users.length < 1 || renoteButton.value == null) return;
+
+		const { dispose } = os.popup(MkUsersTooltip, {
+			showing,
+			users,
+			count: appearNote.renoteCount,
+			anchorElement: renoteButton.value,
+		}, {
+			closed: () => dispose(),
+		});
+	});
+
+	if (appearNote.reactionAcceptance === 'likeOnly') {
+		useTooltip(reactButton, async (showing) => {
+			const reactions = await misskeyApi('notes/reactions', {
+				noteId: appearNote.id,
+				limit: 10,
+			});
+
+			const users = reactions.map(x => x.user);
+
+			if (users.length < 1) return;
+
+			const { dispose } = os.popup(MkReactionsViewerDetails, {
+				showing,
+				reaction: '❤️',
+				users,
+				count: $appearNote.reactionCount,
+				anchorElement: reactButton.value!,
+			}, {
+				closed: () => dispose(),
+			});
+		});
+	}
+}
+
+if (prefer.s.alwaysShowCw) showContent.value = true;
+
+watch(() => viewTextSource.value, () => {
+	collapsed.value = false;
+});
+
+function noteClick(ev: MouseEvent) {
+	if (!expandOnNoteClick || window.getSelection()?.toString() !== '' || prefer.s.expandOnNoteClickBehavior === 'doubleClick') ev.stopPropagation();
+	else router.pushByPath(notePage(appearNote));
+}
+
+function noteDblClick(ev: MouseEvent) {
+	if (!expandOnNoteClick || window.getSelection()?.toString() !== '' || prefer.s.expandOnNoteClickBehavior === 'click') ev.stopPropagation();
+	else router.pushByPath(notePage(appearNote));
+}
+
+async function renote() {
+	haptic();
+
+	if (!props.mock && !await pleaseLogin({ openOnRemote: pleaseLoginContext.value })) return;
+	showMovedDialog();
+
+	const { menu } = await getRenoteMenu({ note: note, renoteButton, mock: props.mock });
+	os.popupMenu(menu, renoteButton.value);
+
+	subscribeManuallyToNoteCapture();
+}
+
+async function renoteOnly() {
+	haptic();
+
+	if (!props.mock && !await pleaseLogin({ openOnRemote: pleaseLoginContext.value })) return;
+	showMovedDialog();
+
+	await getRenoteOnly({ note: note, renoteButton, mock: props.mock });
+}
+
+async function quote(): Promise<void> {
+	haptic();
+
+	if (!props.mock && !await pleaseLogin({ openOnRemote: pleaseLoginContext.value })) return;
+	if (!$i) return;
+	if (props.mock) {
+		return;
+	}
+	if (appearNote.channel) {
+		if (appearNote.channel.allowRenoteToExternal) {
+			const { menu } = getQuoteMenu({ note: note, mock: props.mock });
+			os.popupMenu(menu, quoteButton.value);
+		} else {
+			os.post({
+				renote: appearNote,
+				channel: appearNote.channel,
+			}).then(() => {
+				focus();
+			});
+		}
+	} else {
+		os.post({
+			renote: appearNote,
+		}).then(() => {
+			focus();
+		});
+	}
+}
+
+async function reply(): Promise<void> {
+	haptic();
+
+	if (!props.mock && !await pleaseLogin({ openOnRemote: pleaseLoginContext.value })) return;
+	if (!$i) return;
+	if (props.mock) {
+		return;
+	}
+	os.post({
+		reply: appearNote,
+		channel: appearNote.channel,
+	}).then(() => {
+		focus();
+	});
+}
+
+async function react(): Promise<void> {
+	haptic();
+
+	if (!props.mock && !await pleaseLogin({ openOnRemote: pleaseLoginContext.value })) return;
+	showMovedDialog();
+	if (appearNote.reactionAcceptance === 'likeOnly') {
+		sound.playMisskeySfx('reaction');
+
+		if (props.mock) {
+			return;
+		}
+
+		misskeyApi('notes/reactions/create', {
+			noteId: appearNote.id,
+			reaction: '❤️',
+		}).then(() => {
+			noteEvents.emit(`reacted:${appearNote.id}`, {
+				userId: $i!.id,
+				reaction: '❤️',
+			});
+		});
+		const el = reactButton.value;
+		if (el && prefer.s.animation) {
+			const rect = el.getBoundingClientRect();
+			const x = rect.left + (el.offsetWidth / 2);
+			const y = rect.top + (el.offsetHeight / 2);
+			const { dispose } = os.popup(MkRippleEffect, { x, y }, {
+				end: () => dispose(),
+			});
+		}
+	} else {
+		blur();
+		reactionPicker.show(reactButton.value ?? null, appearNote, async (reaction) => {
+			if (prefer.s.confirmOnReact) {
+				const confirm = await os.confirm({
+					type: 'question',
+					text: i18n.tsx.reactAreYouSure({ emoji: reaction.replace('@.', '') }),
+				});
+
+				if (confirm.canceled) return;
+			}
+
+			if (props.mock) {
+				emit('reaction', reaction);
+				$appearNote.reactions[reaction] = 1;
+				$appearNote.reactionCount++;
+				$appearNote.myReaction = reaction;
+				return;
+			}
+
+			await toggleReaction(reaction);
+		}, () => {
+			focus();
+		});
+	}
+}
+
+async function toggleReaction(reaction: string) {
+	const oldReaction = $appearNote.myReaction;
+	if (oldReaction) {
+		sound.playMisskeySfx('reaction');
+
+		if (oldReaction === reaction) {
+			await misskeyApi('notes/reactions/delete', { noteId: appearNote.id });
+			if ($i) noteEvents.emit(`unreacted:${appearNote.id}`, { userId: $i.id, reaction: oldReaction });
+		} else {
+			// 既存のリアクションはサーバー側で置き換えられるので delete は呼ばない (delete の間隔制限を避ける)
+			await misskeyApi('notes/reactions/create', { noteId: appearNote.id, reaction });
+			if ($i) {
+				noteEvents.emit(`unreacted:${appearNote.id}`, { userId: $i.id, reaction: oldReaction });
+				noteEvents.emit(`reacted:${appearNote.id}`, { userId: $i.id, reaction });
+			}
+		}
+	} else {
+		sound.playMisskeySfx('reaction');
+
+		misskeyApi('notes/reactions/create', {
+			noteId: appearNote.id,
+			reaction: reaction,
+		}).then(() => {
+			noteEvents.emit(`reacted:${appearNote.id}`, {
+				userId: $i!.id,
+				reaction: reaction,
+			});
+		});
+	}
+
+	if (appearNote.text && appearNote.text.length > 100 && (Date.now() - new Date(appearNote.createdAt).getTime() < 1000 * 3)) {
+		claimAchievement('reactWithoutRead');
+	}
+}
+
+async function heartReact(): Promise<void> {
+	haptic();
+
+	if (!props.mock && !await pleaseLogin({ openOnRemote: pleaseLoginContext.value })) return;
+	showMovedDialog();
+
+	sound.playMisskeySfx('reaction');
+
+	if (props.mock) {
+		return;
+	}
+
+	misskeyApi('notes/reactions/create', {
+		noteId: appearNote.id,
+		reaction: prefer.s.selectReaction,
+	});
+
+	if (appearNote.text && appearNote.text.length > 100 && (Date.now() - new Date(appearNote.createdAt).getTime() < 1000 * 3)) {
+		claimAchievement('reactWithoutRead');
+	}
+
+	const el = heartReactButton.value;
+	if (el && prefer.s.animation) {
+		const rect = el.getBoundingClientRect();
+		const x = rect.left + (el.offsetWidth / 2);
+		const y = rect.top + (el.offsetHeight / 2);
+		const { dispose } = os.popup(MkRippleEffect, { x, y }, {
+			end: () => dispose(),
+		});
+	}
+}
+
+function undoReact(): void {
+	const oldReaction = $appearNote.myReaction;
+	if (!oldReaction) return;
+
+	if (props.mock) {
+		emit('removeReaction', oldReaction);
+		return;
+	}
+
+	misskeyApi('notes/reactions/delete', {
+		noteId: appearNote.id,
+	}).then(() => {
+		noteEvents.emit(`unreacted:${appearNote.id}`, {
+			userId: $i!.id,
+			reaction: oldReaction,
+		});
+	});
+}
+
+function toggleReact() {
+	haptic();
+
+	if ($appearNote.myReaction != null && appearNote.reactionAcceptance === 'likeOnly') {
+		undoReact();
+	} else {
+		react();
+	}
+}
+
+function onContextmenu(ev: PointerEvent): void {
+	if (props.mock) {
+		return;
+	}
+
+	if (ev.target && isLink(ev.target as HTMLElement)) return;
+	if (window.getSelection()?.toString() !== '') return;
+	if (!prefer.s.openNoteMenuOnLongPress && isTouchContextmenu(ev)) return;
+
+	if (prefer.s.useReactionPickerForContextMenu) {
+		ev.preventDefault();
+		react();
+	} else {
+		const { menu, cleanup } = getNoteMenu({ note: note, collapsed, translation, translating, autoTranslationFailed: autoTranslationFailed.value, viewTextSource, noNyaize, currentClip: currentClip?.value });
+		os.contextMenu(menu, ev).then(focus).finally(cleanup);
+	}
+}
+
+function showMenu(): void {
+	if (props.mock) {
+		return;
+	}
+
+	haptic();
+
+	const { menu, cleanup } = getNoteMenu({ note: note, collapsed, translation, translating, autoTranslationFailed: autoTranslationFailed.value, viewTextSource, noNyaize, currentClip: currentClip?.value });
+	os.popupMenu(menu, menuButton.value).then(focus).finally(cleanup);
+}
+
+async function clip(): Promise<void> {
+	haptic();
+
+	if (props.mock) {
+		return;
+	}
+
+	os.popupMenu(await getNoteClipMenu({ note: note, currentClip: currentClip?.value }), clipButton.value).then(focus);
+}
+
+const isForeignLanguage = isForeignNoteLanguage(appearNote, (miLocalStorage.getItem('lang') ?? navigator.language).slice(0, 2));
+
+if (prefer.s.useAutoTranslate && instance.translatorAvailable && $i && $i.policies.canUseTranslator && $i.policies.canUseAutoTranslate && !isLong && (appearNote.cw == null || showContent.value) && isForeignLanguage) void translate(true);
+
+async function translate(automatic = false): Promise<void> {
+	if (props.mock) return;
+	if (translation.value != null || translating.value) return;
+	haptic();
+
+	const params = {
+		noteId: appearNote.id,
+		targetLang: miLocalStorage.getItem('lang') ?? navigator.language,
+	};
+	const translated = await translateWithState(translation, translating, () => automatic
+		? misskeyApi('notes/translate', params)
+		: os.apiWithDialog('notes/translate', params));
+	if (automatic) autoTranslationFailed.value = !translated;
+	if (!translated) return;
+	collapsed.value = false;
+	hapticConfirm();
+}
+
+function showRenoteMenu(): void {
+	if (props.mock) {
+		return;
+	}
+
+	function getUnrenote(): MenuItem {
+		return {
+			text: i18n.ts.unrenote,
+			icon: 'ti ti-trash',
+			danger: true,
+			action: () => {
+				misskeyApi('notes/delete', {
+					noteId: note.id,
+				}).then(() => {
+					globalEvents.emit('noteDeleted', note.id);
+				});
+			},
+		};
+	}
+
+	const renoteDetailsMenu: MenuItem = {
+		type: 'link',
+		text: i18n.ts.renoteDetails,
+		icon: 'ti ti-info-circle',
+		to: notePage(note),
+	};
+
+	if (isMyRenote) {
+		os.popupMenu([
+			renoteDetailsMenu,
+			getCopyNoteLinkMenu(note, i18n.ts.copyLinkRenote),
+			{ type: 'divider' },
+			getUnrenote(),
+		], renoteTime.value);
+	} else {
+		os.popupMenu([
+			renoteDetailsMenu,
+			getCopyNoteLinkMenu(note, i18n.ts.copyLinkRenote),
+			{ type: 'divider' },
+			getAbuseNoteMenu(note, i18n.ts.reportAbuseRenote),
+			...(($i?.isModerator || $i?.isAdmin) ? [getUnrenote()] : []),
+		], renoteTime.value);
+	}
+}
+
+function focus() {
+	rootEl.value?.focus();
+}
+
+function blur() {
+	rootEl.value?.blur();
+}
+
+function focusBefore() {
+	focusPrev(rootEl.value);
+}
+
+function focusAfter() {
+	focusNext(rootEl.value);
+}
+
+function readPromo() {
+	misskeyApi('promo/read', {
+		noteId: appearNote.id,
 	});
 }
 
@@ -352,70 +1102,6 @@ function emitUpdReaction(emoji: string, delta: number) {
 		emit('reaction', emoji);
 	}
 }
-
-// キーボードショートカットマップ
-const keymap = {
-	'r': () => {
-		if (renoteCollapsed.value) return;
-		reply();
-	},
-	'e|a|plus': () => {
-		if (renoteCollapsed.value) return;
-		react();
-	},
-	'q': () => {
-		if (renoteCollapsed.value) return;
-		renote();
-	},
-	'm': () => {
-		if (renoteCollapsed.value) return;
-		showMenu();
-	},
-	'c': () => {
-		if (renoteCollapsed.value) return;
-		if (!prefer.s.showClipButtonInNoteFooter) return;
-		clip();
-	},
-	'o': () => {
-		if (renoteCollapsed.value) return;
-		galleryEl.value?.openGallery();
-	},
-	'v|enter': () => {
-		if (renoteCollapsed.value) {
-			renoteCollapsed.value = false;
-		} else if (appearNote.cw != null) {
-			showContent.value = !showContent.value;
-		} else if (isLong.value) {
-			collapsed.value = !collapsed.value;
-		}
-	},
-	'esc': {
-		allowRepeat: true,
-		callback: () => blur(),
-	},
-	'up|k|shift+tab': {
-		allowRepeat: true,
-		callback: () => focusPrev(rootEl.value),
-	},
-	'down|j|tab': {
-		allowRepeat: true,
-		callback: () => focusNext(rootEl.value),
-	},
-} as const satisfies Keymap;
-
-const router = useRouter();
-
-function openWindow(to: string) {
-	os.pageWindow(to);
-}
-
-function nav(ev: MouseEvent, to: string) {
-	if (ev.shiftKey) {
-		return openWindow(to);
-	}
-
-	router.pushByPath(to, ev.ctrlKey ? 'forcePage' : null);
-}
 </script>
 
 <style lang="scss" module>
@@ -425,28 +1111,41 @@ function nav(ev: MouseEvent, to: string) {
 	overflow: clip;
 	contain: content;
 
-	&:focus-visible,
-	&:hover {
+	&::after {
+		content: "";
+		pointer-events: none;
+		display: block;
+		position: absolute;
+		z-index: -1;
+		top: 0;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		margin: auto;
+		//width: calc(100% - 8px);
+		//height: calc(100% - 8px);
+		background: var(--MI_THEME-panelHighlight);
+		//border: dashed 2px var(--MI_THEME-focus);
+		border-radius: var(--MI-radius);
+		box-sizing: border-box;
+		opacity: 0;
+		transition: opacity .2s, background .2s;
+	}
+
+	&:focus-visible {
 		outline: none;
 		text-decoration: none;
-		cursor: pointer;
+	}
 
-		&::after {
-			content: "";
-			pointer-events: none;
-			display: block;
-			position: absolute;
-			z-index: 10;
-			top: 0;
-			left: 0;
-			right: 0;
-			bottom: 0;
-			margin: auto;
-			width: calc(100% - 8px);
-			height: calc(100% - 8px);
-			border: dashed 2px var(--MI_THEME-focus);
-			border-radius: var(--MI-radius);
-			box-sizing: border-box;
+	@media (hover: hover) {
+		&:hover {
+			outline: none;
+			text-decoration: none;
+			cursor: pointer;
+		}
+
+		&:hover::after {
+			opacity: 1;
 		}
 	}
 
@@ -469,7 +1168,7 @@ function nav(ev: MouseEvent, to: string) {
 			margin-bottom: 0 !important;
 			background: var(--MI_THEME-popup);
 			border-radius: 8px;
-			box-shadow: 0px 4px 32px var(--MI_THEME-shadow);
+			box-shadow: 0 4px 32px var(--MI_THEME-shadow);
 		}
 
 		.footerButton {
@@ -498,7 +1197,7 @@ function nav(ev: MouseEvent, to: string) {
 .tip {
 	display: flex;
 	align-items: center;
-	padding: 16px 32px 8px 32px;
+	padding: 24px 38px 16px;
 	line-height: 24px;
 	font-size: 90%;
 	white-space: pre;
@@ -510,15 +1209,18 @@ function nav(ev: MouseEvent, to: string) {
 }
 
 .replyTo {
-	opacity: 0.7;
 	padding-bottom: 0;
+
+	&.showReplyTargetNoteInSemiTransparent {
+		opacity: 0.7;
+	}
 }
 
 .renote {
 	position: relative;
 	display: flex;
 	align-items: center;
-	padding: 16px 32px 8px 32px;
+	padding: 24px 38px 16px;
 	line-height: 28px;
 	white-space: pre;
 	color: var(--MI_THEME-renote);
@@ -538,6 +1240,7 @@ function nav(ev: MouseEvent, to: string) {
 	width: 28px;
 	height: 28px;
 	margin: 0 8px 0 0;
+	background: var(--MI_THEME-panel);
 }
 
 .renoteText {
@@ -549,6 +1252,12 @@ function nav(ev: MouseEvent, to: string) {
 
 .renoteUserName {
 	font-weight: bold;
+	text-decoration: none;
+
+	&:hover {
+		color: var(--MI_THEME-renoteHover);
+		text-decoration: none;
+	}
 }
 
 .renoteInfo {
@@ -570,7 +1279,7 @@ function nav(ev: MouseEvent, to: string) {
 	align-items: center;
 	line-height: 28px;
 	white-space: pre;
-	padding: 0 32px 18px;
+	padding: 8px 38px 24px;
 }
 
 .collapsedRenoteTargetAvatar {
@@ -579,6 +1288,7 @@ function nav(ev: MouseEvent, to: string) {
 	width: 28px;
 	height: 28px;
 	margin: 0 8px 0 0;
+	background: var(--MI_THEME-panel);
 }
 
 .collapsedRenoteTargetText {
@@ -587,18 +1297,21 @@ function nav(ev: MouseEvent, to: string) {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	font-size: 90%;
-	opacity: 0.7;
 	cursor: pointer;
 
 	&:hover {
 		text-decoration: underline;
 	}
+
+	&.showReplyTargetNoteInSemiTransparent {
+		opacity: 0.7;
+	}
 }
 
 .article {
 	position: relative;
-	display: flex;
 	padding: 28px 32px;
+	-webkit-tap-highlight-color: transparent;
 }
 
 .colorBar {
@@ -614,13 +1327,21 @@ function nav(ev: MouseEvent, to: string) {
 .avatar {
 	flex-shrink: 0;
 	display: block !important;
+	position: sticky !important;
 	margin: 0 14px 0 0;
 	width: 58px;
 	height: 58px;
+	background: var(--MI_THEME-panel);
+	transition: top 0.5s;
 
 	&.useSticky {
 		position: sticky !important;
 		top: calc(22px + var(--MI-stickyTop, 0px));
+	}
+
+	&.avatarReplyTo {
+		position: relative !important;
+		top: 0 !important;
 	}
 }
 
@@ -631,7 +1352,7 @@ function nav(ev: MouseEvent, to: string) {
 
 .cw {
 	cursor: default;
-	display: block;
+	display: grid;
 	margin: 0;
 	padding: 0;
 	overflow-wrap: break-word;
@@ -655,6 +1376,7 @@ function nav(ev: MouseEvent, to: string) {
 
 .contentCollapsed {
 	position: relative;
+	min-height: 4.5em;
 	max-height: 9em;
 	overflow: clip;
 }
@@ -690,13 +1412,23 @@ function nav(ev: MouseEvent, to: string) {
 .replyIcon {
 	color: var(--MI_THEME-accent);
 	margin-right: 0.5em;
+
+	&:hover {
+		text-decoration: none;
+	}
+}
+
+.replyToText {
+	&:hover {
+		text-decoration: none;
+	}
 }
 
 .translation {
 	border: solid 0.5px var(--MI_THEME-divider);
 	border-radius: var(--MI-radius);
 	padding: 12px;
-	margin-top: 8px;
+	margin-bottom: 8px;
 }
 
 .urlPreview {
@@ -712,7 +1444,7 @@ function nav(ev: MouseEvent, to: string) {
 }
 
 .quoteNote {
-	padding: 16px;
+	padding: 24px !important;
 	border: dashed 1px var(--MI_THEME-renote);
 	border-radius: 8px;
 	overflow: clip;
@@ -724,7 +1456,7 @@ function nav(ev: MouseEvent, to: string) {
 }
 
 .footer {
-	margin-bottom: -14px;
+	margin: 7px 0 -14px;
 }
 
 .footerButton {
@@ -733,7 +1465,7 @@ function nav(ev: MouseEvent, to: string) {
 	color: color-mix(in srgb, var(--MI_THEME-panel), var(--MI_THEME-fg) 70%); // opacityなど不透明度で表現するとレンダリングパフォーマンスに影響するので通常の色の混合で代用
 
 	&:not(:last-child) {
-		margin-right: 28px;
+		margin-right: 10px;
 	}
 
 	&:hover {
@@ -746,13 +1478,25 @@ function nav(ev: MouseEvent, to: string) {
 	margin: 0 0 0 8px;
 }
 
+.danger {
+	color: var(--MI_THEME-accent);
+}
+
+.deleteAt {
+	margin: 0 0 8px 0;
+}
+
 @container (max-width: 580px) {
 	.root {
 		font-size: 0.95em;
 	}
 
 	.renote {
-		padding: 12px 26px 0 26px;
+		padding: 24px 28px 16px;
+	}
+
+	.collapsedRenoteTarget {
+		padding: 8px 28px 24px;
 	}
 
 	.article {
@@ -770,12 +1514,18 @@ function nav(ev: MouseEvent, to: string) {
 		font-size: 0.9em;
 	}
 
-	.renote {
-		padding: 10px 22px 0 22px;
+	.article {
+		padding: 23px 25px;
 	}
 
-	.article {
-		padding: 20px 22px;
+	.avatar {
+		&.showEl {
+			top: 14px;
+		}
+
+		&.showElTab {
+			top: 54px;
+		}
 	}
 
 	.footer {
@@ -785,20 +1535,20 @@ function nav(ev: MouseEvent, to: string) {
 
 @container (max-width: 480px) {
 	.renote {
-		padding: 8px 16px 0 16px;
+		padding: 20px 24px 8px;
 	}
 
 	.tip {
-		padding: 8px 16px 0 16px;
+		padding: 20px 24px 8px;
 	}
 
 	.collapsedRenoteTarget {
-		padding: 0 16px 9px;
+		padding: 8px 24px 20px;
 		margin-top: 4px;
 	}
 
 	.article {
-		padding: 14px 16px;
+		padding: 22px 24px;
 	}
 }
 

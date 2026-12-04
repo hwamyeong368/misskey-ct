@@ -4,10 +4,10 @@
  */
 
 import { Inject, Injectable } from '@nestjs/common';
+import { In, Not } from 'typeorm';
 import * as Redis from 'ioredis';
 import _Ajv from 'ajv';
 import { ModuleRef } from '@nestjs/core';
-import { In } from 'typeorm';
 import { DI } from '@/di-symbols.js';
 import type { Config } from '@/config.js';
 import type { Packed } from '@/misc/json-schema.js';
@@ -33,6 +33,7 @@ import type {
 	MiUserProfile,
 	MutingsRepository,
 	RenoteMutingsRepository,
+	UserGroupJoiningsRepository,
 	UserMemoRepository,
 	UserNotePiningsRepository,
 	UserProfilesRepository,
@@ -48,7 +49,6 @@ import { IdService } from '@/core/IdService.js';
 import type { AnnouncementService } from '@/core/AnnouncementService.js';
 import type { CustomEmojiService } from '@/core/CustomEmojiService.js';
 import { AvatarDecorationService } from '@/core/AvatarDecorationService.js';
-import type { RemoteAvatarDecorationService } from '@/core/RemoteAvatarDecorationService.js';
 import { ChatService } from '@/core/ChatService.js';
 import type { OnModuleInit } from '@nestjs/common';
 import type { NoteEntityService } from './NoteEntityService.js';
@@ -57,6 +57,9 @@ import { toArray } from '@/misc/prelude/array.js';
 
 const Ajv = _Ajv.default;
 const ajv = new Ajv();
+
+// 사용자 응답에 싣는 장식의 최대 수. i/update가 받아들이는 수와 같다
+const MAX_AVATAR_DECORATIONS = 16;
 
 function isLocalUser(user: MiUser): user is MiLocalUser;
 function isLocalUser<T extends { host: MiUser['host'] }>(user: T): user is (T & { host: null; });
@@ -96,7 +99,6 @@ export class UserEntityService implements OnModuleInit {
 	private federatedInstanceService: FederatedInstanceService;
 	private idService: IdService;
 	private avatarDecorationService: AvatarDecorationService;
-	private remoteAvatarDecorationService: RemoteAvatarDecorationService;
 	private chatService: ChatService;
 
 	constructor(
@@ -138,6 +140,9 @@ export class UserEntityService implements OnModuleInit {
 		@Inject(DI.userProfilesRepository)
 		private userProfilesRepository: UserProfilesRepository,
 
+		@Inject(DI.userGroupJoiningsRepository)
+		private userGroupJoiningsRepository: UserGroupJoiningsRepository,
+
 		@Inject(DI.userMemosRepository)
 		private userMemosRepository: UserMemoRepository,
 	) {
@@ -153,7 +158,6 @@ export class UserEntityService implements OnModuleInit {
 		this.federatedInstanceService = this.moduleRef.get('FederatedInstanceService');
 		this.idService = this.moduleRef.get('IdService');
 		this.avatarDecorationService = this.moduleRef.get('AvatarDecorationService');
-		this.remoteAvatarDecorationService = this.moduleRef.get('RemoteAvatarDecorationService');
 		this.chatService = this.moduleRef.get('ChatService');
 	}
 
@@ -492,19 +496,26 @@ export class UserEntityService implements OnModuleInit {
 			host: user.host,
 			avatarUrl: (user.avatarId == null ? null : user.avatarUrl) ?? this.getIdenticonUrl(user),
 			avatarBlurhash: (user.avatarId == null ? null : user.avatarBlurhash),
-			// bscone: remote users carry decoration urls fetched from their home instance (RemoteAvatarDecorationService)
-			avatarDecorations: user.host != null ? this.remoteAvatarDecorationService.pack(user) : user.avatarDecorations.length > 0 ? this.avatarDecorationService.getAll().then(decorations => user.avatarDecorations.filter(ud => decorations.some(d => d.id === ud.id)).map(ud => ({
-				id: ud.id,
-				angle: ud.angle || undefined,
-				flipH: ud.flipH || undefined,
-				offsetX: ud.offsetX || undefined,
-				offsetY: ud.offsetY || undefined,
-				scale: ud.scale || undefined,
-				opacity: ud.opacity || undefined,
-				url: decorations.find(d => d.id === ud.id)!.url,
-			}))) : [],
+			avatarDecorations: user.avatarDecorations.length > 0 ? this.avatarDecorationService.findUrlsByIds(user.avatarDecorations.slice(0, MAX_AVATAR_DECORATIONS).map(ud => ud.id)).then(byId => {
+				return user.avatarDecorations.slice(0, MAX_AVATAR_DECORATIONS).flatMap(ud => {
+					const decoration = byId.get(ud.id);
+					return decoration == null ? [] : [{
+						id: ud.id,
+						angle: ud.angle || undefined,
+						flipH: ud.flipH || undefined,
+						offsetX: ud.offsetX || undefined,
+						offsetY: ud.offsetY || undefined,
+						scale: ud.scale || undefined,
+						opacity: ud.opacity || undefined,
+						url: decoration.url,
+					}];
+				});
+			}) : [],
+			isLocked: user.isLocked,
 			isBot: user.isBot,
 			isCat: user.isCat,
+			// @ts-expect-error - proxyAccountId is not defined in MiMeta
+			isProxy: this.meta.proxyAccountId === user.id,
 			requireSigninToViewContents: user.requireSigninToViewContents === false ? undefined : true,
 			makeNotesFollowersOnlyBefore: user.makeNotesFollowersOnlyBefore ?? undefined,
 			makeNotesHiddenBefore: user.makeNotesHiddenBefore ?? undefined,
@@ -528,6 +539,9 @@ export class UserEntityService implements OnModuleInit {
 					displayOrder: r.displayOrder,
 				})),
 			) : undefined,
+			setFederationAvatarShape: user.setFederationAvatarShape ?? undefined,
+			isSquareAvatars: user.isSquareAvatars ?? undefined,
+			approved: user.approved,
 
 			...(isDetailed ? {
 				url: profile!.url,
@@ -545,7 +559,6 @@ export class UserEntityService implements OnModuleInit {
 				lastFetchedAt: user.lastFetchedAt ? user.lastFetchedAt.toISOString() : null,
 				bannerUrl: user.bannerId == null ? null : user.bannerUrl,
 				bannerBlurhash: user.bannerId == null ? null : user.bannerBlurhash,
-				isLocked: user.isLocked,
 				isSilenced: this.roleService.getUserPolicies(user.id).then(r => !r.canPublicNote),
 				isSuspended: user.isSuspended,
 				description: profile!.description,
@@ -566,9 +579,8 @@ export class UserEntityService implements OnModuleInit {
 				publicReactions: this.isLocalUser(user) ? profile!.publicReactions : false, // https://github.com/misskey-dev/misskey/issues/12964
 				followersVisibility: profile!.followersVisibility,
 				followingVisibility: profile!.followingVisibility,
-				bridgeHomeVisibility: profile!.bridgeHomeVisibility,
 				chatScope: user.chatScope,
-				canChat: this.roleService.getUserPolicies(user.id).then(r => r.chatAvailability === 'available'),
+				canChat: this.isLocalUser(user) ? this.roleService.getUserPolicies(user.id).then(r => r.chatAvailability !== 'unavailable') : (user.canChat ?? true),
 				roles: this.roleService.getUserRoles(user.id).then(roles => roles.filter(role => role.isPublic).sort((a, b) => b.displayOrder - a.displayOrder).map(role => ({
 					id: role.id,
 					name: role.name,
@@ -604,17 +616,14 @@ export class UserEntityService implements OnModuleInit {
 				autoDeleteNoteFiles: profile!.autoDeleteNoteFiles,
 				carefulBot: profile!.carefulBot,
 				autoAcceptFollowed: profile!.autoAcceptFollowed,
-				notificationRequestsEnabled: profile!.notificationRequestsEnabled,
 				followApprovalLocalSeconds: profile!.followApprovalLocalSeconds,
 				followApprovalRemoteSeconds: profile!.followApprovalRemoteSeconds,
 				noCrawle: profile!.noCrawle,
 				preventAiLearning: profile!.preventAiLearning,
 				bridgeHomeVisibility: profile!.bridgeHomeVisibility,
+				noteVisibilityLimit: profile!.noteVisibilityLimit,
 				isExplorable: user.isExplorable,
 				isDeleted: user.isDeleted,
-				autoDeleteNotesAfterDays: user.autoDeleteNotesAfterDays,
-				autoDeleteKeepFavorites: user.autoDeleteKeepFavorites,
-				autoDeleteKeepDriveFiles: user.autoDeleteKeepDriveFiles,
 				twoFactorBackupCodesStock: profile?.twoFactorBackupSecret?.length === 5 ? 'full' : (profile?.twoFactorBackupSecret?.length ?? 0) > 0 ? 'partial' : 'none',
 				hideOnlineStatus: user.hideOnlineStatus,
 				hasUnreadSpecifiedNotes: false, // 後方互換性のため
@@ -654,6 +663,7 @@ export class UserEntityService implements OnModuleInit {
 						},
 					})
 					: [],
+				signupReason: user.signupReason,
 			} : {}),
 
 			...(relation ? {
@@ -734,6 +744,9 @@ export class UserEntityService implements OnModuleInit {
 				}
 			}
 		}
+
+		// 장식을 단 사용자들의 장식은 사용자마다 따로 조회하지 않고 한 번에 읽어 캐시에 올려 둔다
+		await this.avatarDecorationService.findUrlsByIds(_users.flatMap(u => u.avatarDecorations.slice(0, MAX_AVATAR_DECORATIONS).map(ud => ud.id)));
 
 		return Promise.all(
 			_users.map(u => this.pack(

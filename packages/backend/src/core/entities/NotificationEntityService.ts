@@ -7,7 +7,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { In } from 'typeorm';
 import { DI } from '@/di-symbols.js';
-import type { FollowRequestsRepository, NotesRepository, MiUser, UsersRepository } from '@/models/_.js';
+import type { FollowRequestsRepository, NotesRepository, MiUser, UsersRepository, UserGroupInvitationsRepository } from '@/models/_.js';
 import { awaitAll } from '@/misc/prelude/await-all.js';
 import type { MiGroupedNotification, MiNotification } from '@/models/Notification.js';
 import type { MiNote } from '@/models/Note.js';
@@ -20,6 +20,7 @@ import { ChatEntityService } from './ChatEntityService.js';
 import type { OnModuleInit } from '@nestjs/common';
 import type { UserEntityService } from './UserEntityService.js';
 import type { NoteEntityService } from './NoteEntityService.js';
+import type { UserGroupInvitationEntityService } from './UserGroupInvitationEntityService.js';
 
 const NOTE_REQUIRED_NOTIFICATION_TYPES = new Set([
 	'note',
@@ -40,6 +41,7 @@ export class NotificationEntityService implements OnModuleInit {
 	private noteEntityService: NoteEntityService;
 	private roleEntityService: RoleEntityService;
 	private chatEntityService: ChatEntityService;
+	private userGroupInvitationEntityService: UserGroupInvitationEntityService;
 
 	constructor(
 		private moduleRef: ModuleRef,
@@ -53,6 +55,9 @@ export class NotificationEntityService implements OnModuleInit {
 		@Inject(DI.followRequestsRepository)
 		private followRequestsRepository: FollowRequestsRepository,
 
+		@Inject(DI.userGroupInvitationsRepository)
+		private userGroupInvitationsRepository: UserGroupInvitationsRepository,
+
 		private cacheService: CacheService,
 	) {
 	}
@@ -62,6 +67,7 @@ export class NotificationEntityService implements OnModuleInit {
 		this.noteEntityService = this.moduleRef.get('NoteEntityService');
 		this.roleEntityService = this.moduleRef.get('RoleEntityService');
 		this.chatEntityService = this.moduleRef.get('ChatEntityService');
+		this.userGroupInvitationEntityService = this.moduleRef.get('UserGroupInvitationEntityService');
 	}
 
 	/**
@@ -146,6 +152,27 @@ export class NotificationEntityService implements OnModuleInit {
 				note: noteIfNeed,
 				users,
 			});
+		} else if (notification.type === 'note:grouped') {
+			const users = (await Promise.all(notification.notifierIds.map(notifier => {
+				const packedUser = hint?.packedUsers != null ? hint.packedUsers.get(notifier) : null;
+				if (packedUser) {
+					return packedUser;
+				}
+
+				return this.userEntityService.pack(notifier, { id: meId });
+			}))).filter(x => x != null);
+			// if all users have been deleted, don't show this notification
+			if (users.length === 0) {
+				return null;
+			}
+
+			return await awaitAll({
+				id: notification.id,
+				createdAt: new Date(notification.createdAt).toISOString(),
+				type: notification.type,
+				noteIds: notification.noteIds,
+				users,
+			});
 		}
 		//#endregion
 
@@ -163,6 +190,13 @@ export class NotificationEntityService implements OnModuleInit {
 			return null;
 		}
 
+		const needsGroupInvitation = notification.type === 'groupInvited';
+		const groupInvitation = needsGroupInvitation ? await this.userGroupInvitationEntityService.pack(notification.userGroupInvitationId).catch(() => null) : undefined;
+		// if the invitation has been deleted, don't show this notification
+		if (needsGroupInvitation && !groupInvitation) {
+			return null;
+		}
+
 		return await awaitAll({
 			id: notification.id,
 			createdAt: new Date(notification.createdAt).toISOString(),
@@ -172,6 +206,9 @@ export class NotificationEntityService implements OnModuleInit {
 			...(noteIfNeed != null ? { note: noteIfNeed } : {}),
 			...(notification.type === 'reaction' ? {
 				reaction: notification.reaction,
+			} : {}),
+			...(notification.type === 'groupInvited' ? {
+				invitation: groupInvitation,
 			} : {}),
 			...(notification.type === 'roleAssigned' ? {
 				role: role,
@@ -188,6 +225,9 @@ export class NotificationEntityService implements OnModuleInit {
 			...(notification.type === 'exportCompleted' ? {
 				exportedEntity: notification.exportedEntity,
 				fileId: notification.fileId,
+			} : {}),
+			...(notification.type === 'login' ? {
+				ip: notification.userIp,
 			} : {}),
 			...(notification.type === 'noteCleanupProtectionFailed' ? { ruleId: notification.ruleId, errorCode: notification.errorCode } : {}),
 			...(notification.type === 'noteCleanupCompleted' ? { count: notification.count } : {}),
@@ -234,6 +274,7 @@ export class NotificationEntityService implements OnModuleInit {
 			if ('notifierId' in notification) userIds.push(notification.notifierId);
 			if (notification.type === 'reaction:grouped') userIds.push(...notification.reactions.map(x => x.userId));
 			if (notification.type === 'renote:grouped') userIds.push(...notification.userIds);
+			if (notification.type === 'note:grouped') userIds.push(...notification.notifierIds);
 		}
 		const users = userIds.length > 0 ? await this.usersRepository.find({
 			where: { id: In(userIds) },

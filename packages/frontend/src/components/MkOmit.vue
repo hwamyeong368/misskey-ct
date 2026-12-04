@@ -15,6 +15,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 <script lang="ts" setup>
 import { onMounted, onUnmounted, useTemplateRef, ref } from 'vue';
 import { i18n } from '@/i18n.js';
+import { prefer } from '@/preferences.js';
+import { globalEvents } from '@/events.js';
 
 const props = withDefaults(defineProps<{
 	maxHeight?: number;
@@ -38,6 +40,13 @@ const omitObserver = new ResizeObserver((entries, observer) => {
 onMounted(() => {
 	calcOmit();
 	omitObserver.observe(content.value as HTMLElement);
+
+	globalEvents.on('showNoteContent', (value) => {
+		if (value) {
+			ignoreOmit.value = true;
+			omitted.value = false;
+		}
+	});
 });
 
 onUnmounted(() => {

@@ -29,6 +29,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 								<button v-if="$i && $i.id === post.user.id" v-tooltip="i18n.ts.edit" v-click-anime class="_button" @click="edit"><i class="ti ti-pencil ti-fw"></i></button>
 								<button v-tooltip="i18n.ts.shareWithNote" v-click-anime class="_button" @click="shareWithNote"><i class="ti ti-repeat ti-fw"></i></button>
 								<button v-tooltip="i18n.ts.copyLink" v-click-anime class="_button" @click="copyLink"><i class="ti ti-link ti-fw"></i></button>
+								<button v-tooltip="i18n.ts.getQRCode" v-click-anime class="_button" @click="shareQRCode"><i class="ti ti-qrcode ti-fw"></i></button>
 								<button v-if="isSupportShare()" v-tooltip="i18n.ts.share" v-click-anime class="_button" @click="share"><i class="ti ti-share ti-fw"></i></button>
 								<button v-if="$i && $i.id !== post.user.id" v-click-anime class="_button" @click="showMenu"><i class="ti ti-dots ti-fw"></i></button>
 							</div>
@@ -63,7 +64,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed, watch, ref, defineAsyncComponent, markRaw } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { url } from '@@/js/config.js';
 import type { MenuItem } from '@/types/menu.js';
 import MkButton from '@/components/MkButton.vue';
@@ -81,6 +82,7 @@ import { isSupportShare } from '@/utility/navigator.js';
 import { copyToClipboard } from '@/utility/copy-to-clipboard.js';
 import { useRouter } from '@/router.js';
 import { Paginator } from '@/utility/paginator.js';
+import { popup } from '@/os.js';
 
 const router = useRouter();
 
@@ -110,7 +112,7 @@ function fetchPost() {
 
 function copyLink() {
 	if (!post.value) return;
-	copyToClipboard(`${url}/gallery/${post.value.id}`);
+	copyToClipboard(`${url}/gallery/${post.value.id}`, 'link');
 }
 
 function share() {
@@ -122,10 +124,19 @@ function share() {
 	});
 }
 
+function shareQRCode() {
+	if (!post.value) return;
+	const { dispose } = popup(defineAsyncComponent(() => import('@/components/MkQRCode.vue')), {
+		qrCode: `${url}/gallery/${post.value.id}`,
+	}, {
+		closed: () => dispose(),
+	});
+}
+
 function shareWithNote() {
 	if (!post.value) return;
 	os.post({
-		initialText: `${post.value.title} ${url}/gallery/${post.value.id}`,
+		initialText: `${post.value.title}\n${url}/gallery/${post.value.id}`,
 		instant: true,
 	});
 }
@@ -291,7 +302,7 @@ definePage(() => ({
 
 				> button {
 					padding: 8px;
-					margin: 0 8px;
+					margin: 0 6px;
 
 					&:hover {
 						color: var(--MI_THEME-fgHighlighted);
@@ -332,7 +343,6 @@ definePage(() => ({
 	margin: var(--MI-margin);
 
 	> .post {
-
 	}
 }
 </style>

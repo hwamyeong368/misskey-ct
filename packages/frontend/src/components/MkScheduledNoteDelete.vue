@@ -25,7 +25,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 				</section>
 
 				<section v-else-if="expiration === 'after'">
-					<MkInput v-model="after" small type="number" :min="1" class="input">
+					<MkInput v-model="after" small type="number" class="input">
 						<template #label>{{ i18n.ts._scheduledNoteDelete.duration }}</template>
 					</MkInput>
 
@@ -38,13 +38,13 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import MkInput from './MkInput.vue';
 import MkSelect from './MkSelect.vue';
+import type { MkSelectItem } from '@/components/MkSelect.vue';
 import { formatDateTimeString } from '@/utility/format-time-string.js';
 import { addTime } from '@/utility/time.js';
 import { i18n } from '@/i18n.js';
-import { useMkSelect } from '@/composables/use-mkselect.js';
 
 export type DeleteScheduleEditorModelValue = {
 	deleteAt: number | null;
@@ -55,37 +55,33 @@ const props = defineProps<{
 	modelValue: DeleteScheduleEditorModelValue;
 }>();
 
-const emit = defineEmits<{
-	(ev: 'update:modelValue', v: DeleteScheduleEditorModelValue): void;
-}>();
-
-const {
-	model: expiration,
-	def: expirationDef,
-} = useMkSelect({
-	items: [
+const expirationDef = computed(() => {
+	const items = [
 		{ label: i18n.ts._scheduledNoteDelete.at, value: 'at' },
 		{ label: i18n.ts._scheduledNoteDelete.after, value: 'after' },
-	],
-	initialValue: 'at',
+	] satisfies MkSelectItem[];
+	return items;
 });
 
-const {
-	model: unit,
-	def: unitDef,
-} = useMkSelect({
-	items: [
+const unitDef = computed(() => {
+	const items = [
 		{ label: i18n.ts._time.second, value: 'second' },
 		{ label: i18n.ts._time.minute, value: 'minute' },
 		{ label: i18n.ts._time.hour, value: 'hour' },
 		{ label: i18n.ts._time.day, value: 'day' },
-	],
-	initialValue: 'second',
+	] satisfies MkSelectItem[];
+	return items;
 });
 
+const emit = defineEmits<{
+	(ev: 'update:modelValue', v: DeleteScheduleEditorModelValue): void;
+}>();
+
+const expiration = ref('at');
 const atDate = ref(formatDateTimeString(addTime(new Date(), 1, 'day'), 'yyyy-MM-dd'));
 const atTime = ref('00:00');
-const after = ref(1);
+const after = ref(0);
+const unit = ref('second');
 
 if (props.modelValue.deleteAt) {
 	expiration.value = 'at';
@@ -99,13 +95,11 @@ if (props.modelValue.deleteAt) {
 
 function get(): DeleteScheduleEditorModelValue {
 	const calcAt = () => {
-		const t = new Date(`${atDate.value} ${atTime.value}`).getTime();
-		return Number.isNaN(t) ? null : t;
+		return new Date(`${ atDate.value } ${ atTime.value }`).getTime();
 	};
 
 	const calcAfter = () => {
 		let base = parseInt(after.value.toString());
-		if (Number.isNaN(base) || base < 1) return null;
 		switch (unit.value) {
 			// @ts-expect-error fallthrough
 			case 'day': base *= 24;

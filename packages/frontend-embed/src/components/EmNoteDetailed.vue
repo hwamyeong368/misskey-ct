@@ -9,7 +9,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 	ref="rootEl"
 	:class="$style.root"
 >
-	<EmNoteSub v-if="appearNote.reply" :note="appearNote.reply" :class="$style.replyTo"/>
 	<div v-if="isRenote" :class="$style.renote">
 		<EmAvatar :class="$style.renoteAvatar" :user="note.user" link/>
 		<i class="ti ti-repeat" style="margin-right: 4px;"></i>
@@ -23,38 +22,67 @@ SPDX-License-Identifier: AGPL-3.0-only
 			</I18n>
 		</span>
 		<div :class="$style.renoteInfo">
-			<div class="$style.renoteTime">
-				<EmTime :time="note.createdAt"/>
-			</div>
 			<span v-if="note.visibility !== 'public'" style="margin-left: 0.5em;" :title="i18n.ts._visibility[note.visibility]">
 				<i v-if="note.visibility === 'home'" class="ti ti-home"></i>
 				<i v-else-if="note.visibility === 'followers'" class="ti ti-lock"></i>
 				<i v-else-if="note.visibility === 'specified'" ref="specified" class="ti ti-mail"></i>
 			</span>
+			<span v-if="note.reactionAcceptance != null" style="margin-right: 0.5em;" :class="{ [$style.danger]: ['nonSensitiveOnly', 'nonSensitiveOnlyForLocalLikeOnlyForRemote', 'likeOnly'].includes(<string>note.reactionAcceptance) }" :title="i18n.ts.reactionAcceptance">
+				<i v-if="note.reactionAcceptance === 'likeOnlyForRemote'" v-tooltip="i18n.ts.likeOnlyForRemote" class="ti ti-heart-plus"></i>
+				<i v-else-if="note.reactionAcceptance === 'nonSensitiveOnly'" v-tooltip="i18n.ts.nonSensitiveOnly" class="ti ti-icons"></i>
+				<i v-else-if="note.reactionAcceptance === 'nonSensitiveOnlyForLocalLikeOnlyForRemote'" v-tooltip="i18n.ts.nonSensitiveOnlyForLocalLikeOnlyForRemote" class="ti ti-heart-plus"></i>
+				<i v-else-if="note.reactionAcceptance === 'likeOnly'" v-tooltip="i18n.ts.likeOnly" class="ti ti-heart"></i>
+			</span>
 			<span v-if="note.localOnly" style="margin-left: 0.5em;" :title="i18n.ts._visibility['disableFederation']"><i class="ti ti-rocket-off"></i></span>
+			<span :class="$style.renoteTime">
+				<EmA :to="notePage(note)">
+					<EmTime :time="note.createdAt"/>
+				</EmA>
+			</span>
 		</div>
 	</div>
+	<EmNoteSub v-if="appearNote.reply" :note="appearNote.reply" :class="$style.replyTo"/>
 	<article :class="$style.note">
 		<header :class="$style.noteHeader">
 			<EmAvatar :class="$style.noteHeaderAvatar" :user="appearNote.user" indicator link/>
-			<div :class="$style.noteHeaderBody">
-				<div :class="$style.noteHeaderBodyUpper">
-					<div style="min-width: 0;">
-						<div class="_nowrap">
-							<EmA :class="$style.noteHeaderName" :to="userPage(appearNote.user)">
-								<EmUserName :nowrap="true" :user="appearNote.user"/>
-							</EmA>
-							<span v-if="appearNote.user.isBot" :class="$style.isBot">bot</span>
+			<div style="display: flex; align-items: center; white-space: nowrap; overflow: hidden;">
+				<div :class="$style.noteHeaderBody">
+					<div :class="$style.noteHeaderBodyUpper">
+						<div style="min-width: 0;">
+							<div class="_nowrap">
+								<EmA :class="$style.noteHeaderName" :to="userPage(appearNote.user)">
+									<EmUserName :nowrap="true" :user="appearNote.user"/>
+								</EmA>
+								<span v-if="appearNote.user.isLocked" :class="$style.userBadge"><i class="ti ti-lock"></i></span>
+								<span v-if="appearNote.user.isBot" :class="$style.userBadge"><i class="ti ti-robot"></i></span>
+								<span v-if="appearNote.user.isProxy" :class="$style.userBadge"><i class="ti ti-ghost"></i></span>
+							</div>
+							<div :class="$style.noteHeaderUsername"><EmAcct :user="appearNote.user"/></div>
 						</div>
-						<div :class="$style.noteHeaderUsername"><EmAcct :user="appearNote.user"/></div>
-					</div>
-					<div :class="$style.noteHeaderInfo">
-						<a :href="url" :class="$style.noteHeaderInstanceIconLink" target="_blank" rel="noopener noreferrer">
-							<img :src="serverMetadata.iconUrl || '/favicon.ico'" alt="" :class="$style.noteHeaderInstanceIcon"/>
-						</a>
 					</div>
 				</div>
-				<EmInstanceTicker v-if="appearNote.user.instance != null" :instance="appearNote.user.instance"/>
+			</div>
+			<div style="display: flex; align-items: flex-end; margin-left: auto;">
+				<div :class="$style.noteHeaderBody">
+					<div :class="$style.noteHeaderInfo">
+						<span v-if="appearNote.visibility !== 'public'" style="display: inline-block; margin-right: 0.5em;">
+							<i v-if="appearNote.visibility === 'home'" v-tooltip="i18n.ts._visibility[appearNote.visibility]" class="ti ti-home"></i>
+							<i v-else-if="appearNote.visibility === 'followers'" v-tooltip="i18n.ts._visibility[appearNote.visibility]" class="ti ti-lock"></i>
+							<i v-else-if="appearNote.visibility === 'specified'" ref="specified" v-tooltip="i18n.ts._visibility[appearNote.visibility]" class="ti ti-mail"></i>
+						</span>
+						<span v-if="appearNote.reactionAcceptance != null" style="margin-left: 0.5em;" :class="{ [$style.danger]: ['nonSensitiveOnly', 'nonSensitiveOnlyForLocalLikeOnlyForRemote', 'likeOnly'].includes(<string>note.reactionAcceptance) }" :title="i18n.ts.reactionAcceptance">
+							<i v-if="appearNote.reactionAcceptance === 'likeOnlyForRemote'" v-tooltip="i18n.ts.likeOnlyForRemote" class="ti ti-heart-plus"></i>
+							<i v-else-if="appearNote.reactionAcceptance === 'nonSensitiveOnly'" v-tooltip="i18n.ts.nonSensitiveOnly" class="ti ti-icons"></i>
+							<i v-else-if="appearNote.reactionAcceptance === 'nonSensitiveOnlyForLocalLikeOnlyForRemote'" v-tooltip="i18n.ts.nonSensitiveOnlyForLocalLikeOnlyForRemote" class="ti ti-heart-plus"></i>
+							<i v-else-if="appearNote.reactionAcceptance === 'likeOnly'" v-tooltip="i18n.ts.likeOnly" class="ti ti-heart"></i>
+						</span>
+						<span v-if="appearNote.localOnly" style="display: inline-block; margin-right: 0.5em;" :title="i18n.ts._visibility['disableFederation']"><i class="ti ti-rocket-off"></i></span>
+					</div>
+					<a :href="url" :class="$style.noteHeaderInstanceIconLink" target="_blank" rel="noopener noreferrer">
+						<img :src="serverMetadata.iconUrl || '/favicon.ico'" alt="" :class="$style.noteHeaderInstanceIcon"/>
+					</a>
+					<EmInstanceTicker v-if="appearNote.user.instance != null" :instance="appearNote.user.instance"/>
+				</div>
 			</div>
 		</header>
 		<div :class="[$style.noteContent, { [$style.contentCollapsed]: collapsed }]">
@@ -80,10 +108,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 				<EmPoll v-if="appearNote.poll" ref="pollViewer" :noteId="appearNote.id" :poll="appearNote.poll" :readOnly="true" :class="$style.poll"/>
 				<div v-if="appearNote.renote" :class="$style.quote"><EmNoteSimple :note="appearNote.renote" :class="$style.quoteNote"/></div>
 				<EmA v-else-if="appearNote.isHidden && appearNote.renoteId" :to="`/notes/${appearNote.renoteId}`" :aria-label="i18n.ts.renote"><i class="ti ti-repeat"></i></EmA>
-				<button v-if="isLong && collapsed" :class="$style.collapsed" class="_button" @click="collapsed = false">
+				<button v-if="(isLong || isMFM) && collapsed" :class="$style.collapsed" class="_button" @click="collapsed = false">
 					<span :class="$style.collapsedLabel">{{ i18n.ts.showMore }}</span>
 				</button>
-				<button v-else-if="isLong && !collapsed" :class="$style.showLess" class="_button" @click="collapsed = true">
+				<button v-else-if="(isLong || isMFM) && !collapsed" :class="$style.showLess" class="_button" @click="collapsed = true">
 					<span :class="$style.showLessLabel">{{ i18n.ts.showLess }}</span>
 				</button>
 			</div>
@@ -91,12 +119,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 		</div>
 		<footer>
 			<div :class="$style.noteFooterInfo">
-				<span v-if="appearNote.visibility !== 'public'" style="display: inline-block; margin-right: 0.5em;" :title="i18n.ts._visibility[appearNote.visibility]">
-					<i v-if="appearNote.visibility === 'home'" class="ti ti-home"></i>
-					<i v-else-if="appearNote.visibility === 'followers'" class="ti ti-lock"></i>
-					<i v-else-if="appearNote.visibility === 'specified'" ref="specified" class="ti ti-mail"></i>
-				</span>
-				<span v-if="appearNote.localOnly" style="display: inline-block; margin-right: 0.5em;" :title="i18n.ts._visibility['disableFederation']"><i class="ti ti-rocket-off"></i></span>
+				<div v-if="appearNote.updatedAt">
+					{{ i18n.ts.edited }}: <EmTime :time="appearNote.updatedAt" mode="detail" colored/>
+				</div>
 				<EmA :to="notePage(appearNote)">
 					<EmTime :time="appearNote.createdAt" mode="detail" colored/>
 				</EmA>
@@ -108,6 +133,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			</EmReactionsViewer>
 			<a :href="`/notes/${appearNote.id}`" target="_blank" rel="noopener" :class="[$style.noteFooterButton, $style.footerButtonLink]" class="_button">
 				<i class="ti ti-arrow-back-up"></i>
+				<p v-if="appearNote.repliesCount > 0" :class="$style.noteFooterButtonCount">{{ numberFormat.format(appearNote.repliesCount) }}</p>
 			</a>
 			<a :href="`/notes/${appearNote.id}`" target="_blank" rel="noopener" :class="[$style.noteFooterButton, $style.footerButtonLink]" class="_button">
 				<i class="ti ti-repeat"></i>
@@ -119,6 +145,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 				<p v-if="(appearNote.reactionAcceptance === 'likeOnly') && appearNote.reactionCount > 0" :class="$style.noteFooterButtonCount">{{ (appearNote.reactionCount) }}</p>
 			</a>
 			<a :href="`/notes/${appearNote.id}`" target="_blank" rel="noopener" :class="[$style.noteFooterButton, $style.footerButtonLink]" class="_button">
+				<i class="ti ti-quote"></i>
+			</a>
+			<a :href="`/notes/${appearNote.id}`" target="_blank" rel="noopener" :class="[$style.noteFooterButton, $style.footerButtonLink]" class="_button">
 				<i class="ti ti-dots"></i>
 			</a>
 		</footer>
@@ -128,8 +157,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed, inject, ref } from 'vue';
-import * as mfm from 'mfm-js';
-import * as Misskey from 'misskey-js';
+import * as mfm from 'mfc-js';
+import * as Misskey from 'cherrypick-js';
+import { shouldCollapsed, shouldMfmCollapsed } from '@@/js/collapsed.js';
+import { url } from '@@/js/config.js';
+import { numberFormat } from '@@/js/intl-const.js';
 import I18n from '@/components/I18n.vue';
 import EmMediaList from '@/components/EmMediaList.vue';
 import EmNoteSub from '@/components/EmNoteSub.vue';
@@ -146,8 +178,6 @@ import { userPage } from '@@/js/user.js';
 import { notePage } from '@@/js/note.js';
 import { i18n } from '@/i18n.js';
 import { DI } from '@/di.js';
-import { shouldCollapsed } from '@@/js/collapsed.js';
-import { url } from '@@/js/config.js';
 import EmMfm from '@/components/EmMfm.js';
 
 const props = defineProps<{
@@ -174,7 +204,8 @@ const showContent = ref(false);
 const isDeleted = ref(false);
 const parsed = appearNote.value.text ? mfm.parse(appearNote.value.text) : null;
 const isLong = shouldCollapsed(appearNote.value, []);
-const collapsed = ref(appearNote.value.cw == null && isLong);
+const isMFM = shouldMfmCollapsed(appearNote.value);
+const collapsed = ref(appearNote.value.cw == null && (isLong || (isMFM)));
 </script>
 
 <style lang="scss" module>
@@ -183,6 +214,28 @@ const collapsed = ref(appearNote.value.cw == null && isLong);
 	transition: box-shadow 0.1s ease;
 	overflow: clip;
 	contain: content;
+
+	&:focus-visible {
+		outline: none;
+
+		&::after {
+			content: "";
+			pointer-events: none;
+			display: block;
+			position: absolute;
+			z-index: 10;
+			top: 0;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			margin: auto;
+			width: calc(100% - 8px);
+			height: calc(100% - 8px);
+			border: dashed 2px var(--MI_THEME-focus);
+			border-radius: var(--MI-radius);
+			box-sizing: border-box;
+		}
+	}
 }
 
 .replyTo {
@@ -206,6 +259,7 @@ const collapsed = ref(appearNote.value.cw == null && isLong);
 	height: 28px;
 	margin: 0 8px 0 0;
 	border-radius: 6px;
+	background: var(--MI_THEME-panel);
 }
 
 .renoteText {
@@ -217,6 +271,12 @@ const collapsed = ref(appearNote.value.cw == null && isLong);
 
 .renoteName {
 	font-weight: bold;
+	text-decoration: none;
+
+	&:hover {
+		color: var(--MI_THEME-renoteHover);
+		text-decoration: none;
+	}
 }
 
 .renoteInfo {
@@ -234,7 +294,7 @@ const collapsed = ref(appearNote.value.cw == null && isLong);
 }
 
 .note {
-	padding: 24px 32px 16px;
+	padding: 32px;
 	font-size: 1.2em;
 
 	&:hover > .main > .footer > .button {
@@ -252,8 +312,9 @@ const collapsed = ref(appearNote.value.cw == null && isLong);
 .noteHeaderAvatar {
 	display: block;
 	flex-shrink: 0;
-	width: 50px;
-	height: 50px;
+	width: 58px;
+	height: 58px;
+	background: var(--MI_THEME-panel);
 }
 
 .noteHeaderBody {
@@ -264,6 +325,7 @@ const collapsed = ref(appearNote.value.cw == null && isLong);
 	justify-content: center;
 	padding-left: 16px;
 	font-size: 0.95em;
+	max-width: 300px;
 }
 
 .noteHeaderBodyUpper {
@@ -274,6 +336,24 @@ const collapsed = ref(appearNote.value.cw == null && isLong);
 .noteHeaderName {
 	font-weight: bold;
 	line-height: 1.3;
+	margin: 0 .5em 0 0;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+
+	&::-webkit-scrollbar {
+		display: none;
+	}
+
+	&:hover {
+		color: var(--MI_THEME-nameHover);
+		text-decoration: none;
+	}
+}
+
+.userBadge {
+	margin: 0 .5em 0 0;
 }
 
 .isBot {
@@ -287,10 +367,8 @@ const collapsed = ref(appearNote.value.cw == null && isLong);
 }
 
 .noteHeaderInfo {
-	margin-left: auto;
-	display: flex;
-	gap: 0.5em;
-	align-items: center;
+	float: right;
+	text-align: right;
 }
 
 .noteHeaderInstanceIconLink {
@@ -308,6 +386,14 @@ const collapsed = ref(appearNote.value.cw == null && isLong);
 	margin-bottom: 2px;
 	line-height: 1.3;
 	word-wrap: anywhere;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+
+	&::-webkit-scrollbar {
+		display: none;
+	}
 }
 
 .noteContent {
@@ -346,12 +432,12 @@ const collapsed = ref(appearNote.value.cw == null && isLong);
 }
 
 .quote {
-	padding: 8px 0;
+	padding: 16px 0;
 }
 
 .quoteNote {
-	padding: 16px;
-	border: dashed 1px var(--MI_THEME-renote);
+	padding: 24px;
+	border: solid 1px var(--MI_THEME-renote);
 	border-radius: 8px;
 	overflow: clip;
 }
@@ -391,7 +477,7 @@ const collapsed = ref(appearNote.value.cw == null && isLong);
 	z-index: 2;
 	width: 100%;
 	height: 64px;
-	background: linear-gradient(0deg, var(--MI_THEME-panel), var(--MI_THEME-X15));
+	background: linear-gradient(0deg, var(--MI_THEME-panel), color(from var(--MI_THEME-X15) srgb r g b / 0));
 
 	&:hover > .collapsedLabel {
 		background: var(--MI_THEME-panelHighlight);
@@ -419,7 +505,7 @@ const collapsed = ref(appearNote.value.cw == null && isLong);
 	opacity: 0.7;
 
 	&:not(:last-child) {
-		margin-right: 28px;
+		margin-right: 10px;
 	}
 
 	&:hover {

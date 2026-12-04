@@ -154,7 +154,7 @@ definePage(() => ({
 }));
 </script>
 
-<style module>
+<style lang="scss" module>
 .log {
 }
 

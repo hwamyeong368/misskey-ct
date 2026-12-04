@@ -73,6 +73,7 @@ const {
 		{ label: 'empty', value: 'empty' },
 		{ label: 'notFound', value: 'notFound' },
 		{ label: 'error', value: 'error' },
+		{ label: 'blocked', value: 'blocked' },
 	],
 	initialValue: 'empty',
 });

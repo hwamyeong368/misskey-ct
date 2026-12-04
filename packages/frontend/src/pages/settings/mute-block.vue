@@ -29,7 +29,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 							<MkSwitch v-model="showSoftWordMutedWord">{{ i18n.ts.showMutedWord }}</MkSwitch>
 						</SearchMarker>
 
-						<XWordMute :muted="$i.mutedWords" @save="saveMutedWords"/>
+						<XWordMute :muted="$i.mutedWords" :save="saveMutedWords"/>
 					</div>
 				</MkFolder>
 			</SearchMarker>
@@ -44,7 +44,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 					<div class="_gaps_m">
 						<MkInfo>{{ i18n.ts.hardWordMuteDescription }}</MkInfo>
-						<XWordMute :muted="$i.hardMutedWords" @save="saveHardMutedWords"/>
+						<XWordMute :muted="$i.hardMutedWords" :save="saveHardMutedWords"/>
 					</div>
 				</MkFolder>
 			</SearchMarker>
@@ -110,8 +110,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 				<MkFolder>
 					<template #icon><i class="ti ti-eye-off"></i></template>
 					<template #label>{{ i18n.ts.mutedUsers }}</template>
-					<div class="_gaps_s">
-						<MkSwitch v-model="deidentifyMutedUsers">{{ i18n.ts.deidentifyMutedUsers }}</MkSwitch>
+
+					<div class="_gaps_m">
+						<SearchMarker :keywords="['mute', 'user', 'deidentify']">
+							<MkSwitch v-model="deidentifyMutedUsers"><SearchLabel>{{ i18n.ts.deidentifyMutedUsers }}</SearchLabel></MkSwitch>
+						</SearchMarker>
 
 						<MkPagination :paginator="mutingPaginator" withControl>
 							<template #empty><MkResult type="empty" :text="i18n.ts.noUsers"/></template>
@@ -176,7 +179,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { ref, computed, watch, markRaw } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import XEmojiMute from './mute-block.emoji-mute.vue';
 import XInstanceMute from './mute-block.instance-mute.vue';
 import XWordMute from './mute-block.word-mute.vue';
@@ -188,6 +191,7 @@ import MkUserCardMini from '@/components/MkUserCardMini.vue';
 import * as os from '@/os.js';
 import { instance } from '@/instance.js';
 import { ensureSignin } from '@/i.js';
+import { updateCurrentAccount } from '@/accounts.js';
 import MkInfo from '@/components/MkInfo.vue';
 import MkFolder from '@/components/MkFolder.vue';
 import MkSwitch from '@/components/MkSwitch.vue';
@@ -195,14 +199,6 @@ import { prefer } from '@/preferences.js';
 import MkFeatureBanner from '@/components/MkFeatureBanner.vue';
 import { Paginator } from '@/utility/paginator.js';
 import { suggestReload } from '@/utility/reload-suggest.js';
-
-const deidentifyMutedUsers = prefer.model('deidentifyMutedUsers');
-
-watch([
-	deidentifyMutedUsers,
-], () => {
-	suggestReload();
-});
 
 const $i = ensureSignin();
 
@@ -222,6 +218,7 @@ const expandedRenoteMuteItems = ref<string[]>([]);
 const expandedMuteItems = ref<string[]>([]);
 const expandedBlockItems = ref<string[]>([]);
 
+const deidentifyMutedUsers = prefer.model('deidentifyMutedUsers');
 const showSoftWordMutedWord = prefer.model('showSoftWordMutedWord');
 
 watch([
@@ -288,11 +285,15 @@ async function toggleBlockItem(item: { id: string }) {
 }
 
 async function saveMutedWords(mutedWords: (string | string[])[]) {
-	await os.apiWithDialog('i/update', { mutedWords });
+	const res = await os.apiWithDialog('i/update', { mutedWords });
+	updateCurrentAccount({ mutedWords: res.mutedWords });
+	return res.mutedWords;
 }
 
 async function saveHardMutedWords(hardMutedWords: (string | string[])[]) {
-	await os.apiWithDialog('i/update', { hardMutedWords });
+	const res = await os.apiWithDialog('i/update', { hardMutedWords });
+	updateCurrentAccount({ hardMutedWords: res.hardMutedWords });
+	return res.hardMutedWords;
 }
 
 const headerActions = computed(() => []);

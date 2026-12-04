@@ -6,7 +6,7 @@
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest';
 import { Blob } from 'node-fetch';
 import { QueueEvents } from 'bullmq';
-import type { entities } from 'misskey-js';
+import type { entities } from 'cherrypick-js';
 import { IdService } from '@/core/IdService.js';
 import { MiNote } from '@/models/Note.js';
 import { MiNoteCleanupRule } from '@/models/NoteCleanupRule.js';
@@ -131,6 +131,7 @@ afterEach(async () => {
 		}, { timeout: 30000 });
 		await dbQueue.resume();
 		await Promise.all(jobs.map(job => job.waitUntilFinished(events, 30000)));
+		for (const user of users) await vi.waitFor(() => expect(cache.userByIdCache.get(user.id)).toBeUndefined(), { timeout: 30000 });
 	} finally {
 		await dbQueue.resume();
 		await events.close();

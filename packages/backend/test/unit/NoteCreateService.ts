@@ -38,8 +38,6 @@ describe('NoteCreateService', () => {
 			user: null,
 			localOnly: false,
 			reactionAcceptance: null,
-			replyPolicy: null,
-			quotePolicy: null,
 			renoteCount: 0,
 			repliesCount: 0,
 			clippedCount: 0,
@@ -65,9 +63,12 @@ describe('NoteCreateService', () => {
 			renoteUserId: null,
 			renoteUserHost: null,
 			renoteChannelId: null,
-			// bscone: note editing
 			updatedAt: null,
+			updatedAtHistory: null,
+			hasEvent: false,
+			disableRightClick: false,
 			deleteAt: null,
+			deliveryTargets: null,
 		};
 
 		const poll: IPoll = {

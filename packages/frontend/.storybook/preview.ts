@@ -19,7 +19,7 @@ const appInitialized = Symbol();
 let lastStory: string | null = null;
 let moduleInitialized = false;
 let unobserve = () => {};
-let misskeyOS = null;
+let cherrypickOS = null;
 
 function loadTheme(themeMaganer: typeof import('../src/theme')['themeManager']) {
 	unobserve();
@@ -31,7 +31,7 @@ function loadTheme(themeMaganer: typeof import('../src/theme')['themeManager']) 
 	}
 	const observer = new MutationObserver((entries) => {
 		for (const entry of entries) {
-			if (entry.attributeName === 'data-misskey-theme') {
+			if (entry.attributeName === 'data-cherrypick-theme') {
 				const target = entry.target as HTMLElement;
 				const theme = themes[target.dataset.misskeyTheme];
 				if (theme) {
@@ -44,7 +44,7 @@ function loadTheme(themeMaganer: typeof import('../src/theme')['themeManager']) 
 	});
 	observer.observe(window.document.documentElement, {
 		attributes: true,
-		attributeFilter: ['data-misskey-theme'],
+		attributeFilter: ['data-cherrypick-theme'],
 	});
 	unobserve = () => observer.disconnect();
 }
@@ -77,7 +77,7 @@ queueMicrotask(() => {
 			components(app);
 			directives(app);
 			widgets(app);
-			misskeyOS = os;
+			cherrypickOS = os;
 			if (isChromatic()) {
 				prefer.commit('animation', false);
 			}
@@ -123,7 +123,7 @@ const preview = {
 				setup() {
 					return {
 						context,
-						popups: misskeyOS.popups,
+						popups: cherrypickOS.popups,
 					};
 				},
 				template:

@@ -5,7 +5,7 @@
 
 import { computed, getCurrentInstance, onActivated, onDeactivated, onScopeDispose, ref, watch } from 'vue';
 import type { Ref } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { instance } from '@/instance.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import { useStream } from '@/stream.js';
@@ -30,7 +30,7 @@ function createVoiceStateStore() {
 	let timer: number | null = null;
 
 	function apply(target: Map<string, VoiceState>, state: VoiceState) {
-		if (state.participants.length === 0) target.delete(state.roomId);
+		if (state.participants.length === 0 && !state.unavailable) target.delete(state.roomId);
 		else target.set(state.roomId, state);
 	}
 
@@ -167,7 +167,7 @@ function createVoiceStateStore() {
 
 /** 指定したルームの現況だけを返す。取得と通知はクライアント内で共有する。 */
 export function useChatRoomVoiceStates(roomIds: Ref<string[]>): Ref<Map<string, VoiceState>> {
-	if (instance.features?.voiceCall !== true) return ref(new Map());
+	if (instance.features?.voiceCall !== true && instance.features?.remoteVoiceCall !== true) return ref(new Map());
 	const store = shared ??= createVoiceStateStore();
 	const sub: Subscription = { roomIds, active: ref(true) };
 	store.add(sub);

@@ -4,16 +4,20 @@
  */
 
 import { URLSearchParams } from 'node:url';
+import fs from 'node:fs';
 import { Inject, Injectable } from '@nestjs/common';
 import ms from 'ms';
+import { translate } from '@vitalets/google-translate-api';
+import { TranslationServiceClient } from '@google-cloud/translate';
 import { Endpoint } from '@/server/api/endpoint-base.js';
 import { HttpRequestService } from '@/core/HttpRequestService.js';
+import { createTemp } from '@/misc/create-temp.js';
 import { RoleService } from '@/core/RoleService.js';
 import { NoteEntityService } from '@/core/entities/NoteEntityService.js';
 import { GetterService } from '@/server/api/GetterService.js';
 import { MiMeta } from '@/models/_.js';
-import type { PollsRepository } from '@/models/_.js';
 import { DI } from '@/di-symbols.js';
+import type { PollsRepository } from '@/models/_.js';
 import { ApiError } from '../../../error.js';
 
 export const meta = {
@@ -112,61 +116,195 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 			}
 
 			const poll = await this.pollsRepository.findOneBy({ noteId: note.id });
+
 			if (poll == null) {
 				throw new ApiError(meta.errors.noSuchNote);
 			}
 
-			if (poll.choices == null || poll.choices.length === 0) {
+			if (poll.choices == null) {
 				return;
 			}
 
-			if (this.serverSettings.deeplAuthKey == null || this.serverSettings.deeplAuthKey === '') {
-				throw new ApiError(meta.errors.unavailable);
+			const translatorType = this.serverSettings.translatorType?.toLowerCase();
+			const translatorServices = [
+				'deepl',
+				'google_no_api',
+				'ctav3',
+				'libretranslate',
+			];
+
+			if (translatorType == null || !translatorServices.includes(translatorType)) {
+				throw new ApiError(meta.errors.noTranslateService);
 			}
 
 			let targetLang = ps.targetLang;
 			if (targetLang.includes('-')) targetLang = targetLang.split('-')[0];
 
-			const endpoint = this.serverSettings.deeplIsPro ? 'https://api.deepl.com/v2/translate' : 'https://api-free.deepl.com/v2/translate';
-			const translations: { sourceLang: string; text: string }[] = [];
-
-			for (const choice of poll.choices) {
-				if (choice.trim() === '') {
-					translations.push({ sourceLang: '', text: choice });
-					continue;
+			let translationResult;
+			if (translatorType === 'deepl') {
+				if (this.serverSettings.deeplAuthKey == null) {
+					throw new ApiError(meta.errors.unavailable);
 				}
+				translationResult = await this.translateDeepL(poll.choices, targetLang, this.serverSettings.deeplAuthKey, this.serverSettings.deeplIsPro, translatorType);
+			} else if (translatorType === 'google_no_api') {
+				let targetLang = ps.targetLang;
+				if (targetLang.includes('-')) targetLang = targetLang.split('-')[0];
 
-				const params = new URLSearchParams();
-				params.append('text', choice);
-				params.append('target_lang', targetLang);
+				const translatedChoices = await Promise.all(
+					poll.choices.map(async (choice) => {
+						const { text, raw } = await translate(choice, { to: targetLang });
+						return { translatedText: text, sourceLang: raw.src };
+					}),
+				);
 
-				const res = await this.httpRequestService.send(endpoint, {
-					method: 'POST',
-					headers: {
-						'Authorization': `DeepL-Auth-Key ${this.serverSettings.deeplAuthKey}`,
-						'Content-Type': 'application/x-www-form-urlencoded',
-						Accept: 'application/json, */*',
-					},
-					body: params.toString(),
-				});
-
-				const json = (await res.json()) as {
-					translations: {
-						detected_source_language: string;
-						text: string;
-					}[];
+				return {
+					sourceLang: translatedChoices[0]?.sourceLang,
+					text: translatedChoices.map(choice => choice.translatedText),
+					translator: translatorType, // 修正点: 配列ではなく単一の文字列
 				};
-
-				translations.push({
-					sourceLang: json.translations[0]?.detected_source_language ?? '',
-					text: json.translations[0]?.text ?? '',
-				});
+			} else if (translatorType === 'ctav3') {
+				if (this.serverSettings.ctav3SaKey == null) return Promise.resolve(204);
+				else if (this.serverSettings.ctav3ProjectId == null) return Promise.resolve(204);
+				else if (this.serverSettings.ctav3Location == null) return Promise.resolve(204);
+				translationResult = await this.apiCloudTranslationAdvanced(poll.choices, targetLang, this.serverSettings.ctav3SaKey, this.serverSettings.ctav3ProjectId, this.serverSettings.ctav3Location, this.serverSettings.ctav3Model, this.serverSettings.ctav3Glossary, translatorType);
+			} else if (translatorType === 'libretranslate') {
+				const endPoint = this.serverSettings.libreTranslateEndPoint;
+				if (endPoint === null) throw new Error('libreTranslateEndPoint is null');
+				translationResult = await this.translateLibretranslate(poll.choices, targetLang, endPoint, this.serverSettings.libreTranslateApiKey);
+			} else {
+				throw new Error('Unsupported translator type');
 			}
 
-			return {
-				sourceLang: translations.find(t => t.sourceLang !== '')?.sourceLang ?? '',
-				text: translations.map(t => t.text),
-			};
+			return Promise.resolve({
+				sourceLang: translationResult.sourceLang || '',
+				text: translationResult.text || [],
+				translator: translationResult.translator || [],
+			});
 		});
+	}
+
+	private async translateDeepL(text: string[], targetLang: string, authKey: string, isPro: boolean, provider: string) {
+		const params = new URLSearchParams();
+		params.append('target_lang', targetLang);
+
+		const translations = [];
+
+		for (const t of text) {
+			params.set('text', t);
+			const endpoint = isPro ? 'https://api.deepl.com/v2/translate' : 'https://api-free.deepl.com/v2/translate';
+			const res = await this.httpRequestService.send(endpoint, {
+				method: 'POST',
+				headers: {
+					'Authorization': `DeepL-Auth-Key ${this.serverSettings.deeplAuthKey}`,
+					'Content-Type': 'application/x-www-form-urlencoded',
+					Accept: 'application/json, */*',
+				},
+				body: params.toString(),
+			});
+
+			const json = (await res.json()) as {
+				translations: {
+					detected_source_language: string;
+					text: string;
+				}[];
+			};
+
+			translations.push({
+				translatedText: json.translations[0]?.text || '',
+				sourceLang: json.translations[0]?.detected_source_language || '',
+			});
+		}
+
+		return {
+			sourceLang: translations[0]?.sourceLang || '',
+			text: translations.map(choice => choice.translatedText),
+			translator: provider,
+		};
+	}
+
+	private async apiCloudTranslationAdvanced(text: string[], targetLang: string, saKey: string, projectId: string, location: string, model: string | null, glossary: string | null, provider: string) {
+		const [path, cleanup] = await createTemp();
+		fs.writeFileSync(path, saKey);
+
+		const translationClient = new TranslationServiceClient({ keyFilename: path });
+
+		const detectText = text.join('\n');
+		const detectRequest = {
+			parent: `projects/${projectId}/locations/${location}`,
+			content: detectText,
+		};
+
+		let detectedLanguage = null;
+		let glossaryConfig = null;
+		if (glossary !== '' && glossary !== null) {
+			glossaryConfig = {
+				glossary: `projects/${projectId}/locations/${location}/glossaries/${glossary}`,
+			};
+			const [detectResponse] = await translationClient.detectLanguage(detectRequest);
+			detectedLanguage = detectResponse.languages && detectResponse.languages[0]?.languageCode;
+		}
+
+		let modelConfig = null;
+		if (model !== '' && model !== null) {
+			modelConfig = `projects/${projectId}/locations/${location}/models/${model}`;
+		}
+
+		const translateRequest = {
+			parent: `projects/${projectId}/locations/${location}`,
+			contents: text,
+			mimeType: 'text/plain',
+			sourceLanguageCode: null,
+			targetLanguageCode: detectedLanguage !== null ? detectedLanguage : targetLang,
+			model: modelConfig,
+			glossaryConfig: glossaryConfig,
+		};
+		const [translateResponse] = await translationClient.translateText(translateRequest);
+		const translatedText = translateResponse.translations && translateResponse.translations.map(t => t.translatedText ?? '');
+		const detectedLanguageCode = translateResponse.translations && translateResponse.translations[0]?.detectedLanguageCode;
+
+		cleanup();
+
+		return {
+			sourceLang: detectedLanguage !== null ? detectedLanguage : detectedLanguageCode,
+			text: translatedText,
+			translator: provider,
+		};
+	}
+
+	private async translateLibretranslate(texts: string[], targetLang: string, endpoint: string, apiKey:string | null ) {
+		const translations = [];
+		const target = targetLang.split('-')[0];
+		for (const text of texts) {
+			const res = await this.httpRequestService.send(endpoint + '/translate', {
+				method: 'POST',
+				body: JSON.stringify({
+					q: text,
+					source: 'auto',
+					format: 'text',
+					target: target,
+					...(apiKey ? { api_key: apiKey } : { }),
+				}),
+				headers: { 'Content-Type': 'application/json' },
+			});
+
+			const json = (await res.json()) as {
+				translatedText: string,
+				detectedLanguage: {
+					confidence: number,
+					language: string,
+				}
+				error: string,
+			};
+			translations.push({
+				translatedText: json.translatedText || '',
+				sourceLang: json.detectedLanguage.language || '',
+			});
+		}
+
+		return {
+			sourceLang: translations[0]?.sourceLang || '',
+			text: translations.map(choice => choice.translatedText),
+			translator: 'libretranslate',
+		};
 	}
 }

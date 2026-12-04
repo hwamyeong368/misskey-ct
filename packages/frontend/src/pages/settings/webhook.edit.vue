@@ -70,7 +70,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { ref, computed } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import MkInput from '@/components/MkInput.vue';
 import FormSection from '@/components/form/section.vue';
 import MkSwitch from '@/components/MkSwitch.vue';
@@ -160,7 +160,7 @@ definePage(() => ({
 }));
 </script>
 
-<style module lang="scss">
+<style lang="scss" module>
 .switchBox {
 	display: flex;
 	align-items: center;

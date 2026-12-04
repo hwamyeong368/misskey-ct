@@ -21,7 +21,7 @@ import { MiUser } from '@/models/User.js';
 import { MiUserProfile } from '@/models/UserProfile.js';
 import { MiUserPublickey } from '@/models/UserPublickey.js';
 import { api, castAsError, host, initTestDb, origin, port, signup } from '../utils.js';
-import type * as misskey from 'misskey-js';
+import type * as misskey from 'cherrypick-js';
 
 const REMOTE_HOST = 'ban-remote.test';
 

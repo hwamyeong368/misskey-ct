@@ -46,7 +46,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed, markRaw, ref, watchEffect } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { defaultMemoryStorage } from '@/memory-storage';
 import MkButton from '@/components/MkButton.vue';
 import MkInput from '@/components/MkInput.vue';
@@ -80,6 +80,8 @@ const {
 		{ label: `${i18n.ts.registeredDate} (${i18n.ts.descendingOrder})`, value: '+createdAt' },
 		{ label: `${i18n.ts.lastUsed} (${i18n.ts.ascendingOrder})`, value: '-updatedAt' },
 		{ label: `${i18n.ts.lastUsed} (${i18n.ts.descendingOrder})`, value: '+updatedAt' },
+		{ label: `${i18n.ts.lastActiveDate} (${i18n.ts.ascendingOrder})`, value: '-lastActiveDate' },
+		{ label: `${i18n.ts.lastActiveDate} (${i18n.ts.descendingOrder})`, value: '+lastActiveDate' },
 	],
 	initialValue: storedQuery.sort ?? '+createdAt',
 });
@@ -164,7 +166,6 @@ const headerActions = computed(() => [{
 	text: i18n.ts.search,
 	handler: searchUser,
 }, {
-	asFullButton: true,
 	icon: 'ti ti-plus',
 	text: i18n.ts.addUser,
 	handler: addUser,

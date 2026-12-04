@@ -5,10 +5,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <div ref="rootEl" :class="reversed ? '_pageScrollableReversed' : '_pageScrollable'">
-	<MkStickyContainer>
+	<MkStickyContainer ref="stickyContainerEl">
 		<template #header>
-			<MkPageHeader v-if="prefer.s.showPageTabBarBottom && (props.tabs?.length ?? 0) > 0" v-bind="pageHeaderPropsWithoutTabs"/>
-			<MkPageHeader v-else v-model:tab="tab" v-bind="pageHeaderProps"/>
+			<MkPageHeader v-if="notification" v-model:tab="tab" v-bind="pageHeaderProps" :actions="actions" :tabs="props.tabs ?? []" :displayMyAvatar="displayMyAvatar" :title="i18n.ts.notifications" :icon="'ti ti-bell'" notification/>
+			<CPPageHeader v-else-if="isMobile && prefer.s.mobileHeaderChange && !popup" v-model:tab="tab" v-bind="pageHeaderProps" :actions="actions" :tabs="props.tabs ?? []" :displayMyAvatar="displayMyAvatar" :disableFollowButton="(user && (user.isBlocked || user.isBlocking)) == true"/>
+			<MkPageHeader v-else-if="prefer.s.showPageTabBarBottom && (props.tabs?.length ?? 0) > 0" v-bind="pageHeaderPropsWithoutTabs" :actions="actions" :displayMyAvatar="displayMyAvatar" :disableFollowButton="(user && (user.isBlocked || user.isBlocking)) == true"/>
+			<MkPageHeader v-else-if="!popup" v-model:tab="tab" v-bind="pageHeaderProps" :actions="actions" :tabs="props.tabs ?? []" :displayMyAvatar="displayMyAvatar" :disableFollowButton="(user && (user.isBlocked || user.isBlocking)) == true"/>
 		</template>
 		<div :class="$style.body">
 			<MkSwiper v-if="prefer.s.enableHorizontalSwipe && swipable && (props.tabs?.length ?? 1) > 1" v-model:tab="tab" :class="$style.swiper" :tabs="props.tabs ?? []">
@@ -27,7 +29,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, useTemplateRef } from 'vue';
+import { computed, onUnmounted, ref, useTemplateRef } from 'vue';
+import * as Misskey from 'cherrypick-js';
 import { scrollInContainer } from '@@/js/scroll.js';
 import type { PageHeaderProps } from './MkPageHeader.vue';
 import { useScrollPositionKeeper } from '@/composables/use-scroll-position-keeper.js';
@@ -35,10 +38,25 @@ import MkSwiper from '@/components/MkSwiper.vue';
 import { useRouter } from '@/router.js';
 import { prefer } from '@/preferences.js';
 import MkTabs from '@/components/MkTabs.vue';
+import { deviceKind } from '@/utility/device-kind.js';
+import { i18n } from '@/i18n.js';
+import { detectScrolling } from '@/utility/detect-scrolling.js';
+
+const MOBILE_THRESHOLD = 500;
+
+const isMobile = ref(['smartphone', 'tablet'].includes(String(deviceKind)) || window.innerWidth <= MOBILE_THRESHOLD);
+const handleResize = () => {
+	isMobile.value = deviceKind === 'smartphone' || window.innerWidth <= MOBILE_THRESHOLD;
+};
+
+window.addEventListener('resize', handleResize);
 
 const props = withDefaults(defineProps<PageHeaderProps & {
 	reversed?: boolean;
 	swipable?: boolean;
+	user?: Misskey.entities.UserDetailed | null;
+	popup?: boolean;
+	notification?: boolean;
 }>(), {
 	reversed: false,
 	swipable: true,
@@ -56,8 +74,16 @@ const pageHeaderPropsWithoutTabs = computed(() => {
 
 const tab = defineModel<string>('tab');
 const rootEl = useTemplateRef('rootEl');
+const stickyContainerEl = useTemplateRef('stickyContainerEl');
+
+// 入力欄の移動など、ページ内の配置を変えた直後にも貼り付き位置を揃える。
+function refreshStickyLayout() {
+	stickyContainerEl.value?.refresh();
+}
 
 useScrollPositionKeeper(rootEl);
+
+detectScrolling(rootEl);
 
 const router = useRouter();
 
@@ -69,8 +95,13 @@ function scrollToTop() {
 	if (rootEl.value) scrollInContainer(rootEl.value, { top: 0, behavior: 'smooth' });
 }
 
+onUnmounted(() => {
+	window.removeEventListener('resize', handleResize);
+});
+
 defineExpose({
 	scrollToTop,
+	refreshStickyLayout,
 });
 </script>
 

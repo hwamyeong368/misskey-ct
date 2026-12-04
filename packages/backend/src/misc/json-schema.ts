@@ -26,6 +26,7 @@ import { packedNoteReactionSchema, packedNoteReactionWithNoteSchema } from '@/mo
 import { packedHashtagSchema } from '@/models/json-schema/hashtag.js';
 import { packedInviteCodeSchema } from '@/models/json-schema/invite-code.js';
 import { packedPageBlockSchema, packedPageSchema } from '@/models/json-schema/page.js';
+import { packedUserGroupSchema } from '@/models/json-schema/user-group.js';
 import { packedNoteFavoriteSchema } from '@/models/json-schema/note-favorite.js';
 import { packedChannelSchema } from '@/models/json-schema/channel.js';
 import { packedAntennaSchema } from '@/models/json-schema/antenna.js';
@@ -80,6 +81,7 @@ import { packedChatRoomBanSchema } from '@/models/json-schema/chat-room-ban.js';
 import { packedChatRoomVoiceStateSchema } from '@/models/json-schema/chat-room-voice-state.js';
 import { packedAchievementNameSchema, packedAchievementSchema } from '@/models/json-schema/achievement.js';
 import { packedNoteDraftSchema } from '@/models/json-schema/note-draft.js';
+import { packedNoteHistorySchema } from '@/models/json-schema/note-history.js';
 
 export const refs = {
 	UserLite: packedUserLiteSchema,
@@ -91,6 +93,7 @@ export const refs = {
 	User: packedUserSchema,
 
 	UserList: packedUserListSchema,
+	UserGroup: packedUserGroupSchema,
 	Achievement: packedAchievementSchema,
 	AchievementName: packedAchievementNameSchema,
 	Ad: packedAdSchema,
@@ -157,6 +160,7 @@ export const refs = {
 	ChatRoomMembership: packedChatRoomMembershipSchema,
 	ChatRoomBan: packedChatRoomBanSchema,
 	ChatRoomVoiceState: packedChatRoomVoiceStateSchema,
+	NoteHistory: packedNoteHistorySchema,
 };
 
 export type Packed<x extends keyof typeof refs> = SchemaType<typeof refs[x]>;

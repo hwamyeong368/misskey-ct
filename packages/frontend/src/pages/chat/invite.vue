@@ -31,7 +31,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { url } from '@@/js/config.js';
 import { chatInviteAvatar, chatInviteJoinState, hasChatInviteIcon, joinChatInvite } from './chat-invite-link.js';
 import { chatInviteJoinErrorText } from './chat-errors.js';

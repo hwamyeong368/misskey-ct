@@ -5,7 +5,7 @@
 
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/vue';
-import type * as Misskey from 'misskey-js';
+import type * as Misskey from 'cherrypick-js';
 import XDecoration from '@/pages/settings/avatar-decoration.decoration.vue';
 import MkAvatar from '@/components/global/MkAvatar.vue';
 import { prefer } from '@/preferences.js';

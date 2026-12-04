@@ -4,16 +4,19 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<PageWithHeader v-model:tab="tab" :actions="headerActions" :tabs="headerTabs" :swipable="true">
-	<div class="_spacer" style="--MI_SPACER-w: 800px;">
+<PageWithHeader v-model:tab="tab" :actions="headerActions" :tabs="headerTabs" :swipable="true" :notification="notification">
+	<div :class="{['_spacer']: !notification }" style="--MI_SPACER-w: 800px;">
 		<div v-if="tab === 'all'">
-			<MkStreamingNotificationsTimeline :class="$style.notifications" :excludeTypes="excludeTypes"/>
+			<MkStreamingNotificationsTimeline :class="[$style.notifications, { [$style.noRadius]: notification }]" :excludeTypes="excludeTypes"/>
+		</div>
+		<div v-else-if="tab === 'newNote'">
+			<MkStreamingNotificationsTimeline :class="[$style.notifications, { [$style.noRadius]: notification }]" :excludeTypes="newNoteExcludeTypes" :notUseGrouped="true"/>
 		</div>
 		<div v-else-if="tab === 'mentions'">
-			<MkNotesTimeline :paginator="mentionsPaginator"/>
+			<MkNotesTimeline :paginator="mentionsPaginator" :notification="notification"/>
 		</div>
 		<div v-else-if="tab === 'directNotes'">
-			<MkNotesTimeline :paginator="directNotesPaginator"/>
+			<MkNotesTimeline :paginator="directNotesPaginator" :notification="true"/>
 		</div>
 		<div v-else-if="tab === 'requests'">
 			<!-- arti: notifications from people I neither follow nor am followed by -->
@@ -34,8 +37,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, markRaw, ref } from 'vue';
-import { notificationTypes } from 'misskey-js';
+import { computed, markRaw, provide, ref } from 'vue';
+import { notificationTypes } from 'cherrypick-js';
 import type { PageHeaderItem } from '@/types/page-header.js';
 import MkStreamingNotificationsTimeline from '@/components/MkStreamingNotificationsTimeline.vue';
 import MkNotesTimeline from '@/components/MkNotesTimeline.vue';
@@ -47,11 +50,20 @@ import { $i } from '@/i.js';
 import * as os from '@/os.js';
 import { i18n } from '@/i18n.js';
 import { definePage } from '@/page.js';
+import { DI } from '@/di.js';
 import { Paginator } from '@/utility/paginator.js';
+import { deviceKind } from '@/utility/device-kind.js';
+import { globalEvents } from '@/events.js';
 
 const tab = ref('all');
 const includeTypes = ref<string[] | null>(null);
 const excludeTypes = computed(() => includeTypes.value ? notificationTypes.filter(t => !includeTypes.value!.includes(t)) : null);
+const newNoteExcludeTypes = computed(() => notificationTypes.filter(t => !['note'].includes(t)));
+
+const props = defineProps<{
+	disableRefreshButton?: boolean;
+	notification?: boolean;
+}>();
 
 const mentionsPaginator = markRaw(new Paginator('notes/mentions', {
 	limit: 10,
@@ -106,7 +118,13 @@ function setFilter(ev: PointerEvent) {
 	os.popupMenu(items, ev.currentTarget ?? ev.target);
 }
 
-const headerActions = computed<PageHeaderItem[]>(() => ([tab.value === 'all' ? {
+const headerActions = computed<PageHeaderItem[]>(() => ([deviceKind === 'desktop' && !props.disableRefreshButton ? {
+	icon: 'ti ti-refresh',
+	text: i18n.ts.reload,
+	handler: () => {
+		globalEvents.emit('reloadNotification');
+	},
+} : undefined, tab.value === 'all' ? {
 	text: i18n.ts.filter,
 	icon: 'ti ti-filter',
 	highlighted: includeTypes.value != null,
@@ -128,6 +146,10 @@ const headerTabs = computed(() => [{
 	title: i18n.ts.all,
 	icon: 'ti ti-point',
 }, {
+	key: 'newNote',
+	title: i18n.ts.newNotes,
+	icon: 'ti ti-pencil',
+}, {
 	key: 'mentions',
 	title: i18n.ts.mentions,
 	icon: 'ti ti-at',
@@ -141,16 +163,25 @@ const headerTabs = computed(() => [{
 	icon: 'ti ti-user-question',
 }] : [])]);
 
-definePage(() => ({
-	title: i18n.ts.notifications,
-	icon: 'ti ti-bell',
-}));
+if (props.notification) {
+	// The sidebar needs its own metadata without replacing the current page's title.
+	provide(DI.pageMetadata, ref({ title: '', icon: 'ti ti-bell' }));
+} else {
+	definePage(() => ({
+		title: i18n.ts.notifications,
+		icon: 'ti ti-bell',
+	}));
+}
 </script>
 
-<style module lang="scss">
+<style lang="scss" module>
 .notifications {
 	border-radius: var(--MI-radius);
 	overflow: clip;
+
+	&.noRadius {
+		border-radius: 0;
+	}
 }
 
 .request {

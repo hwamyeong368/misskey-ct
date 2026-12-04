@@ -8,7 +8,7 @@ import { ChatRoomChannelService } from '@/core/ChatRoomChannelService.js';
 import { createPublicKey, randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
-import * as mfm from 'mfm-js';
+import * as mfm from 'mfc-js';
 import { DI } from '@/di-symbols.js';
 import type { Config } from '@/config.js';
 import type { MiPartialLocalUser, MiLocalUser, MiPartialRemoteUser, MiRemoteUser, MiUser } from '@/models/User.js';
@@ -27,16 +27,15 @@ import { MfmService } from '@/core/MfmService.js';
 import { UserEntityService } from '@/core/entities/UserEntityService.js';
 import { DriveFileEntityService } from '@/core/entities/DriveFileEntityService.js';
 import type { MiUserKeypair } from '@/models/UserKeypair.js';
-import type { IChatRoomVoiceState } from '@/core/activitypub/type.js';
-import { reportedVoiceStatus } from '@/core/voice-participant-status.js';
-import type { UsersRepository, UserProfilesRepository, NotesRepository, DriveFilesRepository, ChatMessagesRepository, PollsRepository, MiMeta } from '@/models/_.js';
+import type { UsersRepository, UserProfilesRepository, NotesRepository, DriveFilesRepository, ChatMessagesRepository, PollsRepository, EventsRepository, MiMeta } from '@/models/_.js';
 import { bindThis } from '@/decorators.js';
+import { reportedVoiceStatus } from '@/core/voice-participant-status.js';
 import { CustomEmojiService } from '@/core/CustomEmojiService.js';
-import { RoleService } from '@/core/RoleService.js';
 import { IdService } from '@/core/IdService.js';
 import { UtilityService } from '@/core/UtilityService.js';
 import { escapeHtml } from '@/misc/escape-html.js';
 import { AvatarDecorationService } from '@/core/AvatarDecorationService.js';
+import { RoleService } from '@/core/RoleService.js';
 import { JsonLdService } from './JsonLdService.js';
 import { ApMfmService } from './ApMfmService.js';
 import { CONTEXT } from './misc/contexts.js';
@@ -55,7 +54,7 @@ import {
 	chatMessageUri,
 	chatRoomUriForOwner,
 } from './misc/chat-payloads.js';
-import type { IAccept, IActivity, IAdd, IAnnounce, IApDocument, IApEmoji, IApHashtag, IApImage, IApMention, IBlock, ICreate, IDelete, IFlag, IFollow, IInvite, IKey, ILike, IMove, IObject, IPost, IQuestion, IRead, IReject, IRemove, ITombstone, IUndo, IUpdate } from './type.js';
+import type { IAccept, IActivity, IAdd, IAnnounce, IApDocument, IApEmoji, IApHashtag, IApImage, IApMention, IBlock, IChatRoomVoiceState, ICreate, IDelete, IFlag, IFollow, IInvite, IKey, ILike, IMove, IObject, IPost, IQuestion, IRead, IReject, IRemove, ITombstone, IUndo, IUpdate } from './type.js';
 
 // Event metadata is user-controlled. Only schema.org Event fields may be copied
 // onto the Note object; anything else could overwrite id, attributedTo, content,
@@ -116,6 +115,9 @@ export class ApRendererService {
 		@Inject(DI.pollsRepository)
 		private pollsRepository: PollsRepository,
 
+		@Inject(DI.eventsRepository)
+		private eventsRepository: EventsRepository,
+
 		private customEmojiService: CustomEmojiService,
 		private userEntityService: UserEntityService,
 		private driveFileEntityService: DriveFileEntityService,
@@ -140,7 +142,6 @@ export class ApRendererService {
 		};
 	}
 
-	// arti: chat room invitation (from CherryPick)
 	@bindThis
 	public renderInvite(object: string | IObject, target: string, user: { id: MiUser['id']; host: null }): IInvite {
 		return {
@@ -186,6 +187,7 @@ export class ApRendererService {
 			actor: this.userEntityService.genLocalUserUri(note.userId),
 			type: 'Announce',
 			published: this.idService.parse(note.id).date.toISOString(),
+			updated: note.updatedAt?.toISOString() ?? undefined,
 			to,
 			cc,
 			object,
@@ -242,7 +244,7 @@ export class ApRendererService {
 		return {
 			type: 'Document',
 			mediaType: file.webpublicType ?? file.type,
-			url: this.driveFileEntityService.getPublicUrl(file),
+			url: this.driveFileEntityService.getPublicUrl(file, undefined, true),
 			name: file.comment,
 			width: file.properties?.width,
 			height: file.properties?.height,
@@ -333,7 +335,7 @@ export class ApRendererService {
 	public renderImage(file: MiDriveFile): IApImage {
 		return {
 			type: 'Image',
-			url: this.driveFileEntityService.getPublicUrl(file),
+			url: this.driveFileEntityService.getPublicUrl(file, undefined, true),
 			sensitive: file.isSensitive,
 			name: file.comment,
 		};
@@ -453,7 +455,10 @@ export class ApRendererService {
 					if (inReplyToNote.uri) {
 						inReplyTo = inReplyToNote.uri;
 					} else {
-						if (dive) {
+						// 配信対象が制限されたノートを親として埋め込むと、公開コレクション
+						// (featured など) 経由で内容が漏洩する。dive するのは制限のない
+						// ローカル親だけにし、制限付きの親は URL のみを返す。
+						if (dive && inReplyToNote.deliveryTargets == null) {
 							inReplyTo = await this.renderNote(inReplyToNote, false);
 						} else {
 							inReplyTo = `${this.config.url}/notes/${inReplyToNote.id}`;
@@ -546,27 +551,31 @@ export class ApRendererService {
 			})),
 		} as const : {};
 
-		// arti: who may quote / reply, in the GoToSocial / Mastodon 4.5 vocabulary (FEP-044f)
-		const PUBLIC = 'https://www.w3.org/ns/activitystreams#Public';
-		const audienceFor = (policy: string | null): string[] => {
-			switch (policy) {
-				case null: return [PUBLIC];
-				case 'followers': return [`${attributedTo}/followers`];
-				case 'following': return [`${attributedTo}/following`];
-				case 'mentioned': return [attributedTo, ...mentionedUsers.map(u => u.uri ?? this.userEntityService.genLocalUserUri(u.id))];
-				default: return [attributedTo];
-			}
-		};
-		const interactionPolicy = {
-			canQuote: { automaticApproval: audienceFor(note.quotePolicy ?? null), manualApproval: [] },
-			canReply: { automaticApproval: audienceFor(note.replyPolicy ?? null), manualApproval: [] },
-		};
+		let asEvent = {};
+		if (note.hasEvent) {
+			const event = await this.eventsRepository.findOneBy({ noteId: note.id });
+			asEvent = event ? {
+				...sanitizeEventMetadata(event.metadata),
+				'@type': 'Event',
+				identifier: `${this.config.url}/notes/${note.id}`,
+				name: event.title,
+				startTime: event.start,
+				endTime: event.end,
+			} as const : {};
+		}
 
-		const asDeleteAt = note.deleteAt ? {
-			deleteAt: note.deleteAt.toISOString(),
-		} as const : {};
+		let asDeleteAt = {};
+		if (note.deleteAt) {
+			const n = await this.notesRepository.findOneBy({ id: note.id });
+			asDeleteAt = n ? {
+				deleteAt: n.deleteAt,
+			} as const : {};
+		}
 
 		return {
+			// Keep safe event fields (location, description, ...), but canonical Note
+			// fields below must always win over user-supplied metadata.
+			...asEvent,
 			id: `${this.config.url}/notes/${note.id}`,
 			type: 'Note',
 			attributedTo,
@@ -581,8 +590,6 @@ export class ApRendererService {
 			}),
 			_misskey_quote: quote,
 			quoteUrl: quote,
-			quote,
-			interactionPolicy,
 			published: this.idService.parse(note.id).date.toISOString(),
 			updated: note.updatedAt?.toISOString() ?? undefined,
 			to,
@@ -591,6 +598,7 @@ export class ApRendererService {
 			attachment: files.map(x => this.renderDocument(x)),
 			sensitive: note.cw != null || files.some(file => file.isSensitive),
 			tag,
+			disableRightClick: note.disableRightClick,
 			...asDeleteAt,
 			...asPoll,
 		};
@@ -601,10 +609,11 @@ export class ApRendererService {
 		const id = this.userEntityService.genLocalUserUri(user.id);
 		const isSystem = user.username.includes('.');
 
-		const [avatar, banner, profile] = await Promise.all([
+		const [avatar, banner, profile, policies] = await Promise.all([
 			user.avatarId ? this.driveFilesRepository.findOneBy({ id: user.avatarId }) : undefined,
 			user.bannerId ? this.driveFilesRepository.findOneBy({ id: user.bannerId }) : undefined,
 			this.userProfilesRepository.findOneByOrFail({ userId: user.id }),
+			this.roleService.getUserPolicies(user.id),
 		]);
 
 		const tryRewriteUrl = (maybeUrl: string) => {
@@ -631,8 +640,6 @@ export class ApRendererService {
 				? tryRewriteUrl(field.value)
 				: field.value,
 		}));
-
-		const policies = await this.roleService.getUserPolicies(user.id);
 
 		const emojis = await this.getEmojis(user.emojis);
 		const apemojis = emojis.filter(emoji => !emoji.localOnly).map(emoji => this.renderEmoji(emoji));
@@ -675,6 +682,8 @@ export class ApRendererService {
 			publicKey: this.renderKey(user, keypair, '#main-key'),
 			isCat: user.isCat,
 			attachment: attachment.length ? attachment : undefined,
+			setFederationAvatarShape: user.setFederationAvatarShape ?? undefined,
+			isSquareAvatars: user.isSquareAvatars ?? undefined,
 		};
 
 		if (user.movedToUri) {
@@ -756,24 +765,14 @@ export class ApRendererService {
 
 	@bindThis
 	public renderUpdate(object: string | IObject, user: { id: MiUser['id'] }): IUpdate {
-		const update: IUpdate = {
+		return {
 			id: `${this.config.url}/users/${user.id}#updates/${new Date().getTime()}`,
 			actor: this.userEntityService.genLocalUserUri(user.id),
 			type: 'Update',
+			to: ['https://www.w3.org/ns/activitystreams#Public'],
 			object,
 			published: new Date().toISOString(),
 		};
-
-		// If object is a Note with to/cc, copy audiences from the note
-		if (typeof object === 'object' && object.to) {
-			update.to = object.to;
-			update.cc = object.cc;
-		} else {
-			// Default to public for non-note updates (e.g., Person updates)
-			update.to = ['https://www.w3.org/ns/activitystreams#Public'];
-		}
-
-		return update;
 	}
 
 	@bindThis
@@ -849,7 +848,7 @@ export class ApRendererService {
 	 * @param orderedItems attached objects (optional)
 	 */
 	@bindThis
-	public renderOrderedCollection(id: string, totalItems: number, first?: string, last?: string, orderedItems?: IObject[]) {
+	public renderOrderedCollection(id: string | null, totalItems: number, first?: string, last?: string, orderedItems?: IObject[]) {
 		const page: any = {
 			id,
 			type: 'OrderedCollection',
@@ -874,7 +873,8 @@ export class ApRendererService {
 	}
 
 	/**
-	 * arti: Renders a chat message as a Note with the legacy `_misskey_talk` flag (format from CherryPick)
+	 * Renders a chat message as an ActivityPub Note with `_misskey_talk` flag
+	 * Compatible with legacy Misskey chat federation
 	 */
 	@bindThis
 	public async renderChatMessage(message: any, fromUser: MiUser, toUsers: MiUser[], roomId?: string, roomUri?: string): Promise<IPost> {
@@ -887,7 +887,8 @@ export class ApRendererService {
 		const files = fileIds.length > 0 ? await this.driveFilesRepository.findBy({ id: In(fileIds) }) : [];
 		const attachment = fileIds.map(id => files.find(file => file.id === id)).filter(file => file != null).map(file => this.renderDocument(file));
 
-		const emojis = await this.getEmojis(message.emojis);
+		// Get emojis
+		const emojis = message.emojis && message.emojis.length > 0 ? await this.getEmojis(message.emojis) : [];
 		const apemojis = emojis.filter(emoji => !emoji.localOnly).map(emoji => this.renderEmoji(emoji));
 
 		// 원문의 id만 주소로 바꿔 싣는다. 내용은 싣지 않으므로 지워진 원문도 받는 쪽이 "삭제된 메시지"로 보이게 주소를 보낸다.
@@ -1044,15 +1045,12 @@ export class ApRendererService {
 	}
 
 	private async chatRoomIconFields(room: Partial<Pick<MiChatRoom, 'iconId' | 'iconUrl' | 'iconDecorations'>>) {
-		const used = room.iconDecorations ?? [];
-		const decorations = used.some(d => d.url == null) ? await this.avatarDecorationService.findByIds(used.filter(d => d.url == null).map(d => d.id)) : [];
+		const decorations = (room.iconDecorations?.length ?? 0) > 0 ? await this.avatarDecorationService.findByIds(room.iconDecorations!.map(d => d.id)) : [];
 		return {
 			icon: room.iconId != null && room.iconUrl != null ? { type: 'Image' as const, url: room.iconUrl } : null,
-			// CT: 다른 서버 장식은 원본 주소를 항목에 담고 있으므로 그대로 보낸다.
-			iconDecorations: used.flatMap(item => {
-				if (item.url != null) return [{ ...item, name: '' }];
-				const decoration = decorations.find(d => d.id === item.id);
-				return decoration == null ? [] : [{ ...item, url: decoration.url, name: decoration.name }];
+			iconDecorations: (room.iconDecorations ?? []).flatMap(used => {
+				const decoration = decorations.find(d => d.id === used.id);
+				return decoration == null ? [] : [{ ...used, id: decoration.remoteId ?? decoration.id, url: decoration.rawUrl ?? decoration.url, name: decoration.name }];
 			}),
 		};
 	}
@@ -1075,9 +1073,8 @@ export class ApRendererService {
 	}
 
 	/**
-	 * arti: Renders a chat room as a Group object (format from CherryPick)
+	 * このサーバーが持つルームの、通話の参加者の現況。participants の id は参加者の identity (LiveKitService.identityOf)
 	 */
-	/** arti: the participants of a room's voice call, sent to members on other servers */
 	@bindThis
 	public renderChatRoomVoiceState(room: Pick<MiChatRoom, 'id'>, participants: { identity: string; screenSharing: boolean; micMuted?: boolean; deafened?: boolean; recording?: boolean }[], updatedAt: number): IChatRoomVoiceState {
 		const roomUri = this.genLocalChatRoomUri(room.id);

@@ -22,11 +22,15 @@ SPDX-License-Identifier: AGPL-3.0-only
 							<div class="banner" :style="style"></div>
 							<div class="fade"></div>
 							<div class="title">
-								<MkUserName class="name" :user="user" :nowrap="true"/>
+								<div class="name">
+									<MkUserName :user="user" :nowrap="true" :enableEmojiMenu="!!$i" @click="editNickname(props.user)"/>
+								</div>
 								<div class="bottom">
 									<span class="username"><MkAcct :user="user" :detail="true"/></span>
-									<span v-if="user.isLocked"><i class="ti ti-lock"></i></span>
+									<span v-if="'isAdmin' in user && user.isAdmin" v-tooltip="i18n.ts.administrator" style="color: var(--MI_THEME-badge);"><i class="ti ti-shield"></i></span>
+									<span v-if="user.isLocked" v-tooltip="i18n.ts.makeFollowManuallyApprove"><i class="ti ti-lock"></i></span>
 									<span v-if="user.isBot"><i class="ti ti-robot"></i></span>
+									<span v-if="'isProxy' in user && user.isProxy" v-tooltip="i18n.ts.proxyAccount"><i class="ti ti-ghost"></i></span>
 									<button v-if="$i && !isEditingMemo && !memoDraft" class="_button add-note-button" @click="showMemoTextarea">
 										<i class="ti ti-edit"></i> {{ i18n.ts.addMemo }}
 									</button>
@@ -35,28 +39,32 @@ SPDX-License-Identifier: AGPL-3.0-only
 							<span v-if="$i && $i.id != user.id && user.isFollowed" class="followed">{{ i18n.ts.followsYou }}</span>
 							<div class="actions">
 								<button class="menu _button" @click="menu"><i class="ti ti-dots"></i></button>
+								<button v-if="notesSearchAvailable && (user.host == null || canSearchNonLocalNotes)" v-tooltip="i18n.ts.searchThisUsersNotes" class="menu _button" @click="router.pushByPath(`/search?username=${encodeURIComponent(user.username)}${user.host != null ? '&host=' + encodeURIComponent(user.host) : ''}`);"><i class="ti ti-search"></i></button>
+								<button v-tooltip="user.notify === 'none' ? i18n.ts.notifyNotes : i18n.ts.unnotifyNotes" class="menu _button" @click="toggleNotify"><i :class="user.notify === 'none' ? 'ti ti-bell-plus' : 'ti ti-bell-minus'"></i></button>
 								<MkFollowButton v-if="$i?.id != user.id" v-model:user="user" :inline="true" :transparent="false" :full="true" class="koudoku"/>
 							</div>
 						</div>
 						<MkAvatar class="avatar" :user="user" indicator/>
 						<div class="title">
-							<MkUserName :user="user" :nowrap="false" class="name"/>
+							<MkUserName :user="user" :nowrap="false" :enableEmojiMenu="!!$i" class="name" @click="editNickname(props.user)"/>
 							<div class="bottom">
 								<span class="username"><MkAcct :user="user" :detail="true"/></span>
-								<span v-if="user.isLocked"><i class="ti ti-lock"></i></span>
+								<span v-if="'isAdmin' in user && user.isAdmin" v-tooltip="i18n.ts.administrator" style="color: var(--MI_THEME-badge);"><i class="ti ti-shield"></i></span>
+								<span v-if="user.isLocked" v-tooltip="i18n.ts.makeFollowManuallyApprove"><i class="ti ti-lock"></i></span>
 								<span v-if="user.isBot"><i class="ti ti-robot"></i></span>
+								<span v-if="'isProxy' in user && user.isProxy" v-tooltip="i18n.ts.proxyAccount"><i class="ti ti-ghost"></i></span>
 							</div>
 						</div>
 						<div v-if="user.followedMessage != null" class="followedMessage">
 							<MkFukidashi class="fukidashi" :tail="narrow ? 'none' : 'left'" negativeMargin>
 								<div class="messageHeader">{{ i18n.ts.messageToFollower }}</div>
-								<div><MkSparkle><Mfm :plain="true" :text="user.followedMessage" :author="user" class="_selectable"/></MkSparkle></div>
+								<div><MkSparkle><Mfm :plain="true" :text="user.followedMessage" :author="user" :enableEmojiMenu="!!$i" class="_selectable"/></MkSparkle></div>
 							</MkFukidashi>
 						</div>
 						<div v-if="user.roles.length > 0" class="roles">
 							<span v-for="role in user.roles" :key="role.id" v-tooltip="role.description" class="role" :style="{ '--color': role.color ?? '' }">
 								<MkA v-adaptive-bg :to="`/roles/${role.id}`">
-									<img v-if="role.iconUrl" style="height: 1.3em; vertical-align: -22%;" :src="role.iconUrl"/>
+									<img v-if="role.iconUrl" style="height: 1.3em; vertical-align: -22%; border-radius: 0.4em;" :src="role.iconUrl"/>
 									{{ role.name }}
 								</MkA>
 							</span>
@@ -67,7 +75,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 								<template #caption>{{ i18n.ts.moderationNoteDescription }}</template>
 							</MkTextarea>
 							<div v-else>
-								<MkButton small @click="editModerationNote = true">{{ i18n.ts.addModerationNote }}</MkButton>
+								<MkButton class="moderationNoteButton" small @click="editModerationNote = true">{{ i18n.ts.addModerationNote }}</MkButton>
 							</div>
 						</div>
 						<div v-if="isEditingMemo || memoDraft" class="memo" :class="{'no-memo': !memoDraft}">
@@ -83,19 +91,24 @@ SPDX-License-Identifier: AGPL-3.0-only
 						</div>
 						<div class="description">
 							<MkOmit>
-								<Mfm v-if="user.description" :text="user.description" :isNote="false" :author="user" class="_selectable"/>
+								<Mfm v-if="user.description" :text="user.description" :isNote="false" :author="user" :enableEmojiMenu="!!$i" class="_selectable"/>
 								<p v-else class="empty">{{ i18n.ts.noAccountDescription }}</p>
-								<!-- kyunet: LLM translation of the bio, same look as the note translation box -->
-								<div v-if="kyunetDescription" :class="$style.kyunetTranslation">
-									<b>{{ i18n.tsx.translatedFrom({ x: kyunetLangNames(kyunetDescription.sourceLangs) }) }}: </b>
-									<Mfm :text="kyunetDescription.text" :isNote="false" :author="user" class="_selectable"/>
+								<div v-if="user.description && isForeignLanguage">
+									<MkButton v-if="!(translating || translation)" class="translateButton" small @click="translate"><i class="ti ti-language-hiragana"></i> {{ i18n.ts.translateProfile }}</MkButton>
+									<MkButton v-else class="translateButton" small @click="translation = null"><i class="ti ti-x"></i> {{ i18n.ts.close }}</MkButton>
+								</div>
+								<div v-if="translating || translation" class="translation">
+									<MkLoading v-if="translating" mini/>
+									<div v-else-if="translation">
+										<b>{{ i18n.tsx.translatedFrom({ x: translation.sourceLang }) }}:</b><hr style="margin: 10px 0;">
+										<Mfm :text="translation.text" :isNote="false" :author="user" :nyaize="false" :enableEmojiMenu="!!$i" class="_selectable"/>
+										<div v-if="'translator' in translation && translation.translator == 'ctav3'" style="margin-top: 10px; padding: 0 0 15px;">
+											<img v-if="!store.s.darkMode" src="/client-assets/color-short.svg" alt="" style="float: right;">
+											<img v-else src="/client-assets/white-short.svg" alt="" style="float: right;"/>
+										</div>
+									</div>
 								</div>
 							</MkOmit>
-							<!-- arti: manual profile translation (also retries a failed automatic one) -->
-							<button v-if="kyunetProfileTranslatable" class="_textButton" :class="$style.kyunetProfileButton" :disabled="kyunetProfileBusy" @click="kyunetToggleProfile">
-								<i class="ti ti-language-hiragana"></i>
-								{{ kyunetProfileBusy ? i18n.ts._kyunetTranslation.translating : (kyunetProfileShown ? i18n.ts._kyunetTranslation.hideTranslation : (kyunetProfileFailed ? i18n.ts._kyunetTranslation.retryTranslation : i18n.ts._kyunetTranslation.translateProfile)) }}
-							</button>
 						</div>
 						<div class="fields system">
 							<dl v-if="user.location" class="field">
@@ -114,15 +127,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 						<div v-if="user.fields.length > 0" class="fields">
 							<dl v-for="(field, i) in user.fields" :key="i" class="field">
 								<dt class="name">
-									<Mfm :text="field.name" :author="user" :plain="true" :colored="false" class="_selectable"/>
-									<!-- kyunet: translated field name -->
-									<div v-if="kyunetFieldNames[i]" :class="$style.kyunetFieldTranslation"><Mfm :text="kyunetFieldNames[i]!" :author="user" :plain="true" :colored="false"/></div>
+									<Mfm :text="field.name" :author="user" :plain="true" :colored="false" :enableEmojiMenu="!!$i" class="_selectable"/>
 								</dt>
 								<dd class="value">
-									<Mfm :text="field.value" :author="user" :colored="false" class="_selectable"/>
+									<Mfm :text="field.value" :author="user" :colored="false" :enableEmojiMenu="!!$i" class="_selectable"/>
 									<i v-if="user.verifiedLinks.includes(field.value)" v-tooltip:dialog="i18n.ts.verifiedLink" class="ti ti-circle-check" :class="$style.verifiedLink"></i>
-									<!-- kyunet: translated field value -->
-									<div v-if="kyunetFieldValues[i]" :class="$style.kyunetFieldTranslation"><Mfm :text="kyunetFieldValues[i]!" :author="user" :colored="false"/></div>
 								</dd>
 							</dl>
 						</div>
@@ -144,11 +153,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 				</div>
 
 				<div class="contents _gaps">
-					<div v-if="user.pinnedNotes.length > 0" class="_gaps">
+					<div v-if="user.pinnedNotes.length > 0 && !user.isBlocked" class="_gaps">
 						<MkNote v-for="note in user.pinnedNotes" :key="note.id" class="note _panel" :note="note" :pinned="true"/>
 					</div>
 					<MkInfo v-else-if="$i && $i.id === user.id">{{ i18n.ts.userPagePinTip }}</MkInfo>
-					<template v-if="narrow">
+					<template v-if="narrow && !user.isBlocked">
 						<MkLazy>
 							<XFiles :key="user.id" :user="user" @showMore="emit('showMoreFiles')"/>
 						</MkLazy>
@@ -156,14 +165,15 @@ SPDX-License-Identifier: AGPL-3.0-only
 							<XActivity :key="user.id" :user="user"/>
 						</MkLazy>
 					</template>
-					<div v-if="!disableNotes">
+					<div v-if="!disableNotes && !user.isBlocked">
 						<MkLazy>
 							<XTimeline ref="timelineEl" :user="user"/>
 						</MkLazy>
 					</div>
+					<MkResult v-if="user.isBlocked" type="blocked" :user="user"/>
 				</div>
 			</div>
-			<div v-if="!narrow" class="sub _gaps" style="container-type: inline-size;">
+			<div v-if="!narrow && !user.isBlocked" class="sub _gaps" style="container-type: inline-size;">
 				<XFiles :key="user.id" :user="user" @showMore="emit('showMoreFiles')"/>
 				<XActivity :key="user.id" :user="user"/>
 			</div>
@@ -174,7 +184,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { defineAsyncComponent, computed, onMounted, onUnmounted, onActivated, onDeactivated, nextTick, watch, ref, useTemplateRef } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { getScrollContainer } from '@@/js/scroll.js';
 import MkNote from '@/components/MkNote.vue';
 import MkFollowButton from '@/components/MkFollowButton.vue';
@@ -200,13 +210,15 @@ import { getStaticImageUrl } from '@/utility/media-proxy.js';
 import MkSparkle from '@/components/MkSparkle.vue';
 import { prefer } from '@/preferences.js';
 import MkPullToRefresh from '@/components/MkPullToRefresh.vue';
+import { miLocalStorage } from '@/local-storage.js';
+import { editNickname } from '@/utility/edit-nickname.js';
+import { haptic, hapticConfirm } from '@/utility/haptic.js';
+import detectLanguage from '@/utility/detect-language.js';
+import { translateWithState } from '@/utility/translate-with-state.js';
+import { globalEvents } from '@/events.js';
+import { notesSearchAvailable, canSearchNonLocalNotes } from '@/utility/check-permissions.js';
+import { store } from '@/store.js';
 import { isBirthday } from '@/utility/is-birthday.js';
-// kyunet: fork-only LLM translation of bio / fields
-import { shallowRef } from 'vue';
-import type { Ref } from 'vue';
-import { useKyunetTranslation, kyunetTargetLang, kyunetLangNames } from '@/composables/use-kyunet-translation.js';
-import type { KyunetTranslationRef, KyunetTranslationResult } from '@/composables/use-kyunet-translation.js';
-import { isObviouslyTargetLang } from '@/utility/kyunet-script-gate.js';
 import type XTimeline_TypeReferenceOnly from './index.timeline.vue';
 
 function calcAge(birthdate: string): number {
@@ -257,6 +269,9 @@ const moderationNote = ref(props.user.moderationNote ?? '');
 const editModerationNote = ref(false);
 const isModerationNoteDirty = ref(false);
 
+const translation = ref<Misskey.entities.UsersTranslateResponse | null>(null);
+const translating = ref(false);
+
 watch(moderationNote, async (newValue) => {
 	// 再取得した値を同期しただけの場合は保存しない
 	if (newValue === (user.value.moderationNote ?? '')) return;
@@ -264,9 +279,13 @@ watch(moderationNote, async (newValue) => {
 	user.value = { ...user.value, moderationNote: newValue };
 });
 
+const playAnimation = ref(true);
+if (prefer.s.showingAnimatedImages === 'interaction') playAnimation.value = false;
+let playAnimationTimer = window.setTimeout(() => playAnimation.value = false, 5000);
+
 const style = computed(() => {
 	if (props.user.bannerUrl == null) return {};
-	if (prefer.s.disableShowingAnimatedImages) {
+	if (prefer.s.disableShowingAnimatedImages || prefer.s.dataSaver.avatar || (['interaction', 'inactive'].includes(<string>prefer.s.showingAnimatedImages) && !playAnimation.value)) {
 		return {
 			backgroundImage: `url(${ getStaticImageUrl(props.user.bannerUrl) })`,
 		};
@@ -274,96 +293,8 @@ const style = computed(() => {
 		return {
 			backgroundImage: `url(${ props.user.bannerUrl })`,
 		};
-	};
+	}
 });
-
-// kyunet: request bio / field translations when the preference is on; nothing is requested for obviously-target-language text
-// (shallowRef holding plain objects of refs: Vue's ref() typings would unwrap a nested Ref)
-type KyunetReq = { result: Ref<KyunetTranslationResult | null> };
-const kyunetDescriptionRef = shallowRef<KyunetReq | null>(null);
-const kyunetFieldNameRefs = shallowRef<(KyunetReq | null)[]>([]);
-const kyunetFieldValueRefs = shallowRef<(KyunetReq | null)[]>([]);
-
-const kt = useKyunetTranslation();
-
-function kyunetProfileTexts(): { ref: KyunetTranslationRef; slot: 'description' | 'name' | 'value'; index: number }[] {
-	const lang = kyunetTargetLang();
-	const want = (text: string | null | undefined) => text != null && text.trim() !== '' && !isObviouslyTargetLang(text, lang);
-	const list: { ref: KyunetTranslationRef; slot: 'description' | 'name' | 'value'; index: number }[] = [];
-	if (want(props.user.description)) list.push({ ref: { type: 'user_description', id: props.user.id }, slot: 'description', index: 0 });
-	props.user.fields.forEach((f, index) => {
-		if (want(f.name)) list.push({ ref: { type: 'user_field_name', id: props.user.id, index }, slot: 'name', index });
-		if (want(f.value)) list.push({ ref: { type: 'user_field_value', id: props.user.id, index }, slot: 'value', index });
-	});
-	return list;
-}
-
-function kyunetClearProfile(): void {
-	kyunetDescriptionRef.value = null;
-	kyunetFieldNameRefs.value = [];
-	kyunetFieldValueRefs.value = [];
-}
-
-function kyunetRequestProfile(): void {
-	// arti: also re-run when the preference or availability changes, so the page does not need to be reopened
-	if (!prefer.s['kyunetTranslation.profiles'] || !kt.available.value) {
-		kyunetClearProfile();
-		return;
-	}
-	const names: (KyunetReq | null)[] = props.user.fields.map(() => null);
-	const values: (KyunetReq | null)[] = props.user.fields.map(() => null);
-	kyunetDescriptionRef.value = null;
-	for (const item of kyunetProfileTexts()) {
-		const req = { result: kt.request(item.ref) };
-		if (item.slot === 'description') kyunetDescriptionRef.value = req;
-		else if (item.slot === 'name') names[item.index] = req;
-		else values[item.index] = req;
-	}
-	kyunetFieldNameRefs.value = names;
-	kyunetFieldValueRefs.value = values;
-}
-
-watch(() => [props.user.id, props.user.description, props.user.fields, prefer.s['kyunetTranslation.profiles'], kt.available.value] as const, kyunetRequestProfile, { immediate: true, deep: true });
-
-// arti: manual button. Translates (forced, so a failed attempt is retried) or hides the shown translation.
-const kyunetProfileBusy = ref(false);
-const kyunetProfileTranslatable = computed(() => kt.available.value && kyunetProfileTexts().length > 0);
-const kyunetAllReqs = computed(() => [kyunetDescriptionRef.value, ...kyunetFieldNameRefs.value, ...kyunetFieldValueRefs.value].filter((r): r is KyunetReq => r != null));
-const kyunetProfileShown = computed(() => kyunetAllReqs.value.some(r => r.result.value?.status === 'ok' && r.result.value.text != null));
-const kyunetProfileFailed = computed(() => kyunetAllReqs.value.some(r => r.result.value?.status === 'failed'));
-
-async function kyunetToggleProfile(): Promise<void> {
-	if (kyunetProfileShown.value && !kyunetProfileFailed.value) {
-		kyunetClearProfile();
-		return;
-	}
-	kyunetProfileBusy.value = true;
-	try {
-		const items = kyunetProfileTexts();
-		const settled = await Promise.all(items.map(item => kt.translateNow(item.ref)));
-		const names: (KyunetReq | null)[] = props.user.fields.map(() => null);
-		const values: (KyunetReq | null)[] = props.user.fields.map(() => null);
-		kyunetDescriptionRef.value = null;
-		items.forEach((item, k) => {
-			const req = { result: shallowRef<KyunetTranslationResult | null>(settled[k]) };
-			if (item.slot === 'description') kyunetDescriptionRef.value = req;
-			else if (item.slot === 'name') names[item.index] = req;
-			else values[item.index] = req;
-		});
-		kyunetFieldNameRefs.value = names;
-		kyunetFieldValueRefs.value = values;
-		if (settled.some(r => r.status !== 'ok')) os.toast(i18n.ts._kyunetTranslation.translationFailed);
-	} finally {
-		kyunetProfileBusy.value = false;
-	}
-}
-
-const kyunetDescription = computed(() => {
-	const res = kyunetDescriptionRef.value?.result.value;
-	return res != null && res.status === 'ok' && res.text != null ? { text: res.text, sourceLangs: res.sourceLangs } : null;
-});
-const kyunetFieldNames = computed(() => kyunetFieldNameRefs.value.map(r => { const res = r?.result.value; return res != null && res.status === 'ok' ? res.text : null; }));
-const kyunetFieldValues = computed(() => kyunetFieldValueRefs.value.map(r => { const res = r?.result.value; return res != null && res.status === 'ok' ? res.text : null; }));
 
 const age = computed(() => {
 	return props.user.birthday ? calcAge(props.user.birthday) : NaN;
@@ -393,6 +324,40 @@ async function updateMemo() {
 		userId: props.user.id,
 	});
 	isEditingMemo.value = false;
+}
+
+const isForeignLanguage: boolean = props.user.description != null && (() => {
+	const targetLang = (miLocalStorage.getItem('lang') ?? navigator.language).slice(0, 2);
+	const postLang = detectLanguage(props.user.description) || 'en';
+	return postLang !== targetLang;
+})();
+
+async function translate(): Promise<void> {
+	if (translation.value != null || translating.value) return;
+	globalEvents.emit('showNoteContent', true);
+
+	haptic();
+
+	const translated = await translateWithState(translation, translating, () => os.apiWithDialog('users/translate', {
+		userId: props.user.id,
+		targetLang: miLocalStorage.getItem('lang') ?? navigator.language,
+	}));
+	if (translated) hapticConfirm();
+}
+
+function resetTimer() {
+	playAnimation.value = true;
+	window.clearTimeout(playAnimationTimer);
+	playAnimationTimer = window.setTimeout(() => playAnimation.value = false, 5000);
+}
+
+async function toggleNotify() {
+	os.apiWithDialog('following/update', {
+		userId: props.user.id,
+		notify: props.user.notify === 'normal' ? 'none' : 'normal',
+	}).then(() => {
+		user.value.notify = user.value.notify === 'normal' ? 'none' : 'normal';
+	});
 }
 
 watch(() => props.user, () => {
@@ -457,12 +422,24 @@ onMounted(() => {
 	});
 
 	initCalcBannerParallax();
+
+	if (prefer.s.showingAnimatedImages === 'inactive') {
+		window.addEventListener('mousemove', resetTimer);
+		window.addEventListener('touchstart', resetTimer);
+		window.addEventListener('touchend', resetTimer);
+	}
 });
 
 onActivated(() => {
 	if (bannerEl.value) {
 		calcBannerParallax();
 		initCalcBannerParallax();
+	}
+
+	if (prefer.s.showingAnimatedImages === 'inactive') {
+		window.removeEventListener('mousemove', resetTimer);
+		window.removeEventListener('touchstart', resetTimer);
+		window.removeEventListener('touchend', resetTimer);
 	}
 });
 
@@ -472,16 +449,13 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 
 <style lang="scss" scoped>
 .ftskorzw {
-
 	> .main {
-
 		> .punished {
 			font-size: 0.8em;
 			padding: 16px;
 		}
 
 		> .profile {
-
 			> .main {
 				position: relative;
 				overflow: clip;
@@ -558,7 +532,8 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 						color: #fff;
 
 						> .name {
-							display: block;
+							display: flex;
+							gap: 8px;
 							margin: -10px;
 							padding: 10px;
 							line-height: 32px;
@@ -691,9 +666,22 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 					padding: 24px 24px 24px 154px;
 					font-size: 0.95em;
 
-					> .empty {
-						margin: 0;
-						opacity: 0.5;
+					div {
+						> .empty {
+							margin: 0;
+							opacity: 0.5;
+						}
+
+						> .translateButton {
+							margin-top: 10px;
+						}
+
+						> .translation {
+							border: solid 0.5px var(--MI_THEME-divider);
+							border-radius: var(--MI-radius);
+							padding: 12px;
+							margin-top: 8px;
+						}
 					}
 				}
 
@@ -754,6 +742,21 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 						> b {
 							display: block;
 							line-height: 16px;
+						}
+
+						> span {
+							font-size: 70%;
+						}
+					}
+
+					>div {
+						flex: 1;
+						text-align: center;
+
+						> i {
+							display: block;
+							line-height: 16px;
+							margin: 0 auto;
 						}
 
 						> span {
@@ -829,6 +832,12 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 
 				> .moderationNote {
 					margin: 16px 16px 0 16px;
+
+					div {
+						> .moderationNoteButton {
+							margin: 0 auto;
+						}
+					}
 				}
 
 				> .memo {
@@ -838,6 +847,12 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 				> .description {
 					padding: 16px;
 					text-align: center;
+
+					div {
+						> .translateButton {
+							margin: 10px auto 0;
+						}
+					}
 				}
 
 				> .fields {
@@ -898,26 +913,5 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 .verifiedLink {
 	margin-left: 4px;
 	color: var(--MI_THEME-success);
-}
-
-// kyunet: translation boxes on the profile page
-.kyunetTranslation {
-	border: solid 0.5px var(--MI_THEME-divider);
-	border-radius: var(--MI-radius);
-	padding: 12px;
-	margin-top: 8px;
-}
-
-.kyunetFieldTranslation {
-	opacity: 0.7;
-	font-size: 90%;
-}
-
-.kyunetProfileButton {
-	display: inline-flex;
-	gap: 4px;
-	align-items: center;
-	margin-top: 6px;
-	font-size: 90%;
 }
 </style>

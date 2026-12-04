@@ -5,7 +5,7 @@
 
 import { beforeAll, describe, expect, test } from 'vitest';
 import { parse } from 'node-html-parser';
-import type * as Misskey from 'misskey-js';
+import type * as Misskey from 'cherrypick-js';
 import { MiEmoji } from '@/models/Emoji.js';
 import { MiNote } from '@/models/Note.js';
 import { api, initTestDb, post, relativeFetch, signup, uploadFile } from '../utils.js';
@@ -58,7 +58,7 @@ describe('Remote notes embedded in local notes', () => {
 		expect(visitor.status).toBe(200);
 		expect(embed.status).toBe(200);
 		expect(embed.headers.get('cache-control')).toBe('no-store');
-		const context = parse(await embed.text()).getElementById('misskey_embedCtx');
+		const context = parse(await embed.text()).getElementById('cherrypick_clientCtx');
 		expect(context).not.toBeNull();
 		const embedded = (JSON.parse(context!.rawText) as { note: Misskey.entities.Note }).note;
 		for (const visible of [visitor.body, embedded]) {
@@ -79,12 +79,7 @@ describe('Remote notes embedded in local notes', () => {
 		expect(member.body[relation]?.text).toBe(target.text);
 		expect(member.body[relation]?.cw).toBe(target.cw);
 		expect(member.body[relation]?.fileIds).toEqual(target.fileIds);
-		if (relation === 'renote') {
-			expect(member.body[relation]?.poll?.choices.map(choice => choice.text)).toEqual(['A', 'B']);
-		} else {
-			expect(member.body[relation]?.hasPoll).toBe(true);
-			expect(member.body[relation]?.poll).toBeUndefined();
-		}
+		expect(member.body[relation]?.poll?.choices.map(choice => choice.text)).toEqual(['A', 'B']);
 		expect(member.body[relation]?.mentions).toEqual([author.id]);
 		expect(member.body[relation]?.reactions).toEqual({ [reaction]: 1 });
 		expect(member.body[relation]?.reactionEmojis).toEqual({ 'boundary_flower@fixture.test': emojiUrl });

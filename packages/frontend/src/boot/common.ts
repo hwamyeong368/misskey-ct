@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { watch, version as vueVersion } from 'vue';
+import { watch, version as vueVersion, defineAsyncComponent } from 'vue';
 import { compareVersions } from 'compare-versions';
-import { version, lang, isSafeMode } from '@@/js/config.js';
-import defaultLightTheme from '@@/themes/l-light.json5';
-import defaultDarkTheme from '@@/themes/d-green-lime.json5';
+import { version, basedMisskeyVersion, lang, isSafeMode } from '@@/js/config.js';
+import defaultLightTheme from '@@/themes/l-cherrypick.json5';
+import defaultDarkTheme from '@@/themes/d-cherrypick.json5';
 import { storeBootloaderErrors } from '@@/js/store-boot-errors';
 import type { App } from 'vue';
 import widgets from '@/widgets/index.js';
@@ -31,9 +31,10 @@ import { prefer } from '@/preferences.js';
 import { $i } from '@/i.js';
 import { launchPlugins } from '@/plugin.js';
 import { initTelemetry } from '@/telemetry.js';
+import { popup } from '@/os.js';
 
 export async function common(createVue: () => Promise<App<Element>>) {
-	console.info(`Misskey v${version}`);
+	console.info(`CherryPick v${version}`);
 
 	if (_DEV_) {
 		console.warn('Development mode!!!');
@@ -64,16 +65,29 @@ export async function common(createVue: () => Promise<App<Element>>) {
 	}
 
 	let isClientUpdated = false;
+	let isClientMigrated = false;
+	const showPushNotificationDialog = miLocalStorage.getItem('showPushNotificationDialog');
+
+	if (miLocalStorage.getItem('ui') === null) miLocalStorage.setItem('ui', 'friendly');
+
+	if (instance.swPublickey && ('PushManager' in window) && $i && $i.token && showPushNotificationDialog == null) {
+		const { dispose } = popup(defineAsyncComponent(() => import('@/components/MkPushNotification.vue')), {}, {
+			closed: () => dispose(),
+		});
+	}
 
 	//#region クライアントが更新されたかチェック
 	const lastVersion = miLocalStorage.getItem('lastVersion');
-	if (lastVersion !== version) {
-		miLocalStorage.setItem('lastVersion', version);
+	const lastBasedMisskeyVersion = miLocalStorage.getItem('lastBasedMisskeyVersion');
+	if (lastVersion !== version || lastBasedMisskeyVersion !== basedMisskeyVersion) {
+		if (lastVersion == null) miLocalStorage.setItem('lastVersion', version);
+		else if (compareVersions(version, lastVersion) === 0 || compareVersions(version, lastVersion) === 1) miLocalStorage.setItem('lastVersion', version);
+		miLocalStorage.setItem('lastBasedMisskeyVersion', basedMisskeyVersion);
 
 		try { // 変なバージョン文字列来るとcompareVersionsでエラーになるため
-			if (lastVersion != null && compareVersions(version, lastVersion) === 1) {
+			if ((lastVersion != null && compareVersions(version, lastVersion) === 1) || (lastBasedMisskeyVersion != null && compareVersions(basedMisskeyVersion, lastBasedMisskeyVersion) === 1)) {
 				isClientUpdated = true;
-			}
+			} else if (lastVersion != null && compareVersions(version, lastVersion) === -1) isClientMigrated = true;
 		} catch (err) { /* empty */ }
 	}
 	//#endregion
@@ -122,6 +136,7 @@ export async function common(createVue: () => Promise<App<Element>>) {
 
 	fetchInstanceMetaPromise.then(() => {
 		miLocalStorage.setItem('v', instance.version);
+		miLocalStorage.setItem('basedMisskeyVersion', instance.basedMisskeyVersion);
 	});
 
 	//#region loginId
@@ -138,7 +153,7 @@ export async function common(createVue: () => Promise<App<Element>>) {
 			}
 		}
 
-		window.history.replaceState({ misskey: 'loginId' }, '', target);
+		window.history.replaceState({ cherrypick: 'loginId' }, '', target);
 	}
 	//#endregion
 
@@ -233,12 +248,13 @@ export async function common(createVue: () => Promise<App<Element>>) {
 	}
 
 	//#region Fetch user
+	let accountRefreshed: ReturnType<typeof refreshCurrentAccount> = Promise.resolve(undefined);
 	if ($i && $i.token) {
 		if (_DEV_) {
 			console.log('account cache found. refreshing...');
 		}
 
-		refreshCurrentAccount();
+		accountRefreshed = refreshCurrentAccount();
 	}
 	//#endregion
 
@@ -272,9 +288,9 @@ export async function common(createVue: () => Promise<App<Element>>) {
 	// https://github.com/misskey-dev/misskey/pull/8575#issuecomment-1114239210
 	// なぜか2回実行されることがあるため、mountするdivを1つに制限する
 	const rootEl = ((): HTMLElement => {
-		const MISSKEY_MOUNT_DIV_ID = 'misskey_app';
+		const CHERRYPICK_MOUNT_DIV_ID = 'cherrypick_app';
 
-		const currentRoot = window.document.getElementById(MISSKEY_MOUNT_DIV_ID);
+		const currentRoot = window.document.getElementById(CHERRYPICK_MOUNT_DIV_ID);
 
 		if (currentRoot) {
 			console.warn('multiple import detected');
@@ -282,7 +298,7 @@ export async function common(createVue: () => Promise<App<Element>>) {
 		}
 
 		const root = window.document.createElement('div');
-		root.id = MISSKEY_MOUNT_DIV_ID;
+		root.id = CHERRYPICK_MOUNT_DIV_ID;
 		window.document.body.appendChild(root);
 		return root;
 	})();
@@ -322,14 +338,20 @@ export async function common(createVue: () => Promise<App<Element>>) {
 			'font-size: 16px;',
 			'font-size: 20px; font-weight: 700; color: #f00;',
 		);
-		console.log(i18n.tsx._selfXssPrevention.description3({ link: 'https://misskey-hub.net/docs/for-users/resources/self-xss/' }));
+		console.log(
+			`%c${i18n.tsx._selfXssPrevention.description3({ link: 'https://github.com/chalkpe/cherrypick' })}`,
+			'font-size: 14px;',
+		);
+		console.log(i18n.tsx._selfXssPrevention.description4({ link: 'https://misskey-hub.net/docs/for-users/resources/self-xss/' }));
 	}
 	//#endregion
 
 	return {
 		isClientUpdated,
+		isClientMigrated,
 		lastVersion,
 		app,
+		accountRefreshed,
 	};
 }
 

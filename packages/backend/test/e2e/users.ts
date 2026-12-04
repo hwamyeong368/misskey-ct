@@ -9,7 +9,7 @@ import * as assert from 'assert';
 import { beforeAll, beforeEach, describe, test } from 'vitest';
 import { inspect } from 'node:util';
 import { api, failedApiCall, initTestDb, origin, post, role, signup, simpleGet, successfulApiCall, uploadFile } from '../utils.js';
-import type * as misskey from 'misskey-js';
+import type * as misskey from 'cherrypick-js';
 import { DEFAULT_POLICIES } from '@/core/RoleService.js';
 import { MiUser } from '@/models/User.js';
 
@@ -40,12 +40,15 @@ describe('ユーザー', () => {
 			avatarUrl: user.avatarUrl,
 			avatarBlurhash: user.avatarBlurhash,
 			avatarDecorations: user.avatarDecorations,
+			isLocked: user.isLocked,
 			isBot: user.isBot,
 			isCat: user.isCat,
+			isProxy: user.isProxy,
 			instance: user.instance,
 			emojis: user.emojis,
 			onlineStatus: user.onlineStatus,
 			badgeRoles: user.badgeRoles,
+			approved: user.approved,
 
 			// BUG isAdmin/isModeratorはUserLiteではなくMeDetailedOnlyに含まれる。
 			isAdmin: undefined,
@@ -66,7 +69,6 @@ describe('ユーザー', () => {
 			lastFetchedAt: user.lastFetchedAt,
 			bannerUrl: user.bannerUrl,
 			bannerBlurhash: user.bannerBlurhash,
-			isLocked: user.isLocked,
 			isSilenced: user.isSilenced,
 			isSuspended: user.isSuspended,
 			description: user.description,
@@ -84,8 +86,6 @@ describe('ユーザー', () => {
 			pinnedPage: user.pinnedPage,
 			publicReactions: user.publicReactions,
 			followingVisibility: user.followingVisibility,
-			// bscone fields
-			bridgeHomeVisibility: user.bridgeHomeVisibility,
 			followersVisibility: user.followersVisibility,
 			chatScope: user.chatScope,
 			canChat: user.canChat,
@@ -128,17 +128,14 @@ describe('ユーザー', () => {
 			autoDeleteNoteFiles: user.autoDeleteNoteFiles,
 			carefulBot: user.carefulBot,
 			autoAcceptFollowed: user.autoAcceptFollowed,
-			notificationRequestsEnabled: user.notificationRequestsEnabled,
 			followApprovalLocalSeconds: user.followApprovalLocalSeconds,
 			followApprovalRemoteSeconds: user.followApprovalRemoteSeconds,
 			noCrawle: user.noCrawle,
 			preventAiLearning: user.preventAiLearning,
+			bridgeHomeVisibility: user.bridgeHomeVisibility,
+			noteVisibilityLimit: user.noteVisibilityLimit,
 			isExplorable: user.isExplorable,
 			isDeleted: user.isDeleted,
-			// bscone fields
-			autoDeleteNotesAfterDays: user.autoDeleteNotesAfterDays,
-			autoDeleteKeepFavorites: user.autoDeleteKeepFavorites,
-			autoDeleteKeepDriveFiles: user.autoDeleteKeepDriveFiles,
 			twoFactorBackupCodesStock: user.twoFactorBackupCodesStock,
 			hideOnlineStatus: user.hideOnlineStatus,
 			hasUnreadSpecifiedNotes: user.hasUnreadSpecifiedNotes,
@@ -169,6 +166,7 @@ describe('ユーザー', () => {
 				email: user.email,
 				emailVerified: user.emailVerified,
 				securityKeysList: user.securityKeysList,
+				signupReason: user.signupReason ?? null,
 			} : {}),
 		});
 	};
@@ -324,8 +322,10 @@ describe('ユーザー', () => {
 		if (response.avatarUrl) assert.match(response.avatarUrl, /^[-a-zA-Z0-9@:%._\+~#&?=\/]+$/);
 		assert.strictEqual(response.avatarBlurhash, null);
 		assert.deepStrictEqual(response.avatarDecorations, []);
+		assert.strictEqual(response.isLocked, false);
 		assert.strictEqual(response.isBot, false);
 		assert.strictEqual(response.isCat, false);
+		assert.strictEqual(response.isProxy, false);
 		assert.strictEqual(response.instance, undefined);
 		assert.deepStrictEqual(response.emojis, {});
 		assert.strictEqual(response.onlineStatus, 'unknown');
@@ -340,7 +340,6 @@ describe('ユーザー', () => {
 		assert.strictEqual(response.lastFetchedAt, null);
 		assert.strictEqual(response.bannerUrl, null);
 		assert.strictEqual(response.bannerBlurhash, null);
-		assert.strictEqual(response.isLocked, false);
 		assert.strictEqual(response.isSilenced, false);
 		assert.strictEqual(response.isSuspended, false);
 		assert.strictEqual(response.description, null);
@@ -377,7 +376,6 @@ describe('ユーザー', () => {
 		assert.strictEqual(response.autoDeleteNoteFiles, false);
 		assert.strictEqual(response.carefulBot, false);
 		assert.strictEqual(response.autoAcceptFollowed, true);
-		assert.strictEqual(response.notificationRequestsEnabled, false);
 		assert.strictEqual(response.followApprovalLocalSeconds, null);
 		assert.strictEqual(response.followApprovalRemoteSeconds, null);
 		assert.strictEqual(response.noCrawle, false);
@@ -402,7 +400,7 @@ describe('ユーザー', () => {
 		// @ts-expect-error 後方互換のため
 		assert.deepStrictEqual(response.mutingNotificationTypes, []);
 		assert.deepStrictEqual(response.notificationRecieveConfig, {});
-		assert.deepStrictEqual(response.emailNotificationTypes, ['follow', 'receiveFollowRequest']);
+		assert.deepStrictEqual(response.emailNotificationTypes, ['follow', 'receiveFollowRequest', 'groupInvited']);
 		assert.deepStrictEqual(response.achievements, []);
 		assert.deepStrictEqual(response.loggedInDays, 0);
 		assert.deepStrictEqual(response.policies, DEFAULT_POLICIES);
@@ -467,6 +465,11 @@ describe('ユーザー', () => {
 		{ parameters: () => ({ noCrawle: false }) },
 		{ parameters: () => ({ preventAiLearning: false }) },
 		{ parameters: () => ({ preventAiLearning: true }) },
+		{ parameters: () => ({ bridgeHomeVisibility: true }) },
+		{ parameters: () => ({ bridgeHomeVisibility: false }) },
+		{ parameters: () => ({ noteVisibilityLimit: 'home' as const }) },
+		{ parameters: () => ({ noteVisibilityLimit: 'followers' as const }) },
+		{ parameters: () => ({ noteVisibilityLimit: 'none' as const }) },
 		{ parameters: () => ({ isBot: true }) },
 		{ parameters: () => ({ isBot: false }) },
 		{ parameters: () => ({ isCat: true }) },
@@ -670,7 +673,7 @@ describe('ユーザー', () => {
 		for (const [source, movedTo] of [[localSource, target.id], [localMissing, null]] as const) {
 			const html = await simpleGet(`/@${source.username}`, 'text/html');
 			assert.strictEqual(html.status, 200);
-			const { user } = JSON.parse(html.body.querySelector('#misskey_clientCtx').textContent);
+			const { user } = JSON.parse(html.body.querySelector('#cherrypick_clientCtx').textContent);
 			assert.strictEqual(user.id, source.id);
 			assert.strictEqual(user.movedTo, movedTo);
 		}
@@ -727,7 +730,7 @@ describe('ユーザー', () => {
 			status: 400, code: 'ACCESS_DENIED', id: 'cda8f8ce-89a6-4f92-8055-33bbe0c1464d',
 		});
 		await failedApiCall({ endpoint: 'admin/unset-mfa', parameters, user: root }, {
-			status: 400, code: 'ACCESS_DENIED', id: 'cda8f8ce-89a6-4f92-8055-33bbe0c1464d',
+			status: 400, code: 'ACCESS_DENIED', id: 'a32093d8-e6f9-4030-855b-dac6580f5f24',
 		});
 	});
 
@@ -890,8 +893,7 @@ describe('ユーザー', () => {
 		{ label: '自分', parameters: { username: 'alice' }, user: () => [alice] },
 		{ label: '自分かつusernameが大文字', parameters: { username: 'ALICE' }, user: () => [alice] },
 		{ label: 'ローカルのフォロイーでノートなし', parameters: { username: 'userFollowedByAlice' }, user: () => [userFollowedByAlice] },
-		// bscone: users who have never posted (updatedAt IS NULL) are searchable too (UserSearchService)
-		{ label: 'ローカルでノートなしも検索に載る', parameters: { username: 'userNoNote' }, user: () => [userNoNote] },
+		{ label: 'ローカルでノートなしは検索に載らない', parameters: { username: 'userNoNote' }, user: () => [] },
 		{ label: 'ローカルの他人1', parameters: { username: 'bob' }, user: () => [bob] },
 		{ label: 'ローカルの他人2', parameters: { username: 'bob', host: null }, user: () => [bob] },
 		{ label: 'ローカルの他人3', parameters: { username: 'bob', host: '.' }, user: () => [bob] },

@@ -19,11 +19,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed, watch, ref } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import XFollowList from './follow-list.vue';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import { definePage } from '@/page.js';
 import { i18n } from '@/i18n.js';
+import number from '@/filters/number.js';
 
 const props = withDefaults(defineProps<{
 	acct: string;
@@ -56,7 +57,7 @@ definePage(() => ({
 	icon: 'ti ti-user',
 	...user.value ? {
 		title: user.value.name ? `${user.value.name} (@${user.value.username})` : `@${user.value.username}`,
-		subtitle: i18n.ts.following,
+		subtitle: `${i18n.ts.following} ${number(user.value.followingCount)}`,
 		userName: user.value,
 		avatar: user.value,
 	} : {},

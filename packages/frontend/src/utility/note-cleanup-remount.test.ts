@@ -20,8 +20,8 @@ vi.mock('@/i.js', () => ({ $i: { token: 'dummy-test-token' }, ensureSignin: () =
 vi.mock('@/i18n.js', async () => {
 	const { I18n } = await import('@@/js/i18n.js');
 	const { load } = await import('js-yaml');
-	const { loadNoteCleanupLocales } = await import('../../test/fixtures/note-cleanup-locales.js');
-	const locale = loadNoteCleanupLocales()['en-US'];
+	const { readFileSync } = await import('node:fs');
+	const locale = load(readFileSync('../../locales/en-US.yml', 'utf8')) as Locale;
 	return { i18n: new I18n(locale, false) };
 });
 vi.mock('@/page.js', () => ({ definePage: () => {} }));

@@ -73,51 +73,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 								</MkPreferenceContainer>
 							</SearchMarker>
 
-							<SearchMarker :keywords="['avatar', 'icon', 'decoration', 'show']">
-								<MkPreferenceContainer k="showAvatarDecorations">
-									<MkSwitch v-model="showAvatarDecorations">
-										<template #label><SearchLabel>{{ i18n.ts.showAvatarDecorations }}</SearchLabel></template>
-									</MkSwitch>
-								</MkPreferenceContainer>
-							</SearchMarker>
-
-							<!-- bscone: remote avatar decoration toggle (only meaningful while decorations are shown at all) -->
-							<MkDisableSection :disabled="!showAvatarDecorations">
-								<SearchMarker :keywords="['avatar', 'icon', 'decoration', 'remote', 'show']">
-									<MkPreferenceContainer k="showRemoteAvatarDecorations">
-										<MkSwitch v-model="showRemoteAvatarDecorations">
-											<template #label><SearchLabel>{{ i18n.ts.showRemoteAvatarDecorations }}</SearchLabel></template>
-										</MkSwitch>
-									</MkPreferenceContainer>
-								</SearchMarker>
-
-								<!-- arti: stop only animated avatar decorations -->
-								<SearchMarker :keywords="['avatar', 'icon', 'decoration', 'animation', 'stop']">
-									<MkPreferenceContainer k="disableAnimatedAvatarDecorations">
-										<MkSwitch v-model="disableAnimatedAvatarDecorations">
-											<template #label><SearchLabel>{{ i18n.ts.disableAnimatedAvatarDecorations }}</SearchLabel></template>
-										</MkSwitch>
-									</MkPreferenceContainer>
-								</SearchMarker>
-
-								<!-- arti: list of individually muted decorations (unmute from here) -->
-								<SearchMarker :keywords="['avatar', 'icon', 'decoration', 'mute']">
-									<MkButton @click="openMutedAvatarDecorations"><i class="ti ti-sparkles"></i> {{ i18n.ts.mutedAvatarDecorations }}</MkButton>
-								</SearchMarker>
-							</MkDisableSection>
-
 							<SearchMarker :keywords="['follow', 'confirm', 'always']">
 								<MkPreferenceContainer k="alwaysConfirmFollow">
 									<MkSwitch v-model="alwaysConfirmFollow">
 										<template #label><SearchLabel>{{ i18n.ts.alwaysConfirmFollow }}</SearchLabel></template>
-									</MkSwitch>
-								</MkPreferenceContainer>
-							</SearchMarker>
-
-							<SearchMarker :keywords="['highlight', 'sensitive', 'nsfw', 'image', 'photo', 'picture', 'media', 'thumbnail']">
-								<MkPreferenceContainer k="highlightSensitiveMedia">
-									<MkSwitch v-model="highlightSensitiveMedia">
-										<template #label><SearchLabel>{{ i18n.ts.highlightSensitiveMedia }}</SearchLabel></template>
 									</MkSwitch>
 								</MkPreferenceContainer>
 							</SearchMarker>
@@ -130,7 +89,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 								</MkPreferenceContainer>
 							</SearchMarker>
 
-							<SearchMarker :keywords="['mfm', 'enable', 'show', 'advanced']">
+							<SearchMarker :keywords="['mfm', 'mfc', 'enable', 'show', 'advanced']">
 								<MkPreferenceContainer k="advancedMfm">
 									<MkSwitch v-model="advancedMfm">
 										<template #label><SearchLabel>{{ i18n.ts.enableAdvancedMfm }}</SearchLabel></template>
@@ -168,6 +127,149 @@ SPDX-License-Identifier: AGPL-3.0-only
 				</MkFolder>
 			</SearchMarker>
 
+			<SearchMarker :keywords="['appearance', 'display']">
+				<MkFolder>
+					<template #label><SearchLabel>{{ i18n.ts.appearance }}</SearchLabel></template>
+					<template #icon><i class="ti ti-adjustments"></i></template>
+
+					<div class="_gaps_s">
+						<SearchMarker :keywords="['font', 'size']">
+							<div style="width: 100%">
+								<div :class="$style.label"><SearchLabel>{{ i18n.ts.fontSize }}</SearchLabel> <span class="_beta" style="vertical-align: middle;">CherryPick</span></div>
+								<div :class="$style.fontSize" class="_panel">
+									<MkPreferenceContainer k="fontSize">
+										<div v-for="size in 19" v-show="fontSize === size" :key="size" :style="{ fontSize: `${size + 6}px` }">{{ i18n.ts._mfc.dummy }}</div>
+									</MkPreferenceContainer>
+								</div>
+								<div :class="$style.fontSizeSlider">
+									<div :class="$style.fontSizeLeft">Aa</div>
+									<MkRange
+										v-model="fontSize"
+										style="position: initial !important; width: 100%; margin: 0 -10px;"
+										easing
+										:min="1"
+										:max="19"
+										:step="1"
+										:textConverter="(v) => `${v + 6}px`"
+										isFontSizeSlider
+									/>
+									<div :class="$style.fontSizeRight">Aa</div>
+								</div>
+								<MkInfo v-if="String(fontSize) != String(fontSizeBefore)" style="margin-top: 10px;">{{ i18n.ts.reloadToApplySetting2 }} <a class="_link" @click="reload">{{ i18n.ts.reload }}</a></MkInfo>
+
+								<SearchMarker :keywords="['bold']">
+									<MkSwitch v-model="useBoldFont" style="margin-top: .75em;">
+										<template #label><SearchLabel>{{ i18n.ts.useBoldFont }}</SearchLabel></template>
+									</MkSwitch>
+								</SearchMarker>
+
+								<SearchMarker :keywords="['system', 'native']">
+									<MkSwitch v-model="useSystemFont" style="margin-top: .75em;">
+										<template #label><SearchLabel>{{ i18n.ts.useSystemFont }}</SearchLabel></template>
+									</MkSwitch>
+								</SearchMarker>
+							</div>
+
+							<!--
+							<MkRadios v-model="fontSize">
+								<template #label><SearchLabel>{{ i18n.ts.fontSize }}</SearchLabel></template>
+								<option value="1"><span style="font-size: 12px;">Aa</span></option>
+								<option value="2"><span style="font-size: 13px;">Aa</span></option>
+								<option :value="null"><span style="font-size: 14px;">Aa</span></option>
+								<option value="3"><span style="font-size: 15px;">Aa</span></option>
+								<option value="4"><span style="font-size: 16px;">Aa</span></option>
+								<option value="5"><span style="font-size: 17px;">Aa</span></option>
+								<option value="6"><span style="font-size: 18px;">Aa</span></option>
+								<option value="7"><span style="font-size: 19px;">Aa</span></option>
+								<option value="8"><span style="font-size: 20px;">Aa</span></option>
+							</MkRadios>
+							-->
+						</SearchMarker>
+
+						<hr>
+
+						<SearchMarker :keywords="['highlight', 'sensitive', 'nsfw', 'image', 'photo', 'picture', 'media', 'thumbnail']">
+							<MkPreferenceContainer k="highlightSensitiveMedia">
+								<MkSwitch v-model="highlightSensitiveMedia">
+									<template #label><SearchLabel>{{ i18n.ts.highlightSensitiveMedia }}</SearchLabel></template>
+								</MkSwitch>
+							</MkPreferenceContainer>
+						</SearchMarker>
+
+						<SearchMarker :keywords="['avatar', 'icon', 'square']">
+							<MkPreferenceContainer k="squareAvatars">
+								<MkSwitch v-model="squareAvatars">
+									<template #label><SearchLabel>{{ i18n.ts.squareAvatars }}</SearchLabel></template>
+								</MkSwitch>
+							</MkPreferenceContainer>
+						</SearchMarker>
+
+						<SearchMarker :keywords="['avatar', 'icon', 'square', 'federation', 'shape']">
+							<MkPreferenceContainer k="setFederationAvatarShape">
+								<MkSwitch v-model="setFederationAvatarShape" @update:modelValue="cantUseSetFederationAvatarShape">
+									<template #label><SearchLabel>{{ i18n.ts.setFederationAvatarShape }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+									<template #caption>
+										{{ $i.policies.canSetFederationAvatarShape ? i18n.ts.setFederationAvatarShapeDescription : i18n.ts.cannotBeUsedFunc }}
+										<span v-if="!$i.policies.canSetFederationAvatarShape" style="margin-left: 3px;"><a class="_link" @click="learnMoreCantUseSetFederationAvatarShape">{{ i18n.ts.learnMore }}</a></span>
+									</template>
+								</MkSwitch>
+							</MkPreferenceContainer>
+						</SearchMarker>
+
+						<SearchMarker :keywords="['avatar', 'icon', 'decoration', 'show']">
+							<MkPreferenceContainer k="showAvatarDecorations">
+								<MkSwitch v-model="showAvatarDecorations">
+									<template #label><SearchLabel>{{ i18n.ts.showAvatarDecorations }}</SearchLabel></template>
+								</MkSwitch>
+							</MkPreferenceContainer>
+						</SearchMarker>
+
+						<MkDisableSection :disabled="!showAvatarDecorations">
+							<SearchMarker :keywords="['avatar', 'icon', 'decoration', 'remote', 'show']">
+								<MkPreferenceContainer k="showRemoteAvatarDecorations">
+									<MkSwitch v-model="showRemoteAvatarDecorations">
+										<template #label><SearchLabel>{{ i18n.ts.showRemoteAvatarDecorations }}</SearchLabel></template>
+									</MkSwitch>
+								</MkPreferenceContainer>
+							</SearchMarker>
+						</MkDisableSection>
+
+						<SearchMarker :keywords="['effect', 'show']">
+							<MkPreferenceContainer k="enableSeasonalScreenEffect">
+								<MkSwitch v-model="enableSeasonalScreenEffect">
+									<template #label><SearchLabel>{{ i18n.ts.seasonalScreenEffect }}</SearchLabel></template>
+								</MkSwitch>
+							</MkPreferenceContainer>
+						</SearchMarker>
+
+						<SearchMarker :keywords="['snow', 'effect', 'show']">
+							<MkPreferenceContainer k="enableSnowEffect">
+								<MkSwitch v-model="enableSnowEffect">
+									<template #label><SearchLabel>{{ i18n.ts.snowEffect }}</SearchLabel></template>
+								</MkSwitch>
+							</MkPreferenceContainer>
+						</SearchMarker>
+
+						<SearchMarker :keywords="['show', 'unread', 'notification', 'count']">
+							<MkPreferenceContainer k="showUnreadNotificationsCount">
+								<MkSwitch v-model="showUnreadNotificationsCount">
+									<template #label><SearchLabel>{{ i18n.ts.showUnreadNotificationsCount }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+								</MkSwitch>
+							</MkPreferenceContainer>
+						</SearchMarker>
+
+						<SearchMarker :keywords="['file', 'grid', 'layout', 'user', 'page']">
+							<MkPreferenceContainer k="filesGridLayoutInUserPage">
+								<MkSwitch v-model="filesGridLayoutInUserPage">
+									<template #label><SearchLabel>{{ i18n.ts.filesGridLayoutInUserPage }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+									<template #caption><SearchText>{{ i18n.ts.filesGridLayoutInUserPageDescription }}</SearchText></template>
+								</MkSwitch>
+							</MkPreferenceContainer>
+						</SearchMarker>
+					</div>
+				</MkFolder>
+			</SearchMarker>
+
 			<SearchMarker v-slot="slotProps" :keywords="['timeline', 'note']">
 				<MkFolder :defaultOpen="slotProps.isParentOfTarget">
 					<template #label><SearchLabel>{{ i18n.ts._settings.timelineAndNote }}</SearchLabel></template>
@@ -191,11 +293,62 @@ SPDX-License-Identifier: AGPL-3.0-only
 								</MkPreferenceContainer>
 							</SearchMarker>
 
+							<SearchMarker :keywords="['post', 'form', 'note', 'replies']">
+								<MkPreferenceContainer k="showFixedPostFormInReplies">
+									<MkSwitch v-model="showFixedPostFormInReplies">
+										<template #label><SearchLabel>{{ i18n.ts.showFixedPostFormInReplies }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+										<template #caption><SearchText>{{ i18n.ts.showFixedPostFormInRepliesDescription }}</SearchText></template>
+									</MkSwitch>
+								</MkPreferenceContainer>
+							</SearchMarker>
+
+							<SearchMarker :keywords="['force', 'collapse', 'renote']">
+								<MkPreferenceContainer k="forceCollapseAllRenotes">
+									<MkSwitch v-model="forceCollapseAllRenotes">
+										<template #label><SearchLabel>{{ i18n.ts.forceCollapseAllRenotes }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+										<template #caption><SearchText>{{ i18n.ts.forceCollapseAllRenotesDescription }}</SearchText></template>
+									</MkSwitch>
+								</MkPreferenceContainer>
+							</SearchMarker>
+
 							<SearchMarker :keywords="['renote']">
 								<MkPreferenceContainer k="collapseRenotes">
 									<MkSwitch v-model="collapseRenotes">
 										<template #label><SearchLabel>{{ i18n.ts.collapseRenotes }}</SearchLabel></template>
 										<template #caption><SearchText>{{ i18n.ts.collapseRenotesDescription }}</SearchText></template>
+									</MkSwitch>
+								</MkPreferenceContainer>
+							</SearchMarker>
+
+							<SearchMarker :keywords="['collapse', 'reply', 'replies']">
+								<MkPreferenceContainer k="collapseReplies">
+									<MkSwitch v-model="collapseReplies">
+										<template #label><SearchLabel>{{ i18n.ts.collapseReplies }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+										<template #caption><SearchText>{{ i18n.ts.collapseRepliesDescription }}</SearchText></template>
+									</MkSwitch>
+								</MkPreferenceContainer>
+							</SearchMarker>
+
+							<SearchMarker :keywords="['collapse', 'long', 'note', 'content']">
+								<MkPreferenceContainer k="collapseLongNoteContent">
+									<MkSwitch v-model="collapseLongNoteContent">
+										<template #label><SearchLabel>{{ i18n.ts.collapseLongNoteContent }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+									</MkSwitch>
+								</MkPreferenceContainer>
+							</SearchMarker>
+
+							<SearchMarker :keywords="['collapse', 'note']">
+								<MkPreferenceContainer k="collapseDefault">
+									<MkSwitch v-model="collapseDefault">
+										<template #label><SearchLabel>{{ i18n.ts.collapseDefault }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+									</MkSwitch>
+								</MkPreferenceContainer>
+							</SearchMarker>
+
+							<SearchMarker :keywords="['media', 'note', 'collapse']">
+								<MkPreferenceContainer k="allMediaNoteCollapse">
+									<MkSwitch v-model="allMediaNoteCollapse">
+										<template #label><SearchLabel>{{ i18n.ts.allMediaNoteCollapse }}</SearchLabel> <span class="_beta">CherryPick</span></template>
 									</MkSwitch>
 								</MkPreferenceContainer>
 							</SearchMarker>
@@ -214,6 +367,64 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 						<div class="_gaps_m">
 							<div class="_gaps_s">
+								<SearchMarker :keywords="['hide', 'avatar', 'note', 'display']">
+									<MkPreferenceContainer k="hideAvatarsInNote">
+										<MkSwitch v-model="hideAvatarsInNote">
+											<template #label><SearchLabel>{{ i18n.ts.hideAvatarsInNote }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+										</MkSwitch>
+									</MkPreferenceContainer>
+								</SearchMarker>
+
+								<SearchMarker :keywords="['enable', 'absolute', 'time', 'note', 'display']">
+									<MkPreferenceContainer k="enableAbsoluteTime">
+										<MkSwitch v-model="enableAbsoluteTime">
+											<template #label><SearchLabel>{{ i18n.ts.enableAbsoluteTime }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+										</MkSwitch>
+									</MkPreferenceContainer>
+								</SearchMarker>
+
+								<SearchMarker :keywords="['enable', 'mark', 'date', 'note', 'display']">
+									<MkPreferenceContainer k="enableMarkByDate">
+										<MkSwitch v-model="enableMarkByDate" :disabled="prefer.s.enableAbsoluteTime">
+											<template #label><SearchLabel>{{ i18n.ts.enableMarkByDate }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+										</MkSwitch>
+									</MkPreferenceContainer>
+								</SearchMarker>
+
+								<SearchMarker :keywords="['show', 'reply', 'target', 'note', 'display']">
+									<MkPreferenceContainer k="showReplyTargetNote">
+										<MkSwitch v-model="showReplyTargetNote">
+											<template #label><SearchLabel>{{ i18n.ts.showReplyTargetNote }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+										</MkSwitch>
+									</MkPreferenceContainer>
+								</SearchMarker>
+
+								<SearchMarker :keywords="['show', 'reply', 'target', 'note', 'transparent', 'display']">
+									<MkPreferenceContainer k="showReplyTargetNoteInSemiTransparent">
+										<MkSwitch v-model="showReplyTargetNoteInSemiTransparent">
+											<template #label><SearchLabel>{{ i18n.ts.showReplyTargetNoteInSemiTransparent }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+										</MkSwitch>
+									</MkPreferenceContainer>
+								</SearchMarker>
+
+								<SearchMarker :keywords="['note', 'timeline', 'gap']">
+									<MkPreferenceContainer k="showGapBetweenNotesInTimeline">
+										<MkSwitch v-model="showGapBetweenNotesInTimeline">
+											<template #label><SearchLabel>{{ i18n.ts.showGapBetweenNotesInTimeline }}</SearchLabel></template>
+										</MkSwitch>
+									</MkPreferenceContainer>
+								</SearchMarker>
+
+								<SearchMarker :keywords="['note', 'gap', 'body']">
+									<MkPreferenceContainer k="showGapBodyOfTheNote">
+										<MkSwitch v-model="showGapBodyOfTheNote">
+											<template #label><SearchLabel>{{ i18n.ts.showGapBodyOfTheNote }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+										</MkSwitch>
+									</MkPreferenceContainer>
+								</SearchMarker>
+							</div>
+
+							<div class="_gaps_s">
 								<SearchMarker :keywords="['hover', 'show', 'footer', 'action']">
 									<MkPreferenceContainer k="showNoteActionsOnlyHover">
 										<MkSwitch v-model="showNoteActionsOnlyHover">
@@ -230,41 +441,153 @@ SPDX-License-Identifier: AGPL-3.0-only
 									</MkPreferenceContainer>
 								</SearchMarker>
 
-								<!-- kyunet: feat/remote-reaction-to-local -->
-								<SearchMarker :keywords="['reaction', 'remote', 'separate', 'divider']">
-									<MkPreferenceContainer k="separateRemoteReactions">
-										<MkSwitch v-model="separateRemoteReactions">
-											<template #label><SearchLabel>{{ i18n.ts.separateRemoteReactions }}</SearchLabel></template>
-											<template #caption>{{ i18n.ts.separateRemoteReactions_description }}</template>
+								<SearchMarker :keywords="['footer', 'action', 'sub', 'note', 'show']">
+									<MkPreferenceContainer k="showSubNoteFooterButton">
+										<MkSwitch v-model="showSubNoteFooterButton">
+											<template #label><SearchLabel>{{ i18n.ts.showSubNoteFooterButton }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+											<template #caption><SearchText>{{ i18n.ts.showSubNoteFooterButtonDescription }}</SearchText></template>
 										</MkSwitch>
 									</MkPreferenceContainer>
 								</SearchMarker>
 
-								<!-- kyunet: feat/llm-translation -->
-								<SearchMarker :keywords="['translate', 'translation', 'llm']">
-									<MkFolder>
-										<template #label><SearchLabel>{{ i18n.ts._kyunetTranslation.settingsFolder }}</SearchLabel></template>
-										<div class="_gaps_m">
-											<MkPreferenceContainer k="kyunetTranslation.autoNotes">
-												<MkSwitch v-model="kyunetAutoNotes">
-													<template #label><SearchLabel>{{ i18n.ts._kyunetTranslation.autoNotes }}</SearchLabel></template>
-													<template #caption>{{ i18n.ts._kyunetTranslation.autoNotes_description }}</template>
-												</MkSwitch>
-											</MkPreferenceContainer>
-											<MkPreferenceContainer k="kyunetTranslation.userNames">
-												<MkSwitch v-model="kyunetUserNames">
-													<template #label><SearchLabel>{{ i18n.ts._kyunetTranslation.userNames }}</SearchLabel></template>
-													<template #caption>{{ i18n.ts._kyunetTranslation.userNames_description }}</template>
-												</MkSwitch>
-											</MkPreferenceContainer>
-											<MkPreferenceContainer k="kyunetTranslation.profiles">
-												<MkSwitch v-model="kyunetProfiles">
-													<template #label><SearchLabel>{{ i18n.ts._kyunetTranslation.profiles }}</SearchLabel></template>
-													<template #caption>{{ i18n.ts._kyunetTranslation.profiles_description }}</template>
-												</MkSwitch>
-											</MkPreferenceContainer>
-										</div>
-									</MkFolder>
+								<SearchMarker :keywords="['footer', 'action', 'info', 'note', 'enable']">
+									<MkPreferenceContainer k="infoButtonForNoteActionsEnabled">
+										<MkSwitch v-model="infoButtonForNoteActionsEnabled">
+											<template #label><SearchLabel>{{ i18n.ts.infoButtonForNoteActions }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+											<template #caption><SearchText>{{ i18n.ts.infoButtonForNoteActionsDescription }}</SearchText></template>
+										</MkSwitch>
+									</MkPreferenceContainer>
+								</SearchMarker>
+
+								<SearchMarker :keywords="['note', 'action', 'translate', 'show']">
+									<MkPreferenceContainer k="showTranslateButtonInNote">
+										<MkSwitch v-model="showTranslateButtonInNote">
+											<template #label><SearchLabel>{{ i18n.ts.showTranslateButtonInNote }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+										</MkSwitch>
+									</MkPreferenceContainer>
+								</SearchMarker>
+
+								<div class="_gaps_s" style="margin: 1em 0;">
+									<div style="font-weight: bold; margin: 0 0 8px 0;">{{ i18n.ts.noteFooterButton }} <span class="_beta" style="vertical-align: middle;">CherryPick</span></div>
+
+									<SearchMarker :keywords="['reply']">
+										<MkPreferenceContainer k="showReplyButtonInNoteFooter">
+											<MkSwitch v-model="showReplyButtonInNoteFooter">
+												<template #label><i class="ti ti-arrow-back-up"></i> <SearchLabel>{{ i18n.ts.reply }}</SearchLabel></template>
+											</MkSwitch>
+										</MkPreferenceContainer>
+									</SearchMarker>
+
+									<SearchMarker :keywords="['renote']">
+										<MkPreferenceContainer k="showRenoteButtonInNoteFooter">
+											<MkSwitch v-model="showRenoteButtonInNoteFooter">
+												<template #label><i class="ti ti-repeat"></i> <SearchLabel>{{ i18n.ts.renote }}</SearchLabel></template>
+											</MkSwitch>
+										</MkPreferenceContainer>
+									</SearchMarker>
+
+									<SearchMarker :keywords="['like']">
+										<MkPreferenceContainer k="showLikeButtonInNoteFooter">
+											<MkSwitch v-model="showLikeButtonInNoteFooter">
+												<template #label><i class="ti ti-heart"></i> <SearchLabel>{{ i18n.ts.like }}</SearchLabel></template>
+											</MkSwitch>
+										</MkPreferenceContainer>
+									</SearchMarker>
+
+									<SearchMarker :keywords="['reaction', 'react']">
+										<MkPreferenceContainer k="showDoReactionButtonInNoteFooter">
+											<MkSwitch v-model="showDoReactionButtonInNoteFooter">
+												<template #label><i class="ti ti-mood-plus"></i> <SearchLabel>{{ i18n.ts.doReaction }}</SearchLabel></template>
+											</MkSwitch>
+										</MkPreferenceContainer>
+									</SearchMarker>
+
+									<SearchMarker :keywords="['quote']">
+										<MkPreferenceContainer k="showQuoteButtonInNoteFooter">
+											<MkSwitch v-model="showQuoteButtonInNoteFooter">
+												<template #label><i class="ti ti-quote"></i> <SearchLabel>{{ i18n.ts.quote }}</SearchLabel></template>
+											</MkSwitch>
+										</MkPreferenceContainer>
+									</SearchMarker>
+
+									<SearchMarker :keywords="['more']">
+										<MkPreferenceContainer k="showMoreButtonInNoteFooter">
+											<MkSwitch v-model="showMoreButtonInNoteFooter">
+												<template #label><i class="ti ti-dots"></i> <SearchLabel>{{ i18n.ts.more }}</SearchLabel></template>
+											</MkSwitch>
+										</MkPreferenceContainer>
+									</SearchMarker>
+
+									<SearchMarker :keywords="['like', 'select', 'reaction', 'react']">
+										<MkFolder>
+											<template #label><i class="ti ti-heart"></i> <SearchLabel>{{ i18n.ts.like }}</SearchLabel></template>
+											<div class="_gaps_m">
+												<MkPreferenceContainer k="selectReaction">
+													<FormSlot v-model="selectReaction">
+														<template #label>{{ i18n.ts.selectReaction }}</template>
+														<MkCustomEmoji v-if="selectReaction && selectReaction.startsWith(':')" style="max-height: 3em; font-size: 1.1em;" :useOriginalSize="false" :name="selectReaction" :normal="true" :noStyle="true"/>
+														<MkEmoji v-else-if="selectReaction && !selectReaction.startsWith(':')" :emoji="selectReaction" style="max-height: 3em; font-size: 1.1em;" :normal="true" :noStyle="true"/>
+														<span v-else-if="!selectReaction">{{ i18n.ts.notSet }}</span>
+														<div class="_buttons" style="padding-top: 8px;">
+															<MkButton rounded :small="true" inline @click="chooseNewReaction"><i class="ti ti-pencil"></i> {{ i18n.ts.edit }}</MkButton>
+															<MkButton rounded :small="true" inline danger @click="resetReaction"><i class="ti ti-reload"></i> {{ i18n.ts.default }}</MkButton>
+														</div>
+													</FormSlot>
+												</MkPreferenceContainer>
+											</div>
+										</MkFolder>
+									</SearchMarker>
+								</div>
+
+								<SearchMarker :keywords="['renote', 'quote', 'separation', 'note']">
+									<MkPreferenceContainer k="renoteQuoteButtonSeparation">
+										<MkSwitch v-model="renoteQuoteButtonSeparation">
+											<template #label><SearchLabel>{{ i18n.ts.renoteQuoteButtonSeparation }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+										</MkSwitch>
+									</MkPreferenceContainer>
+								</SearchMarker>
+
+								<SearchMarker :keywords="['renote', 'visibility', 'selection', 'note']">
+									<MkPreferenceContainer k="renoteVisibilitySelection">
+										<MkSwitch v-model="renoteVisibilitySelection">
+											<template #label><SearchLabel>{{ i18n.ts.showRenoteVisibilitySelector }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+										</MkSwitch>
+									</MkPreferenceContainer>
+								</SearchMarker>
+
+								<MkDisableSection :disabled="renoteVisibilitySelection">
+									<SearchMarker :keywords="['force', 'renote', 'visibility', 'selection', 'note']">
+										<MkPreferenceContainer k="forceRenoteVisibilitySelection">
+											<MkSelect
+												v-model="forceRenoteVisibilitySelection"
+												:items="[
+													{ label: i18n.ts.auto, value: 'none' },
+													{ label: i18n.ts._visibility.public, value: 'public' },
+													{ label: i18n.ts._visibility.home, value: 'home' },
+													{ label: i18n.ts._visibility.followers, value: 'followers' },
+												]"
+											>
+												<template #label><SearchLabel>{{ i18n.ts.forceRenoteVisibilitySelector }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+											</MkSelect>
+										</MkPreferenceContainer>
+									</SearchMarker>
+								</MkDisableSection>
+
+								<SearchMarker :keywords="['show', 'alt', 'text', 'warning']">
+									<MkPreferenceContainer k="showNoAltTextWarning">
+										<MkSwitch v-model="showNoAltTextWarning">
+											<template #label><SearchLabel>{{ i18n.ts.showNoAltWarning }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+											<template #caption><SearchText>{{ i18n.ts.showNoAltWarningDescription }}</SearchText></template>
+										</MkSwitch>
+									</MkPreferenceContainer>
+								</SearchMarker>
+
+								<SearchMarker :keywords="['always', 'show', 'cw', 'nsfw']">
+									<MkPreferenceContainer k="alwaysShowCw">
+										<MkSwitch v-model="alwaysShowCw">
+											<template #label><SearchLabel>{{ i18n.ts.alwaysShowCw }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+										</MkSwitch>
+									</MkPreferenceContainer>
 								</SearchMarker>
 
 								<SearchMarker :keywords="['reaction', 'count', 'show']">
@@ -295,6 +618,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 									<MkPreferenceContainer k="useReactionPickerForContextMenu">
 										<MkSwitch v-model="useReactionPickerForContextMenu">
 											<template #label><SearchLabel>{{ i18n.ts.useReactionPickerForContextMenu }}</SearchLabel></template>
+										</MkSwitch>
+									</MkPreferenceContainer>
+								</SearchMarker>
+
+								<SearchMarker :keywords="['note', 'menu', 'long press', 'longpress', 'long', 'press', 'touch', 'tap', 'hold', 'contextmenu', '길게', '누르기', '롱프레스']">
+									<MkPreferenceContainer k="openNoteMenuOnLongPress">
+										<MkSwitch v-model="openNoteMenuOnLongPress" accessible>
+											<template #label><SearchLabel>{{ i18n.ts.openNoteMenuOnLongPress }}</SearchLabel></template>
 										</MkSwitch>
 									</MkPreferenceContainer>
 								</SearchMarker>
@@ -386,6 +717,20 @@ SPDX-License-Identifier: AGPL-3.0-only
 									</MkSelect>
 								</MkPreferenceContainer>
 							</SearchMarker>
+
+							<SearchMarker :keywords="['attachment', 'image', 'photo', 'picture', 'media', 'thumbnail', 'nsfw', 'sensitive', 'display', 'show', 'hide', 'visibility', 'open', 'click', 'double']">
+								<MkPreferenceContainer k="nsfwOpenBehavior">
+									<MkSelect
+										v-model="nsfwOpenBehavior"
+										:items="[
+											{ label: i18n.ts._nsfwOpenBehavior.click, value: 'click' },
+											{ label: i18n.ts._nsfwOpenBehavior.doubleClick, value: 'doubleClick' },
+										]"
+									>
+										<template #label><SearchLabel>{{ i18n.ts.nsfwOpenBehavior }}</SearchLabel> <span class="_beta" style="vertical-align: middle;">CherryPick</span></template>
+									</MkSelect>
+								</MkPreferenceContainer>
+							</SearchMarker>
 						</div>
 					</div>
 				</MkFolder>
@@ -414,10 +759,30 @@ SPDX-License-Identifier: AGPL-3.0-only
 								</MkPreferenceContainer>
 							</SearchMarker>
 
-							<SearchMarker :keywords="['mfm', 'enable', 'show', 'advanced', 'picker', 'form', 'function', 'fn']">
-								<MkPreferenceContainer k="enableQuickAddMfmFunction">
-									<MkSwitch v-model="enableQuickAddMfmFunction">
-										<template #label><SearchLabel>{{ i18n.ts.enableQuickAddMfmFunction }}</SearchLabel></template>
+							<MkDisableSection :disabled="!advancedMfm">
+								<SearchMarker :keywords="['mfm', 'mfc', 'enable', 'show', 'advanced', 'picker', 'form', 'function', 'fn']">
+									<MkPreferenceContainer k="enableQuickAddMfmFunction">
+										<MkSwitch v-model="enableQuickAddMfmFunction">
+											<template #label><SearchLabel>{{ i18n.ts.enableQuickAddMfmFunction }}</SearchLabel></template>
+										</MkSwitch>
+									</MkPreferenceContainer>
+								</SearchMarker>
+							</MkDisableSection>
+
+							<hr>
+
+							<SearchMarker :keywords="['preview', 'note', 'text']">
+								<MkPreferenceContainer k="showPreview">
+									<MkSwitch v-model="showPreview">
+										<template #label><SearchLabel>{{ i18n.ts.previewNoteText }}</SearchLabel></template>
+									</MkSwitch>
+								</MkPreferenceContainer>
+							</SearchMarker>
+
+							<SearchMarker :keywords="['show', 'profile', 'preview']">
+								<MkPreferenceContainer k="showProfilePreview">
+									<MkSwitch v-model="showProfilePreview">
+										<template #label><SearchLabel>{{ i18n.ts.previewNoteProfile }}</SearchLabel> <span class="_beta" style="vertical-align: middle;">CherryPick</span></template>
 									</MkSwitch>
 								</MkPreferenceContainer>
 							</SearchMarker>
@@ -432,7 +797,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 									<template v-else-if="defaultNoteVisibility === 'followers'" #suffix>{{ i18n.ts._visibility.followers }}</template>
 									<template v-else-if="defaultNoteVisibility === 'specified'" #suffix>{{ i18n.ts._visibility.specified }}</template>
 
-									<div class="_gaps_m">
+									<div class="_gaps_s">
 										<MkPreferenceContainer k="defaultNoteVisibility">
 											<MkSelect
 												v-model="defaultNoteVisibility"
@@ -463,13 +828,23 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<template #icon><SearchIcon><i class="ti ti-bell"></i></SearchIcon></template>
 
 					<div class="_gaps_m">
-						<SearchMarker :keywords="['group']">
-							<MkPreferenceContainer k="useGroupedNotifications">
-								<MkSwitch v-model="useGroupedNotifications">
-									<template #label><SearchLabel>{{ i18n.ts.useGroupedNotifications }}</SearchLabel></template>
-								</MkSwitch>
-							</MkPreferenceContainer>
-						</SearchMarker>
+						<div class="_gaps_s">
+							<SearchMarker :keywords="['group']">
+								<MkPreferenceContainer k="useGroupedNotifications">
+									<MkSwitch v-model="useGroupedNotifications">
+										<template #label><SearchLabel>{{ i18n.ts.useGroupedNotifications }}</SearchLabel></template>
+									</MkSwitch>
+								</MkPreferenceContainer>
+							</SearchMarker>
+
+							<SearchMarker :keywords="['show', 'reply', 'notification', 'note']">
+								<MkPreferenceContainer k="showReplyInNotification">
+									<MkSwitch v-model="showReplyInNotification">
+										<template #label><SearchLabel>{{ i18n.ts.showReplyInNotification }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+									</MkSwitch>
+								</MkPreferenceContainer>
+							</SearchMarker>
+						</div>
 
 						<SearchMarker :keywords="['position']">
 							<MkPreferenceContainer k="notificationPosition">
@@ -506,27 +881,27 @@ SPDX-License-Identifier: AGPL-3.0-only
 				</MkFolder>
 			</SearchMarker>
 
-			<SearchMarker v-slot="slotProps" :label="i18n.ts._externalNavigationWarning.externalNavigationWarning" :keywords="['external', 'navigation', 'warning']">
-				<MkFolder :defaultOpen="slotProps.isParentOfTarget">
-					<template #label><SearchLabel>{{ i18n.ts._externalNavigationWarning.externalNavigationWarning }}</SearchLabel></template>
-					<template #icon><SearchIcon><i class="ti ti-external-link"></i></SearchIcon></template>
+			<SearchMarker :label="i18n.ts._externalNavigationWarning.externalNavigationWarning" :keywords="['external', 'navigation', 'warning']">
+				<MkFolder>
+					<template #label><SearchLabel>{{ i18n.ts._externalNavigationWarning.externalNavigationWarning }}</SearchLabel> <span class="_beta" style="vertical-align: middle;">CherryPick</span></template>
+					<template #icon><i class="ti ti-external-link"></i></template>
 
 					<div class="_gaps_m">
-						<MkPreferenceContainer k="externalNavigationWarning">
+						<div class="_gaps_m">
 							<MkSwitch v-model="externalNavigationWarning">
 								<template #label><SearchLabel>{{ i18n.ts._externalNavigationWarning.enableExternalNavigationWarning }}</SearchLabel></template>
 							</MkSwitch>
-						</MkPreferenceContainer>
-						<MkTextarea v-model="trustedDomains">
-							<template #label><SearchLabel>{{ i18n.ts._externalNavigationWarning.trustedDomainList }}</SearchLabel></template>
-							<template #caption>
-								<i class="ti ti-alert-triangle" style="color: var(--MI_THEME-warn);"></i>
-								<SearchText>{{ i18n.ts._externalNavigationWarning.trustedDomainListDescription }}<br>{{ i18n.ts._externalNavigationWarning.trustedDomainListDescription2 }}</SearchText>
-							</template>
-						</MkTextarea>
-						<div class="_buttons">
-							<MkButton primary :disabled="!trustedDomainsChanged" @click="trustedDomainsSave()"><i class="ti ti-device-floppy"></i> {{ i18n.ts.save }}</MkButton>
-							<MkButton :disabled="!prefer.r.trustedDomains.value.length" danger @click="removeTrustedDomains"><i class="ti ti-trash"></i> {{ i18n.ts._externalNavigationWarning.deleteTrustedDomainList }}</MkButton>
+							<MkTextarea v-model="trustedDomains">
+								<template #label><SearchLabel>{{ i18n.ts._externalNavigationWarning.trustedDomainList }}</SearchLabel></template>
+								<template #caption>
+									<i class="ti ti-alert-triangle" style="color: var(--MI_THEME-warn);"></i>
+									<SearchText>{{ i18n.ts._externalNavigationWarning.trustedDomainListDescription }}<br>{{ i18n.ts._externalNavigationWarning.trustedDomainListDescription2 }}</SearchText>
+								</template>
+							</MkTextarea>
+							<div class="_buttons">
+								<MkButton primary :disabled="!trustedDomainsChanged" @click="trustedDomainsSave()"><i class="ti ti-device-floppy"></i> {{ i18n.ts.save }}</MkButton>
+								<MkButton :disabled="!prefer.r.trustedDomains.value.length" danger @click="removeTrustedDomains"><i class="ti ti-trash"></i> {{ i18n.ts._externalNavigationWarning.deleteTrustedDomainList }}</MkButton>
+							</div>
 						</div>
 					</div>
 				</MkFolder>
@@ -595,19 +970,46 @@ SPDX-License-Identifier: AGPL-3.0-only
 							<SearchMarker :keywords="['disable', 'animation', 'image', 'photo', 'picture', 'media', 'thumbnail', 'gif']">
 								<MkPreferenceContainer k="disableShowingAnimatedImages">
 									<MkSwitch v-model="disableShowingAnimatedImages">
-										<template #label><SearchLabel>{{ i18n.ts.disableShowingAnimatedImages }}</SearchLabel></template>
-										<template #caption>{{ i18n.ts.disableShowingAnimatedImages_caption }}</template>
+										<template #label><SearchLabel>{{ i18n.ts.disableShowingAnimatedImages }}</SearchLabel> <span class="_beta" style="vertical-align: middle;">CherryPick</span></template>
+										<template #caption><i class="ti ti-alert-triangle" style="color: var(--MI_THEME-warn);"></i> {{ i18n.ts.disableShowingAnimatedImagesDescription }} {{ i18n.ts.disableShowingAnimatedImages_caption }}</template>
 									</MkSwitch>
 								</MkPreferenceContainer>
+
+								<MkDisableSection :disabled="disableShowingAnimatedImages">
+									<MkPreferenceContainer k="showingAnimatedImages">
+										<MkSelect
+											v-model="showingAnimatedImages"
+											:items="[
+												{ label: i18n.ts._showingAnimatedImages.always, value: 'always' },
+												{ label: i18n.ts._showingAnimatedImages.interaction, value: 'interaction' },
+												{ label: i18n.ts._showingAnimatedImages.inactive, value: 'inactive' },
+											]"
+											style="margin-left: 44px;"
+										>
+											<template #caption><SearchText>{{ i18n.ts.showingAnimatedImagesDescription }}</SearchText></template>
+										</MkSelect>
+									</MkPreferenceContainer>
+								</MkDisableSection>
 							</SearchMarker>
 
-							<SearchMarker :keywords="['mfm', 'enable', 'show', 'animated']">
-								<MkPreferenceContainer k="animatedMfm">
-									<MkSwitch v-model="animatedMfm">
-										<template #label><SearchLabel>{{ i18n.ts.enableAnimatedMfm }}</SearchLabel></template>
-									</MkSwitch>
-								</MkPreferenceContainer>
-							</SearchMarker>
+							<MkDisableSection :disabled="!prefer.s.advancedMfm">
+								<SearchMarker :keywords="['mfm', 'mfc', 'enable', 'show', 'animated']">
+									<MkPreferenceContainer k="animatedMfm">
+										<MkSwitch v-model="animatedMfm">
+											<template #label><SearchLabel>{{ i18n.ts.enableAnimatedMfm }}</SearchLabel></template>
+										</MkSwitch>
+
+										<div :class="$style.mfmPreview">
+											<div v-if="prefer.s.advancedMfm && animatedMfm" style="margin: 0 0 8px; font-size: 1.5em;">
+												<Mfm :key="emojiStyle" text="$[jelly 🍮] $[spin 🍪] $[shake 🍭]"/>
+											</div>
+											<div v-else style="margin: 0 0 8px; font-size: 1.5em;">
+												<Mfm :key="emojiStyle" text="🍮 🍪 🍭"/>
+											</div>
+										</div>
+									</MkPreferenceContainer>
+								</SearchMarker>
+							</MkDisableSection>
 
 							<SearchMarker :keywords="['tabs', 'tabbar', 'bottom', 'under']">
 								<MkPreferenceContainer k="showPageTabBarBottom">
@@ -690,20 +1092,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 							</MkPreferenceContainer>
 						</SearchMarker>
 
-						<SearchMarker :keywords="['font', 'size']">
-							<MkRadios
-								v-model="fontSize"
-								:options="[
-									{ value: null, label: 'Aa', labelStyle: 'font-size: 14px;' },
-									{ value: '1', label: 'Aa', labelStyle: 'font-size: 15px;' },
-									{ value: '2', label: 'Aa', labelStyle: 'font-size: 16px;' },
-									{ value: '3', label: 'Aa', labelStyle: 'font-size: 17px;' },
-								]"
-							>
-								<template #label><SearchLabel>{{ i18n.ts.fontSize }}</SearchLabel></template>
-							</MkRadios>
-						</SearchMarker>
-
 						<SearchMarker :keywords="['font', 'system', 'native']">
 							<MkSwitch v-model="useSystemFont">
 								<template #label><SearchLabel>{{ i18n.ts.useSystemFont }}</SearchLabel></template>
@@ -740,6 +1128,15 @@ SPDX-License-Identifier: AGPL-3.0-only
 							</MkPreferenceContainer>
 						</SearchMarker>
 
+						<SearchMarker :keywords="['smooth', 'animation', 'motion', 'reduce']">
+							<MkPreferenceContainer k="smoothTransitionAnimations">
+								<MkSwitch :modelValue="!smoothTransitionAnimations" @update:modelValue="v => smoothTransitionAnimations = !v">
+									<template #label><SearchLabel>{{ i18n.ts._settings.smoothTransitionAnimations }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+									<template #caption><SearchText>{{ i18n.ts.turnOffToImprovePerformance }}</SearchText></template>
+								</MkSwitch>
+							</MkPreferenceContainer>
+						</SearchMarker>
+
 						<SearchMarker :keywords="['blur']">
 							<MkPreferenceContainer k="useBlurEffect">
 								<MkSwitch v-model="useBlurEffect">
@@ -763,6 +1160,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 								<MkSwitch v-model="enableHighQualityImagePlaceholders">
 									<template #label><SearchLabel>{{ i18n.ts._settings.enableHighQualityImagePlaceholders }}</SearchLabel></template>
 									<template #caption><SearchText>{{ i18n.ts.turnOffToImprovePerformance }}</SearchText></template>
+								</MkSwitch>
+							</MkPreferenceContainer>
+						</SearchMarker>
+
+						<SearchMarker :keywords="['blur', 'modal', 'bg', 'remove']">
+							<MkPreferenceContainer k="removeModalBgColorForBlur">
+								<MkSwitch v-if="useBlurEffect && useBlurEffectForModal" v-model="removeModalBgColorForBlur">
+									<template #label><SearchLabel>{{ i18n.ts.removeModalBgColorForBlur }}</SearchLabel> <span class="_beta">CherryPick</span></template>
 								</MkSwitch>
 							</MkPreferenceContainer>
 						</SearchMarker>
@@ -842,14 +1247,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 					<div class="_gaps_m">
 						<div class="_gaps_s">
-							<SearchMarker :keywords="['avatar', 'icon', 'square']">
-								<MkPreferenceContainer k="squareAvatars">
-									<MkSwitch v-model="squareAvatars">
-										<template #label><SearchLabel>{{ i18n.ts.squareAvatars }}</SearchLabel></template>
-									</MkSwitch>
-								</MkPreferenceContainer>
-							</SearchMarker>
-
 							<SearchMarker :keywords="['url', 'preview', 'autoplay', 'player', 'embed']">
 								<MkPreferenceContainer k="autoplayEmbededPlayerOfUrlPreview">
 									<MkSwitch v-model="autoplayEmbededPlayerOfUrlPreview">
@@ -862,30 +1259,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 								<MkPreferenceContainer k="expandUrlPreviewAutomatically">
 									<MkSwitch v-model="expandUrlPreviewAutomatically">
 										<template #label><SearchLabel>{{ i18n.ts._settings.expandUrlPreviewAutomatically }}</SearchLabel></template>
-									</MkSwitch>
-								</MkPreferenceContainer>
-							</SearchMarker>
-
-							<SearchMarker :keywords="['effect', 'show']">
-								<MkPreferenceContainer k="enableSeasonalScreenEffect">
-									<MkSwitch v-model="enableSeasonalScreenEffect">
-										<template #label><SearchLabel>{{ i18n.ts.seasonalScreenEffect }}</SearchLabel></template>
-									</MkSwitch>
-								</MkPreferenceContainer>
-							</SearchMarker>
-
-							<SearchMarker :keywords="['snow', 'effect', 'show']">
-								<MkPreferenceContainer k="enableSnowEffect">
-									<MkSwitch v-model="enableSnowEffect">
-										<template #label><SearchLabel>{{ i18n.ts.snowEffect }}</SearchLabel></template>
-									</MkSwitch>
-								</MkPreferenceContainer>
-							</SearchMarker>
-
-							<SearchMarker :keywords="['cat', 'nya', 'nyaize', 'iscat', 'speech']">
-								<MkPreferenceContainer k="disableCatSpeech">
-									<MkSwitch v-model="disableCatSpeech">
-										<template #label><SearchLabel>{{ i18n.ts.hideCatSpeech }}</SearchLabel></template>
 									</MkSwitch>
 								</MkPreferenceContainer>
 							</SearchMarker>
@@ -905,6 +1278,47 @@ SPDX-License-Identifier: AGPL-3.0-only
 									</MkSwitch>
 								</MkPreferenceContainer>
 							</SearchMarker>
+
+							<SearchMarker :keywords="['auto', 'load', 'more', 'reply', 'replies']">
+								<MkPreferenceContainer k="autoLoadMoreReplies">
+									<MkSwitch v-model="autoLoadMoreReplies">
+										<template #label><SearchLabel>{{ i18n.ts.autoLoadMoreReplies }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+									</MkSwitch>
+								</MkPreferenceContainer>
+							</SearchMarker>
+
+							<SearchMarker :keywords="['auto', 'load', 'more', 'conversation']">
+								<MkPreferenceContainer k="autoLoadMoreConversation">
+									<MkSwitch v-model="autoLoadMoreConversation">
+										<template #label><SearchLabel>{{ i18n.ts.autoLoadMoreConversation }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+									</MkSwitch>
+								</MkPreferenceContainer>
+							</SearchMarker>
+
+							<SearchMarker :keywords="['auto', 'translate']">
+								<MkPreferenceContainer k="useAutoTranslate">
+									<MkSwitch v-model="useAutoTranslate" @update:modelValue="learnMoreAutoTranslate">
+										<template #label><SearchLabel>{{ i18n.ts.useAutoTranslate }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+										<template v-if="!$i.policies.canUseAutoTranslate" #caption>{{ i18n.ts.cannotBeUsedFunc }} <a class="_link" @click="learnMoreCantUseAutoTranslate">{{ i18n.ts.learnMore }}</a></template>
+									</MkSwitch>
+								</MkPreferenceContainer>
+							</SearchMarker>
+
+							<SearchMarker :keywords="['welcome', 'toast']">
+								<MkPreferenceContainer k="welcomeBackToast">
+									<MkSwitch v-model="welcomeBackToast">
+										<template #label><SearchLabel>{{ i18n.ts.welcomeBackToast }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+									</MkSwitch>
+								</MkPreferenceContainer>
+							</SearchMarker>
+
+							<SearchMarker :keywords="['disable', 'nyaize', 'note']">
+								<MkPreferenceContainer k="disableNyaize">
+									<MkSwitch v-model="disableNyaize">
+										<template #label><SearchLabel>{{ i18n.ts.noNyaization }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+									</MkSwitch>
+								</MkPreferenceContainer>
+							</SearchMarker>
 						</div>
 
 						<SearchMarker :keywords="['server', 'disconnect', 'reconnect', 'reload', 'streaming']">
@@ -918,7 +1332,36 @@ SPDX-License-Identifier: AGPL-3.0-only
 										{ label: i18n.ts._serverDisconnectedBehavior.none, value: 'none' },
 									]"
 								>
-									<template #label><SearchLabel>{{ i18n.ts.whenServerDisconnected }}</SearchLabel></template>
+									<template #label><SearchLabel>{{ i18n.ts.whenServerDisconnected }}</SearchLabel> <span class="_beta" style="vertical-align: middle;">CherryPick</span></template>
+								</MkSelect>
+							</MkPreferenceContainer>
+						</SearchMarker>
+
+						<SearchMarker :keywords="['refresh']">
+							<MkPreferenceContainer k="requireRefreshBehavior">
+								<MkSelect
+									v-model="requireRefreshBehavior"
+									:items="[
+										{ label: i18n.ts._requireRefreshBehavior.dialog, value: 'dialog' },
+										{ label: i18n.ts._requireRefreshBehavior.quiet, value: 'quiet' },
+									]"
+								>
+									<template #label><SearchLabel>{{ i18n.ts.requireRefresh }}</SearchLabel> <span class="_beta" style="vertical-align: middle;">CherryPick</span></template>
+								</MkSelect>
+							</MkPreferenceContainer>
+						</SearchMarker>
+
+						<SearchMarker :keywords="['note', 'receive', 'notification']">
+							<MkPreferenceContainer k="newNoteReceivedNotificationBehavior">
+								<MkSelect
+									v-model="newNoteReceivedNotificationBehavior"
+									:items="[
+										{ label: i18n.ts._newNoteReceivedNotificationBehavior.default, value: 'default' },
+										{ label: i18n.ts._newNoteReceivedNotificationBehavior.count, value: 'count' },
+										{ label: i18n.ts._newNoteReceivedNotificationBehavior.none, value: 'none' },
+									]"
+								>
+									<template #label><SearchLabel>{{ i18n.ts.newNoteReceivedNotification }}</SearchLabel> <span class="_beta" style="vertical-align: middle;">CherryPick</span></template>
 								</MkSelect>
 							</MkPreferenceContainer>
 						</SearchMarker>
@@ -955,6 +1398,41 @@ SPDX-License-Identifier: AGPL-3.0-only
 							</MkPreferenceContainer>
 						</SearchMarker>
 
+						<SearchMarker :keywords="['search', 'engine']">
+							<MkSelect
+								v-model="searchEngine"
+								:items="[
+									{ label: 'Google', value: 'google' },
+									{ label: 'Bing', value: 'bing' },
+									{ label: 'Yahoo', value: 'yahoo' },
+									{ label: 'Baidu', value: 'baidu' },
+									{ label: 'NAVER', value: 'naver' },
+									{ label: 'Daum', value: 'daum' },
+									{ label: 'DuckDuckGo', value: 'duckduckgo' },
+									{ label: i18n.ts.other, value: 'other' },
+								]"
+							>
+								<template #label><SearchLabel>{{ i18n.ts._searchSite.title }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+								<template #caption><SearchText>{{ i18n.ts._searchSite.description }}</SearchText></template>
+							</MkSelect>
+
+							<template v-if="store.s.searchEngine == 'other'">
+								<SearchMarker>
+									<MkInput v-model="searchEngineUrl">
+										<template #label><SearchLabel>{{ i18n.ts._searchSite.otherSearchEngine }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+										<template #caption><SearchText>{{ i18n.ts._searchSite.otherDescription }}</SearchText></template>
+									</MkInput>
+								</SearchMarker>
+
+								<SearchMarker>
+									<MkInput v-model="searchEngineUrlQuery">
+										<template #label><SearchLabel>{{ i18n.ts._searchSite.query }}</SearchLabel> <span class="_beta">CherryPick</span></template>
+										<template #caption><SearchText>{{ i18n.ts._searchSite.queryDescription }}</SearchText></template>
+									</MkInput>
+								</SearchMarker>
+							</template>
+						</SearchMarker>
+
 						<SearchMarker :keywords="['emoji', 'dictionary', 'additional', 'extra']">
 							<MkFolder>
 								<template #label><SearchLabel>{{ i18n.ts.additionalEmojiDictionary }}</SearchLabel></template>
@@ -974,21 +1452,22 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<hr>
 
 		<div class="_gaps_s">
-			<FormLink to="/settings/navbar"><template #icon><i class="ti ti-list"></i></template>{{ i18n.ts.navbar }}</FormLink>
-			<FormLink to="/settings/statusbar"><template #icon><i class="ti ti-list"></i></template>{{ i18n.ts.statusbar }}</FormLink>
+			<FormLink to="/settings/navbar"><template #icon><i class="ti ti-menu-2"></i></template>{{ i18n.ts.navbar }}</FormLink>
+			<FormLink to="/settings/timeline"><template #icon><i class="ti ti-align-left"></i></template>{{ i18n.ts.timeline }}</FormLink>
+			<FormLink to="/settings/statusbar"><template #icon><i class="ti ti-equal-double"></i></template>{{ i18n.ts.statusbar }}</FormLink>
 			<FormLink to="/settings/deck"><template #icon><i class="ti ti-columns"></i></template>{{ i18n.ts.deck }}</FormLink>
 			<FormLink to="/settings/custom-css"><template #icon><i class="ti ti-code"></i></template>{{ i18n.ts.customCss }}</FormLink>
+			<FormLink to="/settings/cherrypick"><template #icon><i class="ti ti-bulb-filled"></i></template>CherryPick</FormLink>
 		</div>
 	</div>
 </SearchMarker>
 </template>
 
 <script lang="ts" setup>
-import { computed, defineAsyncComponent, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { langs } from '@@/js/config.js';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import MkSwitch from '@/components/MkSwitch.vue';
-import MkTextarea from '@/components/MkTextarea.vue';
 import MkSelect from '@/components/MkSelect.vue';
 import MkRadios from '@/components/MkRadios.vue';
 import MkRange from '@/components/MkRange.vue';
@@ -996,8 +1475,11 @@ import MkFolder from '@/components/MkFolder.vue';
 import MkButton from '@/components/MkButton.vue';
 import MkDisableSection from '@/components/MkDisableSection.vue';
 import FormLink from '@/components/form/link.vue';
+import FormSlot from '@/components/form/slot.vue';
 import MkLink from '@/components/MkLink.vue';
 import MkInfo from '@/components/MkInfo.vue';
+import MkInput from '@/components/MkInput.vue';
+import MkTextarea from '@/components/MkTextarea.vue';
 import { store } from '@/store.js';
 import * as os from '@/os.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
@@ -1013,6 +1495,7 @@ import { instance } from '@/instance.js';
 import { ensureSignin } from '@/i.js';
 import { genId } from '@/utility/id.js';
 import { suggestReload } from '@/utility/reload-suggest.js';
+import { unisonReload } from '@/utility/unison-reload.js';
 
 const $i = ensureSignin();
 
@@ -1020,8 +1503,12 @@ const lang = ref(miLocalStorage.getItem('lang'));
 const dataSaver = ref(prefer.s.dataSaver);
 const realtimeMode = store.model('realtimeMode');
 const trustedDomains = ref(prefer.s.trustedDomains.join('\n'));
-const externalNavigationWarning = prefer.model('externalNavigationWarning');
-const trustedDomainsChanged = computed(() => trustedDomains.value !== prefer.r.trustedDomains.value.join('\n'));
+
+// const fontSize = ref(miLocalStorage.getItem('fontSize'));
+const fontSize = prefer.model('fontSize');
+const fontSizeBefore = ref(miLocalStorage.getItem('fontSize'));
+const useSystemFont = ref(miLocalStorage.getItem('useSystemFont') != null);
+const useBoldFont = ref(miLocalStorage.getItem('useBoldFont') === 'true');
 
 const overridedDeviceKind = prefer.model('overridedDeviceKind');
 const pollingInterval = prefer.model('pollingInterval');
@@ -1031,12 +1518,6 @@ const serverDisconnectedBehavior = prefer.model('serverDisconnectedBehavior');
 const hemisphere = prefer.model('hemisphere');
 const showNoteActionsOnlyHover = prefer.model('showNoteActionsOnlyHover');
 const showClipButtonInNoteFooter = prefer.model('showClipButtonInNoteFooter');
-// kyunet: feat/remote-reaction-to-local
-const separateRemoteReactions = prefer.model('separateRemoteReactions');
-// kyunet: feat/llm-translation
-const kyunetAutoNotes = prefer.model('kyunetTranslation.autoNotes');
-const kyunetUserNames = prefer.model('kyunetTranslation.userNames');
-const kyunetProfiles = prefer.model('kyunetTranslation.profiles');
 const collapseRenotes = prefer.model('collapseRenotes');
 const advancedMfm = prefer.model('advancedMfm');
 const showReactionsCount = prefer.model('showReactionsCount');
@@ -1049,6 +1530,7 @@ const showFixedPostFormInChannel = prefer.model('showFixedPostFormInChannel');
 const numberOfPageCache = prefer.model('numberOfPageCache');
 const enableInfiniteScroll = prefer.model('enableInfiniteScroll');
 const useReactionPickerForContextMenu = prefer.model('useReactionPickerForContextMenu');
+const openNoteMenuOnLongPress = prefer.model('openNoteMenuOnLongPress');
 const showAvailableReactionsFirstInNote = prefer.model('showAvailableReactionsFirstInNote');
 const useGroupedNotifications = prefer.model('useGroupedNotifications');
 const alwaysConfirmFollow = prefer.model('alwaysConfirmFollow');
@@ -1057,6 +1539,7 @@ const confirmOnReact = prefer.model('confirmOnReact');
 const defaultNoteVisibility = prefer.model('defaultNoteVisibility');
 const defaultNoteLocalOnly = prefer.model('defaultNoteLocalOnly');
 const rememberNoteVisibility = prefer.model('rememberNoteVisibility');
+const showGapBetweenNotesInTimeline = prefer.model('showGapBetweenNotesInTimeline');
 const notificationPosition = prefer.model('notificationPosition');
 const notificationStackAxis = prefer.model('notificationStackAxis');
 const instanceTicker = prefer.model('instanceTicker');
@@ -1070,19 +1553,8 @@ const autoplayEmbededPlayerOfUrlPreview = prefer.model('autoplayEmbededPlayerOfU
 const expandUrlPreviewAutomatically = prefer.model('expandUrlPreviewAutomatically');
 const enableSeasonalScreenEffect = prefer.model('enableSeasonalScreenEffect');
 const enableSnowEffect = prefer.model('enableSnowEffect');
-const disableCatSpeech = prefer.model('disableCatSpeech');
 const showAvatarDecorations = prefer.model('showAvatarDecorations');
 const showRemoteAvatarDecorations = prefer.model('showRemoteAvatarDecorations');
-const disableAnimatedAvatarDecorations = prefer.model('disableAnimatedAvatarDecorations');
-
-function openMutedAvatarDecorations() {
-	const { dispose } = os.popup(defineAsyncComponent(() => import('@/components/MkAvatarDecorationMuteDialog.vue')), {
-		urls: prefer.s.mutedAvatarDecorations,
-	}, {
-		closed: () => dispose(),
-	});
-}
-
 const nsfw = prefer.model('nsfw');
 const emojiStyle = prefer.model('emojiStyle');
 const useBlurEffectForModal = prefer.model('useBlurEffectForModal');
@@ -1103,9 +1575,55 @@ const useNativeUiForVideoAudioPlayer = prefer.model('useNativeUiForVideoAudioPla
 const contextMenu = prefer.model('contextMenu');
 const menuStyle = prefer.model('menuStyle');
 const makeEveryTextElementsSelectable = prefer.model('makeEveryTextElementsSelectable');
+const showPreview = prefer.model('showPreview');
 
-const fontSize = ref(miLocalStorage.getItem('fontSize') as '1' | '2' | '3' | null);
-const useSystemFont = ref(miLocalStorage.getItem('useSystemFont') != null);
+const forceCollapseAllRenotes = prefer.model('forceCollapseAllRenotes');
+const collapseReplies = prefer.model('collapseReplies');
+const collapseLongNoteContent = prefer.model('collapseLongNoteContent');
+const collapseDefault = prefer.model('collapseDefault');
+const allMediaNoteCollapse = prefer.model('allMediaNoteCollapse');
+const showSubNoteFooterButton = prefer.model('showSubNoteFooterButton');
+const infoButtonForNoteActionsEnabled = prefer.model('infoButtonForNoteActionsEnabled');
+const showTranslateButtonInNote = prefer.model('showTranslateButtonInNote');
+const showGapBodyOfTheNote = prefer.model('showGapBodyOfTheNote');
+const showReplyButtonInNoteFooter = prefer.model('showReplyButtonInNoteFooter');
+const showRenoteButtonInNoteFooter = prefer.model('showRenoteButtonInNoteFooter');
+const showLikeButtonInNoteFooter = prefer.model('showLikeButtonInNoteFooter');
+const showDoReactionButtonInNoteFooter = prefer.model('showDoReactionButtonInNoteFooter');
+const showQuoteButtonInNoteFooter = prefer.model('showQuoteButtonInNoteFooter');
+const showMoreButtonInNoteFooter = prefer.model('showMoreButtonInNoteFooter');
+const selectReaction = prefer.model('selectReaction');
+const showReplyInNotification = prefer.model('showReplyInNotification');
+const renoteQuoteButtonSeparation = prefer.model('renoteQuoteButtonSeparation');
+const renoteVisibilitySelection = prefer.model('renoteVisibilitySelection');
+const forceRenoteVisibilitySelection = prefer.model('forceRenoteVisibilitySelection');
+const showFixedPostFormInReplies = prefer.model('showFixedPostFormInReplies');
+const showNoAltTextWarning = prefer.model('showNoAltTextWarning');
+const alwaysShowCw = prefer.model('alwaysShowCw');
+const autoLoadMoreReplies = prefer.model('autoLoadMoreReplies');
+const autoLoadMoreConversation = prefer.model('autoLoadMoreConversation');
+const useAutoTranslate = prefer.model('useAutoTranslate');
+const welcomeBackToast = prefer.model('welcomeBackToast');
+const disableNyaize = prefer.model('disableNyaize');
+const requireRefreshBehavior = prefer.model('requireRefreshBehavior');
+const newNoteReceivedNotificationBehavior = prefer.model('newNoteReceivedNotificationBehavior');
+const externalNavigationWarning = prefer.model('externalNavigationWarning');
+const searchEngine = store.model('searchEngine');
+const searchEngineUrl = store.model('searchEngineUrl');
+const searchEngineUrlQuery = store.model('searchEngineUrlQuery');
+const removeModalBgColorForBlur = prefer.model('removeModalBgColorForBlur');
+const setFederationAvatarShape = prefer.model('setFederationAvatarShape');
+const showUnreadNotificationsCount = prefer.model('showUnreadNotificationsCount');
+const filesGridLayoutInUserPage = prefer.model('filesGridLayoutInUserPage');
+const hideAvatarsInNote = prefer.model('hideAvatarsInNote');
+const enableAbsoluteTime = prefer.model('enableAbsoluteTime');
+const enableMarkByDate = prefer.model('enableMarkByDate');
+const showReplyTargetNote = prefer.model('showReplyTargetNote');
+const showReplyTargetNoteInSemiTransparent = prefer.model('showReplyTargetNoteInSemiTransparent');
+const nsfwOpenBehavior = prefer.model('nsfwOpenBehavior');
+const showProfilePreview = prefer.model('showProfilePreview');
+const showingAnimatedImages = prefer.model('showingAnimatedImages');
+const smoothTransitionAnimations = prefer.model('smoothTransitionAnimations', v => !v, v => !v);
 
 watch(lang, () => {
 	miLocalStorage.setItem('lang', lang.value as string);
@@ -1115,7 +1633,15 @@ watch(fontSize, () => {
 	if (fontSize.value == null) {
 		miLocalStorage.removeItem('fontSize');
 	} else {
-		miLocalStorage.setItem('fontSize', fontSize.value);
+		miLocalStorage.setItem('fontSize', String(fontSize.value));
+	}
+});
+
+watch(useBoldFont, () => {
+	if (useBoldFont.value) {
+		miLocalStorage.setItem('useBoldFont', `${useBoldFont.value}`);
+	} else {
+		miLocalStorage.removeItem('useBoldFont');
 	}
 });
 
@@ -1128,32 +1654,34 @@ watch(useSystemFont, () => {
 });
 
 watch([
+	squareAvatars,
+	setFederationAvatarShape,
+], () => {
+	misskeyApi('i/update', {
+		setFederationAvatarShape: $i.policies.canSetFederationAvatarShape ? setFederationAvatarShape.value : false,
+		isSquareAvatars: prefer.s.squareAvatars,
+	});
+});
+
+watch([
 	hemisphere,
 	lang,
 	realtimeMode,
 	pollingInterval,
-	enableInfiniteScroll,
 	showNoteActionsOnlyHover,
 	overridedDeviceKind,
 	alwaysConfirmFollow,
 	confirmWhenRevealingSensitiveMedia,
-	mediaListWithOneImageAppearance,
-	reactionsDisplaySize,
-	limitWidthOfReaction,
-	mediaListWithOneImageAppearance,
-	limitWidthOfReaction,
-	instanceTicker,
+	showGapBetweenNotesInTimeline,
 	squareAvatars,
-	highlightSensitiveMedia,
 	enableSeasonalScreenEffect,
-	disableCatSpeech,
 	chatShowSenderName,
 	useStickyIcons,
 	enableHighQualityImagePlaceholders,
 	disableShowingAnimatedImages,
 	keepScreenOn,
 	contextMenu,
-	fontSize,
+	// fontSize,
 	useSystemFont,
 	makeEveryTextElementsSelectable,
 	enableHorizontalSwipe,
@@ -1163,8 +1691,70 @@ watch([
 	showAvailableReactionsFirstInNote,
 	animatedMfm,
 	advancedMfm,
+	showFixedPostFormInReplies,
+	useBlurEffect,
+	useBlurEffectForModal,
+	removeModalBgColorForBlur,
+	useBoldFont,
+	setFederationAvatarShape,
+	showUnreadNotificationsCount,
+	filesGridLayoutInUserPage,
+	disableShowingAnimatedImages,
+	showingAnimatedImages,
+	smoothTransitionAnimations,
 ], () => {
 	suggestReload();
+});
+
+watch([
+	hideAvatarsInNote,
+	mediaListWithOneImageAppearance,
+	reactionsDisplaySize,
+	limitWidthOfReaction,
+	instanceTicker,
+	highlightSensitiveMedia,
+	enableAbsoluteTime,
+	enableMarkByDate,
+	showReplyTargetNote,
+	showReplyTargetNoteInSemiTransparent,
+	collapseLongNoteContent,
+	collapseDefault,
+	showNoteActionsOnlyHover,
+	showClipButtonInNoteFooter,
+	showReplyInNotification,
+	showTranslateButtonInNote,
+	showGapBodyOfTheNote,
+	showSubNoteFooterButton,
+	infoButtonForNoteActionsEnabled,
+	renoteQuoteButtonSeparation,
+	allMediaNoteCollapse,
+	alwaysShowCw,
+	showReplyButtonInNoteFooter,
+	showRenoteButtonInNoteFooter,
+	showLikeButtonInNoteFooter,
+	showDoReactionButtonInNoteFooter,
+	showQuoteButtonInNoteFooter,
+	showMoreButtonInNoteFooter,
+], () => {
+	reloadTimeline();
+	reloadNotification();
+});
+
+watch([
+	enableInfiniteScroll,
+	useAutoTranslate,
+	disableNyaize,
+	forceCollapseAllRenotes,
+	collapseRenotes,
+	collapseReplies,
+], () => {
+	reloadTimeline();
+});
+
+watch([
+	showReplyInNotification,
+], () => {
+	reloadNotification();
 });
 
 const emojiIndexLangs = ['en-US', 'ja-JP', 'ja-JP_hira'] as const;
@@ -1244,33 +1834,6 @@ function disableAllDataSaver() {
 	dataSaver.value = g;
 }
 
-function removeTrustedDomains() {
-	async function main() {
-		await prefer.commit('trustedDomains', []);
-
-		// Refresh filtered list to signal to the user how they've been saved
-		trustedDomains.value = '';
-	}
-
-	os.promiseDialog(main());
-}
-
-async function trustedDomainsSave() {
-	async function main() {
-		const domains = trustedDomains.value
-			.trim().split('\n')
-			.map(el => el.trim())
-			.filter(el => el);
-
-		await prefer.commit('trustedDomains', domains);
-
-		// Refresh filtered list to signal to the user how they've been saved
-		trustedDomains.value = domains.join('\n');
-	}
-
-	await os.promiseDialog(main());
-}
-
 watch(dataSaver, (to) => {
 	prefer.commit('dataSaver', to);
 }, {
@@ -1303,6 +1866,109 @@ function testNotification(): void {
 	}, 300);
 }
 
+function reloadTimeline() {
+	globalEvents.emit('reloadTimeline');
+}
+
+function reloadNotification() {
+	globalEvents.emit('reloadNotification');
+}
+
+async function cantUseSetFederationAvatarShape() {
+	if (!$i.policies.canSetFederationAvatarShape && setFederationAvatarShape.value) setFederationAvatarShape.value = false;
+}
+
+function learnMoreCantUseSetFederationAvatarShape() {
+	os.alert({
+		type: 'info',
+		title: i18n.ts.setFederationAvatarShape,
+		text: i18n.tsx.cantUseThisFunctionDescription({ name: i18n.ts.setFederationAvatarShape }),
+		caption: i18n.tsx.cantUseThisFunctionCaption({ name: i18n.ts.setFederationAvatarShape }),
+	});
+}
+
+function chooseNewReaction(ev: MouseEvent) {
+	os.pickEmoji(getHTMLElement(ev), {
+		showPinned: false,
+	}).then(async (emoji) => {
+		selectReaction.value = emoji as string; // 選択された絵文字を格納
+	});
+}
+
+function resetReaction() {
+	selectReaction.value = ''; // `selectReaction` をリセット
+}
+
+function getHTMLElement(ev: MouseEvent): HTMLElement {
+	const target = ev.currentTarget ?? ev.target;
+	return target as HTMLElement; // イベント発生元の HTML 要素を取得
+}
+
+async function learnMoreAutoTranslate() {
+	if (!useAutoTranslate.value) return;
+
+	const confirm = await os.confirm({
+		type: 'warning',
+		title: i18n.ts.useAutoTranslate,
+		text: i18n.ts.useAutoTranslateDescription,
+	});
+
+	if (confirm.canceled) useAutoTranslate.value = false;
+}
+
+function learnMoreCantUseAutoTranslate() {
+	os.alert({
+		type: 'info',
+		title: i18n.ts.useAutoTranslate,
+		text: i18n.tsx.cantUseThisFunctionDescription({ name: i18n.ts.useAutoTranslate }),
+		caption: i18n.tsx.cantUseThisFunctionCaption({ name: i18n.ts.useAutoTranslate }),
+	});
+}
+
+function removeTrustedDomains() {
+	async function main() {
+		await prefer.commit('trustedDomains', []);
+
+		// Refresh filtered list to signal to the user how they've been saved
+		trustedDomains.value = '';
+	}
+
+	os.promiseDialog(main());
+}
+
+const trustedDomainsChanged = ref(false);
+
+async function trustedDomainsSave() {
+	async function main() {
+		const domains = trustedDomains.value
+			.trim().split('\n')
+			.map(el => el.trim())
+			.filter(el => el);
+
+		await prefer.commit('trustedDomains', domains);
+		trustedDomainsChanged.value = false;
+
+		// Refresh filtered list to signal to the user how they've been saved
+		trustedDomains.value = domains.join('\n');
+	}
+
+	await os.promiseDialog(main());
+}
+
+function reload() {
+	unisonReload();
+}
+
+watch(trustedDomains, () => {
+	trustedDomainsChanged.value = true;
+});
+
+onMounted(() => {
+	if (fontSizeBefore.value == null) {
+		fontSizeBefore.value = String(fontSize.value);
+	}
+});
+
 const headerActions = computed(() => []);
 
 const headerTabs = computed(() => []);
@@ -1312,3 +1978,49 @@ definePage(() => ({
 	icon: 'ti ti-adjustments',
 }));
 </script>
+
+<style lang="scss" module>
+.label {
+	font-size: 0.85em;
+	padding: 0 0 8px 0;
+	user-select: none;
+}
+
+.fontSize {
+	padding: 20px 20px 28px;
+	border-radius: 6px;
+	text-align: center;
+	background: var(--MI_THEME-bg);
+}
+
+.fontSizeSlider {
+	display: flex;
+	margin-top: -8px;
+	border-top: solid .5px var(--MI_THEME-divider);
+
+	> .fontSizeLeft, .fontSizeRight {
+		position: relative;
+		background: var(--MI_THEME-bg);
+		font-weight: normal;
+		line-height: 20px;
+	}
+
+	> .fontSizeLeft {
+		padding: 7px 6px 7px 18px;
+		border-bottom-left-radius: 6px;
+		font-size: 12px;
+	}
+
+	> .fontSizeRight {
+		padding: 7px 18px 7px 6px;
+		border-bottom-right-radius: 6px;
+		font-size: 18px;
+	}
+}
+
+.mfmPreview {
+	margin-top: 8px;
+	text-align: center;
+	max-width: 110px;
+}
+</style>

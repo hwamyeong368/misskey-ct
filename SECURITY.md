@@ -7,6 +7,8 @@ If you discover a security issue in Misskey, please report it by **[this form](h
 This will allow us to assess the risk, and make a fix available before we add a
 bug report to the GitHub repository.
 
+CherryPick shares security fixes with Misskey.
+
 **Please do not report security issues via public Issues, Pull Requests, or Discussions.**
 
 Thanks for helping make Misskey safe for everyone.

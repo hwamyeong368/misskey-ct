@@ -1,6 +1,6 @@
 import { describe, test, beforeAll, afterAll, vi } from 'vitest';
 import assert, { rejects, strictEqual } from 'node:assert';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { addCustomEmoji, createAccount, createModerator, deepStrictEqualWithExcludedFields, type LoginUser, resolveRemoteNote, resolveRemoteUser, sleep, uploadFile, waitForFollowRelation, WAIT_FOR_FEDERATION } from './utils.js';
 
 describe('Note', () => {
@@ -57,8 +57,11 @@ describe('Note', () => {
 				replyId: _replyedNote.id,
 			})).createdNote;
 			// NOTE: the repliedCount is incremented, so fetch again
-			const replyedNote = await alice.client.request('notes/show', { noteId: _replyedNote.id });
-			strictEqual(replyedNote.repliesCount, 1);
+			const replyedNote = await vi.waitFor(async () => {
+				const current = await alice.client.request('notes/show', { noteId: _replyedNote.id });
+				strictEqual(current.repliesCount, 1);
+				return current;
+			}, WAIT_FOR_FEDERATION);
 
 			const resolvedNote = await resolveRemoteNote('a.test', note.id, bob);
 			deepStrictEqualWithExcludedFields(note, resolvedNote, [
@@ -315,11 +318,7 @@ describe('Note', () => {
 				strictEqual(reactions[0].type, '❤');
 			});
 
-			/**
-			 * bscone federates the emoji `sensitive` flag, so the receiving server knows a remote emoji is sensitive
-			 * and nonSensitiveOnly now applies to remote users too (resolves the old TODO for misskey-dev/misskey#12409).
-			 */
-			test('If nonSensitiveOnly, a remote user\'s sensitive emoji reaction is converted to like', async () => {
+			test('nonSensitiveOnly converts federated sensitive emoji to like', async () => {
 				const note = (await alice.client.request('notes/create', { text: 'a', reactionAcceptance: 'nonSensitiveOnly' })).createdNote;
 				const noteInB = await resolveRemoteNote('a.test', note.id, bob);
 				const emoji = await addCustomEmoji('b.test', { isSensitive: true });
@@ -327,6 +326,18 @@ describe('Note', () => {
 
 				const reactions = await waitForReactions(note.id, 1);
 				strictEqual(reactions[0].type, '❤');
+				strictEqual(reactions[0].user.id, bobInA.id);
+			});
+
+			test('nonSensitiveOnly preserves federated non-sensitive emoji', async () => {
+				const note = (await alice.client.request('notes/create', { text: 'a', reactionAcceptance: 'nonSensitiveOnly' })).createdNote;
+				const noteInB = await resolveRemoteNote('a.test', note.id, bob);
+				const emoji = await addCustomEmoji('b.test', { isSensitive: false });
+				await bob.client.request('notes/reactions/create', { noteId: noteInB.id, reaction: `:${emoji.name}:` });
+
+				const reactions = await waitForReactions(note.id, 1);
+				strictEqual(reactions[0].type, `:${emoji.name}@b.test:`);
+				strictEqual(reactions[0].user.id, bobInA.id);
 			});
 		});
 	});

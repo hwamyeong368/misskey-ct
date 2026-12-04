@@ -26,7 +26,9 @@ export class DeleteFileProcessorService {
 	public async process(job: Bull.Job<ObjectStorageFileJobData>): Promise<string> {
 		const key: string = job.data.key;
 
-		await this.driveService.deleteObjectStorageFile(key);
+		const isRemote = job.data.isRemote ?? false;
+
+		await this.driveService.deleteObjectStorageFile(key, isRemote);
 
 		return 'Success';
 	}

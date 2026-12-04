@@ -29,7 +29,6 @@ import { ChatRoomIconDeletedProcessorService } from './processors/ChatRoomIconDe
 import { ChatRoomHistorySyncProcessorService } from './processors/ChatRoomHistorySyncProcessorService.js';
 import { DeleteAccountProcessorService } from './processors/DeleteAccountProcessorService.js';
 import { TruncateAccountProcessorService } from './processors/TruncateAccountProcessorService.js';
-import { TruncateAccountKeepDriveProcessorService } from './processors/TruncateAccountKeepDriveProcessorService.js';
 import { DeleteDriveFilesProcessorService } from './processors/DeleteDriveFilesProcessorService.js';
 import { DeleteFileProcessorService } from './processors/DeleteFileProcessorService.js';
 import { ExportBlockingProcessorService } from './processors/ExportBlockingProcessorService.js';
@@ -46,7 +45,9 @@ import { ImportFollowingProcessorService } from './processors/ImportFollowingPro
 import { ImportMutingProcessorService } from './processors/ImportMutingProcessorService.js';
 import { ImportUserListsProcessorService } from './processors/ImportUserListsProcessorService.js';
 import { ImportAntennasProcessorService } from './processors/ImportAntennasProcessorService.js';
+import { ImportClipsProcessorService } from './processors/ImportClipsProcessorService.js';
 import { ResyncChartsProcessorService } from './processors/ResyncChartsProcessorService.js';
+import { ReportAbuseProcessorService } from './processors/ReportAbuseProcessorService.js';
 import { TickChartsProcessorService } from './processors/TickChartsProcessorService.js';
 import { AggregateRetentionProcessorService } from './processors/AggregateRetentionProcessorService.js';
 import { ExportFavoritesProcessorService } from './processors/ExportFavoritesProcessorService.js';
@@ -83,16 +84,17 @@ import { ScheduledNoteDeleteProcessorService } from './processors/ScheduledNoteD
 		ImportUserListsProcessorService,
 		ImportCustomEmojisProcessorService,
 		ImportAntennasProcessorService,
+		ImportClipsProcessorService,
 		ChatRoomRosterSyncProcessorService,
 		ChatChannelDeliverProcessorService,
 		ChatRoomIconDeletedProcessorService,
 		ChatRoomHistorySyncProcessorService,
 		DeleteAccountProcessorService,
 		TruncateAccountProcessorService,
-		TruncateAccountKeepDriveProcessorService,
 		DeleteFileProcessorService,
 		CleanRemoteFilesProcessorService,
 		RelationshipProcessorService,
+		ReportAbuseProcessorService,
 		UserWebhookDeliverProcessorService,
 		SystemWebhookDeliverProcessorService,
 		EndedPollNotificationProcessorService,
@@ -104,8 +106,8 @@ import { ScheduledNoteDeleteProcessorService } from './processors/ScheduledNoteD
 		CheckModeratorsActivityProcessorService,
 		CleanRemoteNotesProcessorService,
 		AutoDeleteNotesProcessorService,
-		ScheduledNoteDeleteProcessorService,
 		QueueProcessorService,
+		ScheduledNoteDeleteProcessorService,
 	],
 	exports: [
 		QueueProcessorService,

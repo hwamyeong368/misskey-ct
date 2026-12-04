@@ -5,7 +5,10 @@
 	"scripts": {
 		"eslint": "eslint './**/*.{js,jsx,ts,tsx}'",
 		"typecheck": "tsc --noEmit",
-		"lint": "pnpm typecheck && pnpm eslint"
+		"lint": "pnpm typecheck && pnpm eslint",
+		"biome-lint": "pnpm typecheck && pnpm biome lint",
+		"format": "pnpm biome format",
+		"format:write": "pnpm biome format --write"
 	},
 	"devDependencies": {
 		"@types/node": "26.6.6",
@@ -23,11 +26,13 @@
 		"@misskey-dev/emoji-data": "17.0.3",
 		"i18n": "workspace:*",
 		"json5": "2.2.3",
-		"mfm-js": "0.28.0",
-		"misskey-js": "workspace:*",
-		"punycode.js": "2.3.1",
+		"cherrypick-js": "workspace:*",
 		"shiki": "4.6.0",
+		"mfm-js": "0.28.0",
+		"punycode.js": "2.3.1",
 		"tinycolor2": "1.6.0",
-		"vue": "3.5.45"
+		"vue": "3.5.45",
+		"mfc-js": "npm:mfm-js@0.28.0",
+		"temml": "0.13.1"
 	}
 }

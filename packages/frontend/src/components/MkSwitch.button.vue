@@ -23,6 +23,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 import { toRefs } from 'vue';
 import type { Ref } from 'vue';
 import { i18n } from '@/i18n.js';
+import { haptic } from '@/utility/haptic.js';
 
 const props = withDefaults(defineProps<{
 	checked: boolean | Ref<boolean>;
@@ -40,6 +41,8 @@ const emit = defineEmits<{
 
 const checked = toRefs(props).checked;
 const toggle = () => {
+	haptic();
+
 	emit('toggle');
 };
 </script>

@@ -5,7 +5,7 @@
 
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { ref } from 'vue';
-import type * as Misskey from 'misskey-js';
+import type * as Misskey from 'cherrypick-js';
 import { getNoteMenu } from '@/utility/get-note-menu.js';
 
 const mocks = vi.hoisted(() => ({

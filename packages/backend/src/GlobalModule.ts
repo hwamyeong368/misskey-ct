@@ -3,10 +3,12 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import process from 'node:process';
 import { Global, Inject, Module } from '@nestjs/common';
 import * as Redis from 'ioredis';
 import { DataSource } from 'typeorm';
 import { Meilisearch } from 'meilisearch';
+import { Logging } from '@google-cloud/logging';
 import { MiMeta } from '@/models/Meta.js';
 import { DI } from './di-symbols.js';
 import { Config, loadConfig } from './config.js';
@@ -46,6 +48,20 @@ const $meilisearch: Provider = {
 			return new Meilisearch({
 				host: `${config.meilisearch.ssl ? 'https' : 'http'}://${config.meilisearch.host}:${config.meilisearch.port}`,
 				apiKey: config.meilisearch.apiKey,
+			});
+		} else {
+			return null;
+		}
+	},
+	inject: [DI.config],
+};
+
+const $cloudLogging: Provider = {
+	provide: DI.cloudLogging,
+	useFactory: (config: Config) => {
+		if (config.cloudLogging) {
+			return new Logging({
+				projectId: config.cloudLogging.projectId, keyFilename: config.cloudLogging.saKeyPath,
 			});
 		} else {
 			return null;
@@ -169,8 +185,8 @@ const $redisForJobQueue: Provider = {
 @Global()
 @Module({
 	imports: [RepositoryModule],
-	providers: [$config, $db, $meta, $meilisearch, $redis, $redisForPub, $redisForSub, $redisForTimelines, $redisForReactions, $redisForJobQueue],
-	exports: [$config, $db, $meta, $meilisearch, $redis, $redisForPub, $redisForSub, $redisForTimelines, $redisForReactions, $redisForJobQueue, RepositoryModule],
+	providers: [$config, $db, $meta, $meilisearch, $cloudLogging, $redis, $redisForPub, $redisForSub, $redisForTimelines, $redisForReactions, $redisForJobQueue],
+	exports: [$config, $db, $meta, $meilisearch, $cloudLogging, $redis, $redisForPub, $redisForSub, $redisForTimelines, $redisForReactions, $redisForJobQueue, RepositoryModule],
 })
 export class GlobalModule implements OnApplicationShutdown {
 	constructor(
@@ -186,14 +202,15 @@ export class GlobalModule implements OnApplicationShutdown {
 	public async dispose(): Promise<void> {
 		// Wait for all potential DB queries
 		await allSettled();
-		// And then disconnect from DB
+		// Finish pending Redis commands before closing their connections.
 		await Promise.all([
 			this.db.destroy(),
-			this.redisClient.disconnect(),
-			this.redisForPub.disconnect(),
-			this.redisForSub.disconnect(),
-			this.redisForTimelines.disconnect(),
-			this.redisForReactions.disconnect(),
+			this.redisClient.quit(),
+			this.redisForPub.quit(),
+			this.redisForSub.quit(),
+			this.redisForTimelines.quit(),
+			this.redisForReactions.quit(),
+			this.redisForJobQueue.quit(),
 		]);
 	}
 

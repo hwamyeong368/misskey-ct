@@ -18,7 +18,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { computed, onMounted, ref } from 'vue';
 import { prefer } from '@/preferences.js';
 import { i18n } from '@/i18n.js';
@@ -33,8 +33,7 @@ const props = withDefaults(defineProps<{
 	withChart: true,
 });
 
-// bscone: de-identify muted users (isMuted exists on UserDetailed and on reactors returned by notes/reactions)
-const deidentified = computed(() => prefer.s.deidentifyMutedUsers && 'isMuted' in props.user && props.user.isMuted === true);
+const deidentified = computed(() => prefer.r.deidentifyMutedUsers.value && 'isMuted' in props.user && props.user.isMuted === true);
 
 const chartValues = ref<number[] | null>(null);
 

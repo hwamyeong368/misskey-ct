@@ -4,7 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<PageWithHeader :tabs="headerTabs" :actions="headerActions">
+<PageWithHeader :actions="headerActions" :tabs="headerTabs">
 	<div class="_spacer" style="--MI_SPACER-w: 900px; --MI_SPACER-min: 20px; --MI_SPACER-max: 32px;">
 		<div ref="el" class="vvcocwet" :class="{ wide: !narrow }">
 			<div class="body">
@@ -49,7 +49,7 @@ import * as os from '@/os.js';
 import { useRouter } from '@/router.js';
 import { enableAutoBackup, getPreferencesProfileMenu } from '@/preferences/utility.js';
 import { store } from '@/store.js';
-import { signout } from '@/signout.js';
+import { signout, signoutAll } from '@/signout.js';
 import { genSearchIndexes } from '@/utility/inapp-search.js';
 import { enableStoragePersistence, getStoragePersistenceStatusRef, storagePersistenceSupported, skipStoragePersistence } from '@/utility/storage.js';
 
@@ -185,7 +185,7 @@ const menuDef = computed<SuperMenuDef[]>(() => [{
 		},
 	}, {
 		type: 'button',
-		icon: 'ti ti-power',
+		icon: 'ti ti-logout',
 		text: i18n.ts.logout,
 		action: async () => {
 			const { canceled } = await os.confirm({
@@ -195,6 +195,20 @@ const menuDef = computed<SuperMenuDef[]>(() => [{
 			});
 			if (canceled) return;
 			signout();
+		},
+		danger: true,
+	}, {
+		type: 'button',
+		icon: 'ti ti-power',
+		text: i18n.ts.logoutAll,
+		action: async () => {
+			const { canceled } = await os.confirm({
+				type: 'warning',
+				title: i18n.ts.logoutAllConfirm,
+				text: i18n.ts.logoutWillClearClientData,
+			});
+			if (canceled) return;
+			signoutAll();
 		},
 		danger: true,
 	}],
@@ -227,6 +241,8 @@ onUnmounted(() => {
 });
 
 watch(router.currentRef, (to) => {
+	// 이름 있는 자식 화면이 없으면 직전 자식이 켠 하단 메뉴 배치를 해제한다.
+	if (to.child?.route.name == null) INFO.value.mobileFooterInFlow = undefined;
 	if (to.route.name === 'settings' && to.child?.route.name == null && !narrow.value) {
 		router.replace('/settings/profile');
 	}
@@ -238,9 +254,11 @@ provideMetadataReceiver((metadataGetter) => {
 	const info = metadataGetter();
 	if (info == null) {
 		childInfo.value = null;
+		INFO.value.mobileFooterInFlow = undefined;
 	} else {
 		childInfo.value = info;
 		INFO.value.needWideArea = info.needWideArea ?? undefined;
+		INFO.value.mobileFooterInFlow = info.mobileFooterInFlow;
 	}
 });
 provideReactiveMetadata(INFO);

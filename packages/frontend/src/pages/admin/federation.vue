@@ -35,7 +35,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { computed, markRaw, ref } from 'vue';
 import MkInput from '@/components/MkInput.vue';
 import MkSelect from '@/components/MkSelect.vue';
@@ -125,7 +125,7 @@ const headerTabs = computed(() => []);
 
 definePage(() => ({
 	title: i18n.ts.federation,
-	icon: 'ti ti-whirl',
+	icon: 'ti ti-world',
 }));
 </script>
 

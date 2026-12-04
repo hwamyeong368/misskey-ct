@@ -8,24 +8,25 @@ SPDX-License-Identifier: AGPL-3.0-only
 	ref="buttonEl"
 	v-ripple="canToggle"
 	class="_button"
-	:class="[$style.root, { [$style.reacted]: myReaction == reaction, [$style.canToggle]: canToggle, [$style.small]: prefer.s.reactionsDisplaySize === 'small', [$style.large]: prefer.s.reactionsDisplaySize === 'large' }]"
-	@click.stop="toggleReaction()"
+	:class="[$style.root, { [$style.reacted]: myReaction == reaction, [$style.canToggle]: (canToggle || alternative), [$style.small]: prefer.s.reactionsDisplaySize === 'small', [$style.large]: prefer.s.reactionsDisplaySize === 'large' }]"
+	@click.stop="(ev) => { canToggle || alternative ? toggleReaction(ev) : stealReaction(ev) }"
+	@touchstart.stop="(ev) => openEmojiMenu(ev)"
+	@touchend.stop="closeEmojiMenu"
 	@contextmenu.prevent.stop="menu"
 >
 	<MkReactionIcon style="pointer-events: none;" :class="prefer.s.limitWidthOfReaction ? $style.limitWidth : ''" :reaction="reaction" :emojiUrl="reactionEmojis[emojiName]"/>
-	<!-- kyunet: feat/remote-reaction-to-local -->
-	<MkLoading v-if="resolving" :em="true" :inline="true" :class="$style.count"/>
-	<span v-else :class="$style.count">{{ count }}</span>
+	<span :class="$style.count">{{ count }}</span>
 </button>
 </template>
 
 <script lang="ts" setup>
 import { computed, inject, onMounted, ref, useTemplateRef, watch } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { getUnicodeEmojiOrNull } from '@@/js/emojilist.js';
 import { getEmojiNameFromReaction, isLocalCustomEmojiReaction } from '@@/js/emoji-name.js';
 import MkCustomEmojiDetailedDialog from './MkCustomEmojiDetailedDialog.vue';
 import type { MenuItem } from '@/types/menu';
+import type { ComputedRef } from 'vue';
 import XDetails from '@/components/MkReactionsViewer.details.vue';
 import MkReactionIcon from '@/components/MkReactionIcon.vue';
 import * as os from '@/os.js';
@@ -36,15 +37,14 @@ import MkReactionEffect from '@/components/MkReactionEffect.vue';
 import { i18n } from '@/i18n.js';
 import * as sound from '@/utility/sound.js';
 // import { checkReactionPermissions } from '@/utility/check-reaction-permissions.js';
-import { customEmojisMap } from '@/custom-emojis.js';
+import { customEmojis, customEmojisMap } from '@/custom-emojis.js';
 import { prefer } from '@/preferences.js';
 import { DI } from '@/di.js';
 import { noteEvents } from '@/composables/use-note-capture.js';
 import { mute as muteEmoji, unmute as unmuteEmoji, checkMuted as isEmojiMuted } from '@/utility/emoji-mute.js';
 import { addToEmojiPalette } from '@/utility/emoji-palette.js';
 import { haptic } from '@/utility/haptic.js';
-// kyunet: feat/remote-reaction-to-local
-import { getLocalCounterpartReaction, resolveRemoteReactionToLocal } from '@/utility/kyunet-remote-reaction-match.js';
+import { copyToClipboard } from '@/utility/copy-to-clipboard.js';
 
 const props = defineProps<{
 	noteId: Misskey.entities.Note['id'];
@@ -53,6 +53,7 @@ const props = defineProps<{
 	myReaction: Misskey.entities.Note['myReaction'];
 	count: number;
 	isInitial: boolean;
+	note: Misskey.entities.Note;
 }>();
 
 const mock = inject(DI.mock, false);
@@ -66,53 +67,47 @@ const buttonEl = useTemplateRef('buttonEl');
 const emojiName = computed(() => getEmojiNameFromReaction(props.reaction));
 
 const isLocalCustomEmoji = computed(() => isLocalCustomEmojiReaction(props.reaction));
-
-// kyunet: feat/remote-reaction-to-local
-// A remote custom emoji is clickable when a local emoji of the same name exists; the image is compared on click.
-const localCounterpart = computed(() => getLocalCounterpartReaction(props.reaction));
-const resolving = ref(false);
+const canGetInfo = computed(() => isLocalCustomEmoji.value);
 
 const canToggle = computed(() => {
 	const emoji = isLocalCustomEmoji.value ? customEmojisMap.get(emojiName.value) : getUnicodeEmojiOrNull(props.reaction);
 
 	// TODO
 	//return $i != null && emoji != null && checkReactionPermissions($i, props.note, emoji);
-	// kyunet: feat/remote-reaction-to-local
-	return $i != null && (emoji != null || localCounterpart.value != null);
+	return $i != null && emoji != null;
 });
 
-async function toggleReaction() {
-	if (!canToggle.value) return;
+const reactionName = computed(() => {
+	const r = props.reaction.replace(':', '');
+	return r.slice(0, r.indexOf('@'));
+});
+
+const alternative: ComputedRef<string | null> = computed(() => prefer.s.reactableRemoteReactionEnabled ? (customEmojis.value.find(it => it.name === reactionName.value)?.name ?? null) : null);
+
+// リアクション文字列(`:name@host:`)に含まれる絵文字の配信元ホスト。ローカル絵文字・Unicode絵文字は null
+const reactionHost = computed(() => {
+	const m = /^:[^@:]+@([^:]+):$/.exec(props.reaction);
+	return m != null && m[1] !== '.' ? m[1] : null;
+});
+
+const canSteal = computed(() => reactionHost.value != null && $i && ($i.isAdmin || $i.policies.canManageCustomEmojis));
+
+const longTouchEmoji = ref(false);
+
+async function toggleReaction(ev: MouseEvent) {
+	haptic();
+
+	if (!canToggle.value) {
+		chooseAlternative(ev);
+		return;
+	}
 	if ($i == null) return;
 
 	const me = $i;
 
-	// kyunet: feat/remote-reaction-to-local
-	// `reaction` is what gets sent; it differs from props.reaction only for a verified remote emoji.
-	let reaction = props.reaction;
-	if (localCounterpart.value != null) {
-		if (resolving.value) return;
-		resolving.value = true;
-		const resolved = await resolveRemoteReactionToLocal(props.reaction, props.reactionEmojis[emojiName.value]).finally(() => {
-			resolving.value = false;
-		});
-		if (resolved == null) {
-			os.toast(i18n.ts.remoteReactionImageMismatch);
-			return;
-		}
-		reaction = resolved;
-	}
-	const reactionEmojiName = getEmojiNameFromReaction(reaction);
-
 	const oldReaction = props.myReaction;
 	if (oldReaction) {
-		const confirm = await os.confirm({
-			type: 'warning',
-			text: oldReaction !== reaction ? i18n.ts.changeReactionConfirm : i18n.ts.cancelReactionConfirm,
-		});
-		if (confirm.canceled) return;
-
-		if (oldReaction !== reaction) {
+		if (oldReaction !== props.reaction) {
 			sound.playMisskeySfx('reaction');
 			haptic();
 		}
@@ -122,35 +117,41 @@ async function toggleReaction() {
 			return;
 		}
 
-		misskeyApi('notes/reactions/delete', {
-			noteId: props.noteId,
-		}).then(() => {
-			noteEvents.emit(`unreacted:${props.noteId}`, {
-				userId: me.id,
-				reaction: oldReaction,
-			});
-			if (oldReaction !== reaction) {
-				misskeyApi('notes/reactions/create', {
-					noteId: props.noteId,
-					reaction: reaction,
-				}).then(() => {
-					const emoji = customEmojisMap.get(reactionEmojiName);
-					if (emoji == null && getUnicodeEmojiOrNull(reaction) == null) {
-						return;
-					}
-					noteEvents.emit(`reacted:${props.noteId}`, {
-						userId: me.id,
-						reaction: reaction,
-						emoji: emoji,
-					});
+		if (oldReaction === props.reaction) {
+			misskeyApi('notes/reactions/delete', {
+				noteId: props.noteId,
+			}).then(() => {
+				noteEvents.emit(`unreacted:${props.noteId}`, {
+					userId: me.id,
+					reaction: oldReaction,
 				});
-			}
-		});
+			});
+		} else {
+			// 既存のリアクションはサーバー側で置き換えられるので delete は呼ばない (delete の間隔制限を避ける)
+			misskeyApi('notes/reactions/create', {
+				noteId: props.noteId,
+				reaction: props.reaction,
+			}).then(() => {
+				noteEvents.emit(`unreacted:${props.noteId}`, {
+					userId: me.id,
+					reaction: oldReaction,
+				});
+				const emoji = customEmojisMap.get(emojiName.value);
+				if (emoji == null && getUnicodeEmojiOrNull(props.reaction) == null) {
+					return;
+				}
+				noteEvents.emit(`reacted:${props.noteId}`, {
+					userId: me.id,
+					reaction: props.reaction,
+					emoji: emoji,
+				});
+			});
+		}
 	} else {
 		if (prefer.s.confirmOnReact) {
 			const confirm = await os.confirm({
 				type: 'question',
-				text: i18n.tsx.reactAreYouSure({ emoji: reaction.replace('@.', '') }),
+				text: i18n.tsx.reactAreYouSure({ emoji: props.reaction.replace('@.', '') }),
 			});
 
 			if (confirm.canceled) return;
@@ -166,16 +167,16 @@ async function toggleReaction() {
 
 		misskeyApi('notes/reactions/create', {
 			noteId: props.noteId,
-			reaction: reaction,
+			reaction: props.reaction,
 		}).then(() => {
-			const emoji = customEmojisMap.get(reactionEmojiName);
-			if (emoji == null && getUnicodeEmojiOrNull(reaction) == null) {
+			const emoji = customEmojisMap.get(emojiName.value);
+			if (emoji == null && getUnicodeEmojiOrNull(props.reaction) == null) {
 				return;
 			}
 
 			noteEvents.emit(`reacted:${props.noteId}`, {
 				userId: me.id,
-				reaction: reaction,
+				reaction: props.reaction,
 				emoji: emoji,
 			});
 		});
@@ -186,20 +187,158 @@ async function toggleReaction() {
 	}
 }
 
-async function menu(ev: PointerEvent) {
+function stealReaction(ev: Event) {
+	haptic();
+
 	let menuItems: MenuItem[] = [];
 
-	if (isLocalCustomEmoji.value) {
+	menuItems.push({
+		type: 'label',
+		text: `:${reactionName.value}:`,
+	});
+
+	if (canGetInfo.value) {
 		menuItems.push({
 			text: i18n.ts.info,
 			icon: 'ti ti-info-circle',
 			action: async () => {
 				const { dispose } = os.popup(MkCustomEmojiDetailedDialog, {
 					emoji: await misskeyApiGet('emoji', {
-						name: emojiName.value,
+						name: props.reaction.replace(/:/g, '').replace(/@\./, ''),
 					}),
 				}, {
 					closed: () => dispose(),
+				});
+			},
+		});
+	}
+
+	if (customEmojis.value.find(it => it.name === reactionName.value)?.name) {
+		menuItems.push({
+			text: i18n.ts.copy,
+			icon: 'ti ti-copy',
+			action: () => {
+				copyToClipboard(`:${reactionName.value}:`);
+			},
+		});
+	}
+
+	if (canSteal.value) {
+		menuItems.push({
+			text: i18n.ts.import,
+			icon: 'ti ti-plus',
+			action: async () => {
+				await os.apiWithDialog('admin/emoji/steal', {
+					name: reactionName.value,
+					host: reactionHost.value ?? '',
+				});
+			},
+		}, {
+			text: `${i18n.ts.doReaction} (${i18n.ts.import})`,
+			icon: 'ti ti-mood-plus',
+			action: async () => {
+				await os.apiWithDialog('admin/emoji/steal', {
+					name: reactionName.value,
+					host: reactionHost.value ?? '',
+				});
+
+				await misskeyApi('notes/reactions/create', {
+					noteId: props.note.id,
+					reaction: `:${reactionName.value}:`,
+				});
+			},
+		});
+	}
+
+	if (isEmojiMuted(props.reaction).value) {
+		menuItems.push({
+			text: i18n.ts.emojiUnmute,
+			icon: 'ti ti-mood-smile',
+			action: () => {
+				os.confirm({
+					type: 'question',
+					title: i18n.tsx.unmuteX({ x: isLocalCustomEmoji.value ? `:${emojiName.value}:` : props.reaction }),
+				}).then(({ canceled }) => {
+					if (canceled) return;
+					unmuteEmoji(props.reaction);
+				});
+			},
+		});
+	} else {
+		menuItems.push({
+			text: i18n.ts.emojiMute,
+			icon: 'ti ti-mood-off',
+			action: () => {
+				os.confirm({
+					type: 'question',
+					title: i18n.tsx.muteX({ x: isLocalCustomEmoji.value ? `:${emojiName.value}:` : props.reaction }),
+				}).then(({ canceled }) => {
+					if (canceled) return;
+					muteEmoji(props.reaction);
+				});
+			},
+		});
+	}
+
+	os.popupMenu(menuItems, buttonEl.value ?? ev.currentTarget ?? ev.target);
+}
+
+async function menu(ev: PointerEvent) {
+	let menuItems: MenuItem[] = [];
+
+	menuItems.push({
+		type: 'label',
+		text: `:${reactionName.value}:`,
+	});
+
+	if (canGetInfo.value) {
+		menuItems.push({
+			text: i18n.ts.info,
+			icon: 'ti ti-info-circle',
+			action: async () => {
+				const { dispose } = os.popup(MkCustomEmojiDetailedDialog, {
+					emoji: await misskeyApiGet('emoji', {
+						name: props.reaction.replace(/:/g, '').replace(/@\./, ''),
+					}),
+				}, {
+					closed: () => dispose(),
+				});
+			},
+		});
+	}
+
+	if (customEmojis.value.find(it => it.name === reactionName.value)?.name) {
+		menuItems.push({
+			text: i18n.ts.copy,
+			icon: 'ti ti-copy',
+			action: () => {
+				copyToClipboard(`:${reactionName.value}:`);
+			},
+		});
+	}
+
+	if (canSteal.value) {
+		menuItems.push({
+			text: i18n.ts.import,
+			icon: 'ti ti-plus',
+			action: async () => {
+				await os.apiWithDialog('admin/emoji/steal', {
+					name: reactionName.value,
+					host: reactionHost.value ?? '',
+				});
+			},
+		}, {
+			text: `${i18n.ts.doReaction} (${i18n.ts.import})`,
+			icon: 'ti ti-mood-plus',
+			action: async () => {
+				await os.apiWithDialog('admin/emoji/steal', {
+					name: reactionName.value,
+					host: reactionHost.value ?? '',
+				});
+
+				await misskeyApi('notes/reactions/create', {
+					noteId: props.note.id,
+					reaction: `:${reactionName.value}:`,
 				});
 			},
 		});
@@ -259,6 +398,27 @@ function anime() {
 	});
 }
 
+function chooseAlternative(ev: MouseEvent) {
+	// メニュー表示にして、モデレーター以上の場合は登録もできるように
+	if (!alternative.value) return;
+	console.log(alternative.value);
+	misskeyApi('notes/reactions/create', {
+		noteId: props.noteId,
+		reaction: `:${alternative.value}:`,
+	});
+}
+
+function openEmojiMenu(ev: TouchEvent) {
+	longTouchEmoji.value = true;
+	window.setTimeout(() => {
+		if (longTouchEmoji.value === true) stealReaction(ev);
+	}, 500);
+}
+
+function closeEmojiMenu() {
+	longTouchEmoji.value = false;
+}
+
 watch(() => props.count, (newCount, oldCount) => {
 	if (oldCount < newCount) anime();
 });
@@ -295,10 +455,10 @@ if (!mock) {
 <style lang="scss" module>
 .root {
 	display: inline-flex;
-	height: 42px;
-	padding: 0 6px;
-	font-size: 1.5em;
-	border-radius: 6px;
+	height: 38px;
+	padding: 0 12px;
+	font-size: 1.35em;
+	border-radius: 999px;
 	align-items: center;
 	justify-content: center;
 
@@ -306,7 +466,7 @@ if (!mock) {
 		background: var(--MI_THEME-buttonBg);
 
 		&:hover {
-			background: rgba(0, 0, 0, 0.1);
+			background: var(--MI_THEME-buttonHoverBg, rgba(0, 0, 0, 0.1));
 		}
 	}
 
@@ -315,24 +475,24 @@ if (!mock) {
 	}
 
 	&.small {
-		height: 32px;
+		height: 30px;
 		font-size: 1em;
-		border-radius: 4px;
 
 		> .count {
 			font-size: 0.9em;
-			line-height: 32px;
+			line-height: 22px;
 		}
 	}
 
 	&.large {
-		height: 52px;
-		font-size: 2em;
-		border-radius: 8px;
+		height: 46px;
+		font-size: 1.8em;
+		padding: 4px 16px;
 
 		> .count {
 			font-size: 0.6em;
-			line-height: 52px;
+			line-height: 50px;
+			margin: 0 0 0 8px;
 		}
 	}
 
@@ -357,8 +517,8 @@ if (!mock) {
 }
 
 .count {
-	font-size: 0.7em;
-	line-height: 42px;
-	margin: 0 0 0 4px;
+	font-size: 0.9em;
+	line-height: 32px;
+	margin: 0 0 0 5px;
 }
 </style>

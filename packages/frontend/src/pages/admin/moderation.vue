@@ -14,13 +14,42 @@ SPDX-License-Identifier: AGPL-3.0-only
 						<template #caption>
 							<div><SearchText>{{ i18n.ts._serverSettings.thisSettingWillAutomaticallyOffWhenModeratorsInactive }}</SearchText></div>
 							<div><i class="ti ti-alert-triangle" style="color: var(--MI_THEME-warn);"></i> <SearchText>{{ i18n.ts._serverSettings.openRegistrationWarning }}</SearchText></div>
+							<div v-if="(enableRegistration && disableRegistrationWhenInactive) || disableRegistrationWhenInactive" style="margin-top: 8px;">{{ i18n.ts._serverSettings.thisSettingWillAutomaticallyOffWhenModeratorsInactive }}</div>
 						</template>
 					</MkSwitch>
 				</SearchMarker>
 
+				<SearchMarker :keywords="['registration', 'inactive', 'signup']">
+					<MkSwitch v-model="disableRegistrationWhenInactive" :disabled="!enableRegistration" @change="onChange_disableRegistrationWhenInactive">
+						<template #label>{{ i18n.ts.disableRegistrationWhenInactive }}</template>
+					</MkSwitch>
+				</SearchMarker>
+
+				<SearchMarker :keywords="['public', 'note', 'inactive']">
+					<MkSwitch v-model="disablePublicNoteWhenInactive" @change="onChange_disablePublicNoteWhenInactive">
+						<template #label>{{ i18n.ts.disablePublicNoteWhenInactive }}</template>
+					</MkSwitch>
+				</SearchMarker>
+
+				<template v-if="disableRegistrationWhenInactive || disablePublicNoteWhenInactive">
+					<MkInput v-model="moderatorInactivityLimitDays" type="number" :min="1" :max="30">
+						<template #label>{{ i18n.ts.expirationDate + `(${i18n.ts._time.day})` }}</template>
+					</MkInput>
+
+					<MkButton v-if="meta.moderatorInactivityLimitDays !== moderatorInactivityLimitDays" primary rounded @click="onChange_moderatorInactivityLimitDays">
+						<i class="ti ti-check"></i> {{ i18n.ts.save }}
+					</MkButton>
+				</template>
+
 				<SearchMarker :keywords="['email', 'required', 'signup']">
 					<MkSwitch v-model="emailRequiredForSignup" @change="onChange_emailRequiredForSignup">
 						<template #label><SearchLabel>{{ i18n.ts.emailRequiredForSignup }}</SearchLabel> ({{ i18n.ts.recommended }})</template>
+					</MkSwitch>
+				</SearchMarker>
+
+				<SearchMarker :keywords="['approval', 'required', 'signup']">
+					<MkSwitch v-model="approvalRequiredForSignup" @change="onChange_approvalRequiredForSignup">
+						<template #label>{{ i18n.ts.approvalRequiredForSignup }}</template>
 					</MkSwitch>
 				</SearchMarker>
 
@@ -92,6 +121,20 @@ SPDX-License-Identifier: AGPL-3.0-only
 					</MkFolder>
 				</SearchMarker>
 
+				<SearchMarker :keywords="['trusted', 'link', 'url']">
+					<MkFolder>
+						<template #icon><SearchIcon><i class="ti ti-link"></i></SearchIcon></template>
+						<template #label><SearchLabel>{{ i18n.ts.trustedLinkUrlPatterns }}</SearchLabel></template>
+
+						<div class="_gaps">
+							<MkTextarea v-model="trustedLinkUrlPatterns">
+								<template #caption>{{ i18n.ts.trustedLinkUrlPatternsDescription }}</template>
+							</MkTextarea>
+							<MkButton primary @click="save_trustedLinkUrlPatterns">{{ i18n.ts.save }}</MkButton>
+						</div>
+					</MkFolder>
+				</SearchMarker>
+
 				<SearchMarker :keywords="['hidden', 'tags', 'hashtags']">
 					<MkFolder>
 						<template #icon><SearchIcon><i class="ti ti-eye-off"></i></SearchIcon></template>
@@ -148,16 +191,16 @@ SPDX-License-Identifier: AGPL-3.0-only
 					</MkFolder>
 				</SearchMarker>
 
-				<SearchMarker :keywords="['trusted', 'link', 'url', 'patterns', 'external', 'warning']">
+				<SearchMarker :keywords="['bubble', 'timeline']">
 					<MkFolder>
-						<template #icon><SearchIcon><i class="ti ti-external-link"></i></SearchIcon></template>
-						<template #label><SearchLabel>{{ i18n.ts.trustedLinkUrlPatterns }}</SearchLabel></template>
+						<template #icon><SearchIcon><i class="ti ti-droplet"></i></SearchIcon></template>
+						<template #label><SearchLabel>{{ i18n.ts.bubbleTimeline }}</SearchLabel></template>
 
 						<div class="_gaps">
-							<MkTextarea v-model="trustedLinkUrlPatterns">
-								<template #caption>{{ i18n.ts.trustedLinkUrlPatternsDescription }}</template>
+							<MkTextarea v-model="bubbleTimeline">
+								<template #caption>{{ i18n.ts.bubbleInstancesDescription }}</template>
 							</MkTextarea>
-							<MkButton primary @click="save_trustedLinkUrlPatterns">{{ i18n.ts.save }}</MkButton>
+							<MkButton primary @click="save_bubbleTimeline">{{ i18n.ts.save }}</MkButton>
 						</div>
 					</MkFolder>
 				</SearchMarker>
@@ -169,7 +212,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { ref, computed } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import XServerRules from './server-rules.vue';
 import MkSwitch from '@/components/MkSwitch.vue';
 import MkInput from '@/components/MkInput.vue';
@@ -189,6 +232,7 @@ const meta = await misskeyApi('admin/meta');
 
 const enableRegistration = ref(!meta.disableRegistration);
 const emailRequiredForSignup = ref(meta.emailRequiredForSignup);
+const approvalRequiredForSignup = ref(meta.approvalRequiredForSignup);
 const {
 	model: ugcVisibilityForVisitor,
 	def: ugcVisibilityForVisitorDef,
@@ -200,6 +244,9 @@ const {
 	],
 	initialValue: meta.ugcVisibilityForVisitor,
 });
+const disableRegistrationWhenInactive = ref(meta.disableRegistrationWhenInactive);
+const disablePublicNoteWhenInactive = ref(meta.disablePublicNoteWhenInactive);
+const moderatorInactivityLimitDays = ref(meta.moderatorInactivityLimitDays);
 const sensitiveWords = ref(meta.sensitiveWords.join('\n'));
 const prohibitedWords = ref(meta.prohibitedWords.join('\n'));
 const prohibitedWordsForNameOfUser = ref(meta.prohibitedWordsForNameOfUser.join('\n'));
@@ -208,7 +255,8 @@ const preservedUsernames = ref(meta.preservedUsernames.join('\n'));
 const blockedHosts = ref(meta.blockedHosts.join('\n'));
 const silencedHosts = ref(meta.silencedHosts?.join('\n') ?? '');
 const mediaSilencedHosts = ref(meta.mediaSilencedHosts.join('\n'));
-const trustedLinkUrlPatterns = ref((meta.trustedLinkUrlPatterns ?? []).join('\n'));
+const trustedLinkUrlPatterns = ref(meta.trustedLinkUrlPatterns.join('\n'));
+const bubbleTimeline = ref(meta.bubbleInstances.join('\n'));
 
 async function onChange_enableRegistration(value: boolean) {
 	if (value) {
@@ -228,9 +276,44 @@ async function onChange_enableRegistration(value: boolean) {
 	});
 }
 
+function onChange_disableRegistrationWhenInactive(value: boolean) {
+	os.apiWithDialog('admin/update-meta', {
+		disableRegistrationWhenInactive: value,
+	}).then(() => {
+		fetchInstance(true);
+	});
+}
+
+function onChange_disablePublicNoteWhenInactive(value: boolean) {
+	os.apiWithDialog('admin/update-meta', {
+		disablePublicNoteWhenInactive: value,
+	}).then(() => {
+		fetchInstance(true);
+	});
+}
+
+async function onChange_moderatorInactivityLimitDays() {
+	if (moderatorInactivityLimitDays.value === 0) moderatorInactivityLimitDays.value = 1;
+	else if (moderatorInactivityLimitDays.value > 30) moderatorInactivityLimitDays.value = 30;
+
+	await os.apiWithDialog('admin/update-meta', {
+		moderatorInactivityLimitDays: moderatorInactivityLimitDays.value,
+	}).then(() => {
+		fetchInstance(true);
+	});
+}
+
 function onChange_emailRequiredForSignup(value: boolean) {
 	os.apiWithDialog('admin/update-meta', {
 		emailRequiredForSignup: value,
+	}).then(() => {
+		fetchInstance(true);
+	});
+}
+
+function onChange_approvalRequiredForSignup(value: boolean) {
+	os.apiWithDialog('admin/update-meta', {
+		approvalRequiredForSignup: value,
 	}).then(() => {
 		fetchInstance(true);
 	});
@@ -276,6 +359,14 @@ function save_prohibitedWordsForNameOfUser() {
 	});
 }
 
+function save_trustedLinkUrlPatterns() {
+	os.apiWithDialog('admin/update-meta', {
+		trustedLinkUrlPatterns: trustedLinkUrlPatterns.value.split('\n'),
+	}).then(() => {
+		fetchInstance(true);
+	});
+}
+
 function save_hiddenTags() {
 	os.apiWithDialog('admin/update-meta', {
 		hiddenTags: hiddenTags.value.split('\n'),
@@ -308,9 +399,9 @@ function save_mediaSilencedHosts() {
 	});
 }
 
-function save_trustedLinkUrlPatterns() {
+function save_bubbleTimeline() {
 	os.apiWithDialog('admin/update-meta', {
-		trustedLinkUrlPatterns: trustedLinkUrlPatterns.value.split('\n'),
+		bubbleInstances: bubbleTimeline.value.split('\n') || [],
 	}).then(() => {
 		fetchInstance(true);
 	});

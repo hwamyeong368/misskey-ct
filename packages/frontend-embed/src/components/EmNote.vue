@@ -10,7 +10,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 	:class="[$style.root]"
 	:tabindex="isDeleted ? '-1' : '0'"
 >
-	<EmNoteSub v-if="appearNote.reply" :note="appearNote.reply" :class="$style.replyTo"/>
 	<div v-if="pinned" :class="$style.tip"><i class="ti ti-pin"></i> {{ i18n.ts.pinnedNote }}</div>
 	<!--<div v-if="appearNote._prId_" class="tip"><i class="ti ti-speakerphone"></i> {{ i18n.ts.promotion }}<button class="_textButton hide" @click="readPromo()">{{ i18n.ts.hideThisNote }} <i class="ti ti-x"></i></button></div>-->
 	<!--<div v-if="appearNote._featuredId_" class="tip"><i class="ti ti-bolt"></i> {{ i18n.ts.featured }}</div>-->
@@ -26,26 +25,40 @@ SPDX-License-Identifier: AGPL-3.0-only
 			</template>
 		</I18n>
 		<div :class="$style.renoteInfo">
-			<button ref="renoteTime" :class="$style.renoteTime" class="_button">
-				<i class="ti ti-dots" :class="$style.renoteMenu"></i>
-				<EmTime :time="note.createdAt"/>
-			</button>
 			<span v-if="note.visibility !== 'public'" style="margin-left: 0.5em;" :title="i18n.ts._visibility[note.visibility]">
 				<i v-if="note.visibility === 'home'" class="ti ti-home"></i>
 				<i v-else-if="note.visibility === 'followers'" class="ti ti-lock"></i>
 				<i v-else-if="note.visibility === 'specified'" ref="specified" class="ti ti-mail"></i>
 			</span>
+			<span v-if="note.reactionAcceptance != null" style="margin-right: 0.5em;" :class="{ [$style.danger]: ['nonSensitiveOnly', 'nonSensitiveOnlyForLocalLikeOnlyForRemote', 'likeOnly'].includes(<string>note.reactionAcceptance) }" :title="i18n.ts.reactionAcceptance">
+				<i v-if="note.reactionAcceptance === 'likeOnlyForRemote'" v-tooltip="i18n.ts.likeOnlyForRemote" class="ti ti-heart-plus"></i>
+				<i v-else-if="note.reactionAcceptance === 'nonSensitiveOnly'" v-tooltip="i18n.ts.nonSensitiveOnly" class="ti ti-icons"></i>
+				<i v-else-if="note.reactionAcceptance === 'nonSensitiveOnlyForLocalLikeOnlyForRemote'" v-tooltip="i18n.ts.nonSensitiveOnlyForLocalLikeOnlyForRemote" class="ti ti-heart-plus"></i>
+				<i v-else-if="note.reactionAcceptance === 'likeOnly'" v-tooltip="i18n.ts.likeOnly" class="ti ti-heart"></i>
+			</span>
 			<span v-if="note.localOnly" style="margin-left: 0.5em;" :title="i18n.ts._visibility['disableFederation']"><i class="ti ti-rocket-off"></i></span>
 			<span v-if="note.channel" style="margin-left: 0.5em;" :title="note.channel.name"><i class="ti ti-device-tv"></i></span>
+			<span :class="$style.renoteTime">
+				<button ref="renoteTime" class="_button">
+					<i class="ti ti-dots" :class="$style.renoteMenu"></i>
+				</button>
+				<EmA :to="notePage(note)">
+					<EmTime :time="note.createdAt"/>
+				</EmA>
+			</span>
 		</div>
 	</div>
+	<EmNoteSub v-if="appearNote.reply" :note="appearNote.reply" :class="$style.replyTo"/>
 	<article :class="$style.article">
 		<div v-if="appearNote.channel" :class="$style.colorBar" :style="{ background: appearNote.channel.color }"></div>
 		<EmAvatar :class="$style.avatar" :user="appearNote.user" link/>
 		<div :class="$style.main">
 			<EmNoteHeader :note="appearNote" :mini="true"/>
-			<EmInstanceTicker v-if="appearNote.user.instance != null" :instance="appearNote.user.instance"/>
 			<div style="container-type: inline-size;">
+				<div v-if="appearNote.replyId" style="margin-bottom: 4px;">
+					<EmA :class="$style.replyIcon" :to="`/notes/${appearNote.replyId}`" :aria-label="i18n.ts.reply" @click.stop><i class="ti ti-arrow-back-up"></i></EmA>
+					<EmA v-if="appearNote.reply" v-user-preview="appearNote.reply.userId" :class="$style.replyToText" :to="userPage(appearNote.reply.user)" @click.stop><span v-html="replyTo"></span></EmA>
+				</div>
 				<p v-if="appearNote.cw != null" :class="$style.cw">
 					<EmMfm v-if="appearNote.cw != ''" style="margin-right: 8px;" :text="appearNote.cw" :author="appearNote.user" :nyaize="'respect'"/>
 					<button style="display: block; width: 100%; margin: 4px 0;" class="_buttonGray _buttonRounded" @click="showContent = !showContent">{{ showContent ? i18n.ts._cw.hide : i18n.ts._cw.show }}</button>
@@ -53,7 +66,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 				<div v-show="appearNote.cw == null || showContent" :class="[{ [$style.contentCollapsed]: collapsed }]">
 					<div :class="$style.text">
 						<span v-if="appearNote.isHidden" style="opacity: 0.5">({{ i18n.ts.private }})</span>
-						<EmA v-if="appearNote.replyId" :class="$style.replyIcon" :to="`/notes/${appearNote.replyId}`"><i class="ti ti-arrow-back-up"></i></EmA>
 						<EmMfm
 							v-if="appearNote.text"
 							:parsedNodes="parsed"
@@ -88,13 +100,19 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<footer :class="$style.footer">
 				<a :href="`/notes/${appearNote.id}`" target="_blank" rel="noopener" :class="[$style.footerButton, $style.footerButtonLink]" class="_button">
 					<i class="ti ti-arrow-back-up"></i>
+					<p v-if="appearNote.repliesCount > 0" :class="$style.footerButtonCount">{{ numberFormat.format(appearNote.repliesCount) }}</p>
 				</a>
 				<a :href="`/notes/${appearNote.id}`" target="_blank" rel="noopener" :class="[$style.footerButton, $style.footerButtonLink]" class="_button">
 					<i class="ti ti-repeat"></i>
+					<p v-if="appearNote.renoteCount > 0" :class="$style.noteFooterButtonCount">{{ (appearNote.renoteCount) }}</p>
 				</a>
 				<a :href="`/notes/${appearNote.id}`" target="_blank" rel="noopener" :class="[$style.footerButton, $style.footerButtonLink]" class="_button">
 					<i v-if="appearNote.reactionAcceptance === 'likeOnly'" class="ti ti-heart"></i>
 					<i v-else class="ti ti-plus"></i>
+					<p v-if="(appearNote.reactionAcceptance === 'likeOnly') && appearNote.reactionCount > 0" :class="$style.noteFooterButtonCount">{{ (appearNote.reactionCount) }}</p>
+				</a>
+				<a :href="`/notes/${appearNote.id}`" target="_blank" rel="noopener" :class="[$style.footerButton, $style.footerButtonLink]" class="_button">
+					<i class="ti ti-quote"></i>
 				</a>
 				<a :href="`/notes/${appearNote.id}`" target="_blank" rel="noopener" :class="[$style.footerButton, $style.footerButtonLink]" class="_button">
 					<i class="ti ti-dots"></i>
@@ -107,15 +125,17 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed, inject, ref, shallowRef } from 'vue';
-import * as mfm from 'mfm-js';
-import * as Misskey from 'misskey-js';
-import { shouldCollapsed } from '@@/js/collapsed.js';
+import * as mfm from 'mfc-js';
+import * as Misskey from 'cherrypick-js';
+import { shouldCollapsed, shouldMfmCollapsed } from '@@/js/collapsed.js';
 import { url } from '@@/js/config.js';
+import { numberFormat } from '@@/js/intl-const.js';
+import { notePage } from '@@/js/note.js';
+import { toUnicode } from 'punycode.js';
 import I18n from '@/components/I18n.vue';
 import EmNoteSub from '@/components/EmNoteSub.vue';
 import EmNoteHeader from '@/components/EmNoteHeader.vue';
 import EmNoteSimple from '@/components/EmNoteSimple.vue';
-import EmInstanceTicker from '@/components/EmInstanceTicker.vue';
 import EmReactionsViewer from '@/components/EmReactionsViewer.vue';
 import EmMediaList from '@/components/EmMediaList.vue';
 import EmPoll from '@/components/EmPoll.vue';
@@ -154,8 +174,19 @@ const appearNote = computed(() => getAppearNote(note.value) ?? note.value);
 const showContent = ref(false);
 const parsed = computed(() => appearNote.value.text ? mfm.parse(appearNote.value.text) : null);
 const isLong = shouldCollapsed(appearNote.value, []);
-const collapsed = ref(appearNote.value.cw == null && isLong);
+const isMFM = shouldMfmCollapsed(appearNote.value);
+const collapsed = ref(appearNote.value.cw == null && (isLong || (isMFM)));
 const isDeleted = ref(false);
+
+const replyTo = computed(() => {
+	const user = appearNote.value.reply?.user;
+	if (user == null) return '';
+	const username = user.host == null ? `@${user.username}` : `@${user.username}@${toUnicode(user.host)}`;
+	const text = i18n.tsx.replyTo({ user: username });
+	const highlightedUsername = `<span style="color: var(--MI_THEME-accent); margin-right: 0.25em;">${username}</span>`;
+
+	return text.replace(username, highlightedUsername);
+});
 </script>
 
 <style lang="scss" module>
@@ -209,7 +240,7 @@ const isDeleted = ref(false);
 			margin-bottom: 0 !important;
 			background: var(--MI_THEME-popup);
 			border-radius: 8px;
-			box-shadow: 0px 4px 32px var(--MI_THEME-shadow);
+			box-shadow: 0 4px 32px var(--MI_THEME-shadow);
 		}
 
 		.footerButton {
@@ -251,7 +282,7 @@ const isDeleted = ref(false);
 	position: relative;
 	display: flex;
 	align-items: center;
-	padding: 16px 32px 8px 32px;
+	padding: 24px 38px 16px;
 	line-height: 28px;
 	white-space: pre;
 	color: var(--MI_THEME-renote);
@@ -271,6 +302,7 @@ const isDeleted = ref(false);
 	width: 28px;
 	height: 28px;
 	margin: 0 8px 0 0;
+	background: var(--MI_THEME-panel);
 }
 
 .renoteText {
@@ -282,6 +314,12 @@ const isDeleted = ref(false);
 
 .renoteUserName {
 	font-weight: bold;
+	text-decoration: none;
+
+	&:hover {
+		color: var(--MI_THEME-renoteHover);
+		text-decoration: none;
+	}
 }
 
 .renoteInfo {
@@ -303,7 +341,7 @@ const isDeleted = ref(false);
 	align-items: center;
 	line-height: 28px;
 	white-space: pre;
-	padding: 0 32px 18px;
+	padding: 8px 38px 24px;
 }
 
 .collapsedRenoteTargetAvatar {
@@ -312,6 +350,7 @@ const isDeleted = ref(false);
 	width: 28px;
 	height: 28px;
 	margin: 0 8px 0 0;
+	background: var(--MI_THEME-panel);
 }
 
 .collapsedRenoteTargetText {
@@ -330,8 +369,8 @@ const isDeleted = ref(false);
 
 .article {
 	position: relative;
-	display: flex;
 	padding: 28px 32px;
+	-webkit-tap-highlight-color: transparent;
 }
 
 .colorBar {
@@ -353,6 +392,8 @@ const isDeleted = ref(false);
 	position: sticky !important;
 	top: calc(22px + var(--MI-stickyTop, 0px));
 	left: 0;
+	background: var(--MI_THEME-panel);
+	transition: top 0.5s;
 }
 
 .main {
@@ -386,6 +427,7 @@ const isDeleted = ref(false);
 
 .contentCollapsed {
 	position: relative;
+	min-height: 4.5em;
 	max-height: 9em;
 	overflow: clip;
 }
@@ -421,6 +463,16 @@ const isDeleted = ref(false);
 .replyIcon {
 	color: var(--MI_THEME-accent);
 	margin-right: 0.5em;
+
+	&:hover {
+		text-decoration: none;
+	}
+}
+
+.replyToText {
+	&:hover {
+		text-decoration: none;
+	}
 }
 
 .translation {
@@ -443,8 +495,8 @@ const isDeleted = ref(false);
 }
 
 .quoteNote {
-	padding: 16px;
-	border: dashed 1px var(--MI_THEME-renote);
+	padding: 24px;
+	border: solid 1px var(--MI_THEME-renote);
 	border-radius: 8px;
 	overflow: clip;
 }
@@ -455,7 +507,7 @@ const isDeleted = ref(false);
 }
 
 .footer {
-	margin-bottom: -14px;
+	margin: 7px 0 -14px;
 }
 
 .footerButton {
@@ -464,7 +516,7 @@ const isDeleted = ref(false);
 	opacity: 0.7;
 
 	&:not(:last-child) {
-		margin-right: 28px;
+		margin-right: 10px;
 	}
 
 	&:hover {
@@ -490,7 +542,11 @@ const isDeleted = ref(false);
 	}
 
 	.renote {
-		padding: 12px 26px 0 26px;
+		padding: 24px 28px 16px;
+	}
+
+	.collapsedRenoteTarget {
+		padding: 8px 28px 24px;
 	}
 
 	.article {
@@ -508,12 +564,8 @@ const isDeleted = ref(false);
 		font-size: 0.9em;
 	}
 
-	.renote {
-		padding: 10px 22px 0 22px;
-	}
-
 	.article {
-		padding: 20px 22px;
+		padding: 23px 25px;
 	}
 
 	.footer {
@@ -523,20 +575,20 @@ const isDeleted = ref(false);
 
 @container (max-width: 480px) {
 	.renote {
-		padding: 8px 16px 0 16px;
+		padding: 20px 24px 8px;
 	}
 
 	.tip {
-		padding: 8px 16px 0 16px;
+		padding: 20px 24px 8px;
 	}
 
 	.collapsedRenoteTarget {
-		padding: 0 16px 9px;
+		padding: 8px 24px 20px;
 		margin-top: 4px;
 	}
 
 	.article {
-		padding: 14px 16px;
+		padding: 22px 24px;
 	}
 }
 

@@ -12,7 +12,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 <script lang="ts" setup>
 import { computed } from 'vue';
-import type * as Misskey from 'misskey-js';
+import type * as Misskey from 'cherrypick-js';
 import { userNameForLabel } from '@/filters/user.js';
 import { i18n } from '@/i18n.js';
 const props = defineProps<{ participants: Misskey.entities.ChatRoomVoiceState['participants'] }>();

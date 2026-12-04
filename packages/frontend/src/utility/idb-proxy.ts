@@ -9,6 +9,7 @@ import {
 	get as iget,
 	set as iset,
 	del as idel,
+	keys as ikeys,
 	clear as iclear,
 } from 'idb-keyval';
 import { miLocalStorage } from '@/local-storage.js';
@@ -41,6 +42,14 @@ export async function set(key: string, val: any) {
 export async function del(key: string) {
 	if (idbAvailable) return idel(key);
 	return miLocalStorage.removeItem(`${PREFIX}${key}`);
+}
+
+export async function exist(key: string) {
+	if (idbAvailable) {
+		const keys = await ikeys();
+		return keys.includes(key);
+	}
+	return window.localStorage.getItem(`${PREFIX}${key}`) !== null;
 }
 
 export async function clear() {

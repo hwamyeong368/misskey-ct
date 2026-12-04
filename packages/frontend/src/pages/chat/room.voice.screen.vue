@@ -62,7 +62,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed, nextTick, onBeforeUnmount, ref, useCssModule, useTemplateRef, watch } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { isElementVisible } from '@/utility/observe-element-visibility.js';
 import * as os from '@/os.js';
 import XVolume from './room.voice.volume.vue';

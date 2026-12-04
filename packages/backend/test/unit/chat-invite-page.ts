@@ -18,7 +18,7 @@ const common = {
 
 describe('초대 HTML 미리보기', () => {
 	test.each([
-		['ko-KR', '2 유저'], // CT의 ko-KR 문구
+		['ko-KR', '2 사용자'],
 		['en-US', '2 Users'],
 		['ja-JP', '2ユーザー'],
 	])('%s: 설명과 실제 멤버 수를 OG와 일반 설명에 함께 싣는다', async (language, count) => {

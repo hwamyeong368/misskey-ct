@@ -175,7 +175,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { nextTick, onActivated, onBeforeUnmount, onMounted, ref, useTemplateRef, watch, computed, TransitionGroup, markRaw } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { debounce } from 'throttle-debounce';
 import MkButton from './MkButton.vue';
 import type { MenuItem } from '@/types/menu.js';
@@ -279,7 +279,7 @@ const foldersPaginator = markRaw(new Paginator('drive/folders', {
 
 const canFetchFolders = computed(() => !fetching.value && (foldersPaginator.order.value === 'oldest' ? foldersPaginator.canFetchNewer.value : foldersPaginator.canFetchOlder.value));
 
-let loadingMoreFolders: Promise<unknown> | null = null;
+let loadingMoreFolders: Promise<void> | null = null;
 
 async function fetchMoreFolders() {
 	if (fetching.value || loadingMoreFolders || refreshingFolders) return;
@@ -293,7 +293,7 @@ async function fetchMoreFolders() {
 
 const canFetchFiles = computed(() => !fetching.value && (filesPaginator.order.value === 'oldest' ? filesPaginator.canFetchNewer.value : filesPaginator.canFetchOlder.value));
 
-let loadingMoreFiles: Promise<unknown> | null = null;
+let loadingMoreFiles: Promise<void> | null = null;
 
 async function fetchMoreFiles() {
 	if (fetching.value || loadingMoreFiles || refreshingFiles) return;

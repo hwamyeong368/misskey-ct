@@ -5,7 +5,7 @@
 
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/vue';
-import type * as Misskey from 'misskey-js';
+import type * as Misskey from 'cherrypick-js';
 
 vi.mock('@/store.js', async () => ({ store: { s: { realtimeMode: false }, r: { driveSortMode: (await import('vue')).ref('+name') } } }));
 vi.mock('@/preferences.js', async () => ({ prefer: (await import('./fake-prefer.js')).createFakePrefer({ enableInfiniteScroll: false, animation: false }) }));
@@ -126,7 +126,7 @@ function requests(endpoint: string) {
 }
 
 function expectCount(screen: ReturnType<typeof drive>, count: number) {
-	expect(screen.getByRole('status').textContent).toMatch(new RegExp(`(?<!\\d)${count}\\D*$`));
+	expect(screen.getByRole('status').textContent).toMatch(new RegExp(`\\b${count}$`));
 }
 
 async function selectAcrossFolders(screen: ReturnType<typeof drive>, shiftKey: boolean) {
@@ -147,7 +147,7 @@ test('folder navigation limits the visible count, confirmation and delete reques
 
 	await waitFor(() => expect(requests('drive/delete/execute')).toHaveLength(1));
 	expect(requests('drive/delete/prepare')).toEqual([{ fileIds: ['face'], i: 'unit-token' }]);
-	expect(countBeforeDelete).toMatch(/(?<!\d)1\D*$/);
+	expect(countBeforeDelete).toMatch(/\b1$/);
 	expect(vi.mocked(os.confirm).mock.calls[0][0].text).toContain('1');
 	expect(files.map(file => file.id)).toContain('light');
 	await waitFor(() => expectCount(screen, 0));

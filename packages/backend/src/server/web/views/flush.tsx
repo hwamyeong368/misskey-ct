@@ -10,7 +10,7 @@ export function FlushPage(props?: {}) {
 			<html>
 				<head>
 					<meta charset="UTF-8" />
-					<meta name="application-name" content="Misskey" />
+					<meta name="application-name" content="CherryPick" />
 					<title>Clear preferences and cache</title>
 				</head>
 				<body>

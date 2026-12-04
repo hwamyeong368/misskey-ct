@@ -2,8 +2,8 @@
  * SPDX-FileCopyrightText: syuilo and misskey-project
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-import type { Endpoints } from 'misskey-js';
-import type { NoteCleanupDefaultName, NoteCleanupCondition } from 'misskey-js/entities.js';
+import type { Endpoints } from 'cherrypick-js';
+import type { NoteCleanupDefaultName, NoteCleanupCondition } from 'cherrypick-js/entities.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
 
 export type CleanupRule = Endpoints['i/note-cleanup/list']['res']['rules'][number];

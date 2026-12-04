@@ -9,7 +9,7 @@ import * as assert from 'assert';
 import { beforeAll, beforeEach, describe, test } from 'vitest';
 import { api, channel, clip, galleryPost, page, play, post, signup, simpleGet, uploadFile } from '../utils.js';
 import type { SimpleGetResponse } from '../utils.js';
-import type * as misskey from 'misskey-js';
+import type * as misskey from 'cherrypick-js';
 
 // Request Accept in lowercase
 const ONLY_AP = 'application/activity+json';

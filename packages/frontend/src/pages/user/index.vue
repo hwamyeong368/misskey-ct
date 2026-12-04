@@ -4,14 +4,15 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<PageWithHeader v-model:tab="tab" :tabs="headerTabs" :actions="headerActions" :swipable="true">
+<PageWithHeader v-model:tab="tab" :actions="headerActions" :tabs="headerTabs" :user="user" :swipable="true">
 	<div v-if="user">
 		<XHome v-if="tab === 'home'" :user="user" :refreshUser="refreshUser" @showMoreFiles="() => { tab = 'files'; }"/>
 		<XNotes v-else-if="tab === 'notes'" :user="user"/>
 		<XFiles v-else-if="tab === 'files'" :user="user"/>
+		<XEvent v-else-if="tab === 'events'" :user="user"/>
 		<XActivity v-else-if="tab === 'activity'" :user="user"/>
 		<XAchievements v-else-if="tab === 'achievements'" :user="user"/>
-		<XReactions v-else-if="tab === 'reactions'" :user="user"/>
+		<!-- <XReactions v-else-if="tab === 'reactions'" :user="user"/> -->
 		<XClips v-else-if="tab === 'clips'" :user="user"/>
 		<XLists v-else-if="tab === 'lists'" :user="user"/>
 		<XPages v-else-if="tab === 'pages'" :user="user"/>
@@ -25,21 +26,35 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { defineAsyncComponent, computed, watch, ref } from 'vue';
-import * as Misskey from 'misskey-js';
+import { defineAsyncComponent, computed, watch, ref, onUnmounted } from 'vue';
+import * as Misskey from 'cherrypick-js';
+import * as os from '@/os.js';
 import { acct as getAcct } from '@@/js/user.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import { definePage } from '@/page.js';
 import { i18n } from '@/i18n.js';
 import { $i } from '@/i.js';
+import { getUserMenu } from '@/utility/get-user-menu.js';
+import { mainRouter } from '@/router.js';
+import { deviceKind } from '@/utility/device-kind.js';
 import { serverContext, assertServerContext } from '@/server-context.js';
+
+const MOBILE_THRESHOLD = 500;
+
+const isMobile = ref(deviceKind === 'smartphone' || window.innerWidth <= MOBILE_THRESHOLD);
+const handleResize = () => {
+	isMobile.value = deviceKind === 'smartphone' || window.innerWidth <= MOBILE_THRESHOLD;
+};
+
+window.addEventListener('resize', handleResize);
 
 const XHome = defineAsyncComponent(() => import('./home.vue'));
 const XNotes = defineAsyncComponent(() => import('./notes.vue'));
 const XFiles = defineAsyncComponent(() => import('./files.vue'));
+const XEvent = defineAsyncComponent(() => import('./events.vue'));
 const XActivity = defineAsyncComponent(() => import('./activity.vue'));
 const XAchievements = defineAsyncComponent(() => import('./achievements.vue'));
-const XReactions = defineAsyncComponent(() => import('./reactions.vue'));
+//const XReactions = defineAsyncComponent(() => import('./reactions.vue'));
 const XClips = defineAsyncComponent(() => import('./clips.vue'));
 const XLists = defineAsyncComponent(() => import('./lists.vue'));
 const XPages = defineAsyncComponent(() => import('./pages.vue'));
@@ -88,6 +103,10 @@ watch(() => props.acct, fetchUser, {
 	immediate: true,
 });
 
+onUnmounted(() => {
+	window.removeEventListener('resize', handleResize);
+});
+
 // 再読込時専用（強制fetch）
 async function refreshUser(): Promise<void> {
 	if (props.acct == null) return;
@@ -96,13 +115,17 @@ async function refreshUser(): Promise<void> {
 	user.value = await misskeyApi('users/show', { username, host });
 }
 
-const headerActions = computed(() => []);
+const headerActions = computed(() => [{
+	icon: 'ti ti-dots',
+	text: i18n.ts.menu,
+	handler: menu,
+}]);
 
 const headerTabs = computed(() => user.value ? [{
 	key: 'home',
 	title: i18n.ts.overview,
 	icon: 'ti ti-home',
-}, {
+}, ...(!user.value.isBlocked ? [{
 	key: 'notes',
 	title: i18n.ts.notes,
 	icon: 'ti ti-pencil',
@@ -111,6 +134,10 @@ const headerTabs = computed(() => user.value ? [{
 	title: i18n.ts.files,
 	icon: 'ti ti-photo',
 }, {
+	key: 'events',
+	title: i18n.ts.events,
+	icon: 'ti ti-calendar',
+}, {
 	key: 'activity',
 	title: i18n.ts.activity,
 	icon: 'ti ti-chart-line',
@@ -118,11 +145,7 @@ const headerTabs = computed(() => user.value ? [{
 	key: 'achievements',
 	title: i18n.ts.achievements,
 	icon: 'ti ti-medal',
-}] : []), ...($i && ($i.id === user.value.id || $i.isAdmin || $i.isModerator)) || user.value.publicReactions ? [{
-	key: 'reactions',
-	title: i18n.ts.reaction,
-	icon: 'ti ti-mood-happy',
-}] : [], {
+}] : []), {
 	key: 'clips',
 	title: i18n.ts.clips,
 	icon: 'ti ti-paperclip',
@@ -142,11 +165,17 @@ const headerTabs = computed(() => user.value ? [{
 	key: 'gallery',
 	title: i18n.ts.gallery,
 	icon: 'ti ti-icons',
-}, {
+}] : []), {
 	key: 'raw',
 	title: 'Raw',
 	icon: 'ti ti-code',
 }] : []);
+
+function menu(ev: PointerEvent) {
+	if (!user.value) return;
+	const { menu, cleanup } = getUserMenu(user.value, mainRouter);
+	os.popupMenu(menu, ev.currentTarget ?? ev.target).finally(cleanup);
+}
 
 definePage(() => ({
 	title: i18n.ts.user,

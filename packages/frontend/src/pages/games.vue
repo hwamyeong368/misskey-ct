@@ -23,16 +23,15 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { i18n } from '@/i18n.js';
 import { definePage } from '@/page.js';
 
 definePage(() => ({
-	title: 'Misskey Games',
+	title: 'CherryPick Games',
 	icon: 'ti ti-device-gamepad',
 }));
 </script>
 
-<style module>
+<style lang="scss" module>
 .link:focus-within {
 	outline: 2px solid var(--MI_THEME-focus);
 	outline-offset: -2px;

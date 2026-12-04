@@ -11,3 +11,15 @@ export function haptic() {
 		_haptic();
 	}
 }
+
+export function hapticConfirm() {
+	if (prefer.s['experimental.enableHapticFeedback']) {
+		_haptic.confirm();
+	}
+}
+
+export function hapticError() {
+	if (prefer.s['experimental.enableHapticFeedback']) {
+		_haptic.error();
+	}
+}

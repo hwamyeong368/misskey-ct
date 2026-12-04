@@ -4,13 +4,12 @@
  */
 
 import { EventEmitter } from 'eventemitter3';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { onBeforeUnmount } from 'vue';
 
 type Events = {
 	clientNotification: (notification: Misskey.entities.Notification) => void;
 	notePosted: (note: Misskey.entities.Note) => void;
-	noteUpdated: (note: Partial<Misskey.entities.Note>) => void;
 	noteDeleted: (noteId: Misskey.entities.Note['id']) => void;
 	noteRemovedFromAntenna: (antennaId: Misskey.entities.Antenna['id'], noteId: Misskey.entities.Note['id']) => void;
 	driveFileCreated: (file: Misskey.entities.DriveFile) => void;
@@ -31,9 +30,6 @@ type Events = {
 	reloadTimeline: () => void;
 	reloadNotification: () => void;
 	themeChanging: () => void;
-
-	// kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup
-	streamReconnected: () => void;
 };
 
 export const globalEvents = new EventEmitter<Events>();

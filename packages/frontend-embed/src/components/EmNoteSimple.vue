@@ -5,17 +5,19 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <div :class="$style.root">
-	<EmAvatar :class="$style.avatar" :user="note.user" link preview/>
-	<div :class="$style.main">
-		<EmNoteHeader :class="$style.header" :note="note" :mini="true"/>
-		<div>
-			<p v-if="note.cw != null" :class="$style.cw">
-				<EmMfm v-if="note.cw != ''" style="margin-right: 8px;" :text="note.cw" :author="note.user" :nyaize="'respect'" :emojiUrls="note.emojis"/>
-				<button style="display: block; width: 100%;" class="_buttonGray _buttonRounded" @click="showContent = !showContent">{{ showContent ? i18n.ts._cw.hide : i18n.ts._cw.show }}</button>
-			</p>
-			<div v-show="note.cw == null || showContent">
-				<EmSubNoteContent :class="$style.text" :note="note"/>
-			</div>
+	<div style="display: flex; padding-bottom: 10px;">
+		<EmAvatar :class="$style.avatar" :user="note.user" link preview/>
+		<div :class="$style.main">
+			<EmNoteHeader :class="$style.header" :note="note" :mini="true"/>
+		</div>
+	</div>
+	<div>
+		<p v-if="note.cw != null" :class="$style.cw">
+			<EmMfm v-if="note.cw != ''" style="margin-right: 8px;" :text="note.cw" :author="note.user" :nyaize="'respect'" :emojiUrls="note.emojis"/>
+			<button style="display: block; width: 100%;" class="_buttonGray _buttonRounded" @click="showContent = !showContent">{{ showContent ? i18n.ts._cw.hide : i18n.ts._cw.show }}</button>
+		</p>
+		<div v-show="note.cw == null || showContent">
+			<EmSubNoteContent :class="$style.text" :note="note"/>
 		</div>
 	</div>
 </div>
@@ -23,7 +25,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { ref } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { i18n } from '@/i18n.js';
 import EmAvatar from '@/components/EmAvatar.vue';
 import EmNoteHeader from '@/components/EmNoteHeader.vue';
@@ -39,10 +41,10 @@ const showContent = ref(false);
 
 <style lang="scss" module>
 .root {
-	display: flex;
 	margin: 0;
 	padding: 0;
 	font-size: 0.95em;
+	-webkit-tap-highlight-color: transparent;
 }
 
 .avatar {
@@ -55,6 +57,7 @@ const showContent = ref(false);
 	position: sticky !important;
 	top: calc(16px + var(--MI-stickyTop, 0px));
 	left: 0;
+	background: var(--MI_THEME-panel);
 }
 
 .main {
@@ -67,7 +70,7 @@ const showContent = ref(false);
 }
 
 .cw {
-	cursor: default;
+	// cursor: default;
 	display: block;
 	margin: 0;
 	padding: 0;
@@ -75,7 +78,7 @@ const showContent = ref(false);
 }
 
 .text {
-	cursor: default;
+	// cursor: default;
 	margin: 0;
 	padding: 0;
 }

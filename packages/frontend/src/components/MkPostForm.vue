@@ -15,42 +15,50 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<div :class="$style.headerLeft">
 			<button v-if="!fixed" :class="$style.cancel" class="_button" @click="cancel"><i class="ti ti-x"></i></button>
 			<button ref="accountMenuEl" v-click-anime v-tooltip="i18n.ts.account" class="_button" :disabled="posting || uploader.uploading.value" @click="openAccountMenu">
-				<img :class="$style.avatar" :src="(postAccount ?? $i).avatarUrl" style="border-radius: 100%;"/>
+				<img :class="[$style.avatar, { [$style.square]: prefer.s.squareAvatars }]" :src="(postAccount ?? $i).avatarUrl"/>
 			</button>
 		</div>
 		<div :class="$style.headerRight">
 			<template v-if="!(targetChannel != null && fixed)">
-				<button v-if="targetChannel == null" ref="visibilityButton" v-tooltip="i18n.ts.visibility" :class="['_button', $style.headerRightItem, $style.visibility]" @click="setVisibility">
+				<button v-if="targetChannel == null && !props.updateMode" ref="visibilityButton" v-click-anime v-tooltip="i18n.ts.visibility" :class="['_button', $style.headerRightItem, $style.visibility]" @click="setVisibility">
 					<span v-if="visibility === 'public'"><i class="ti ti-world"></i></span>
 					<span v-if="visibility === 'home'"><i class="ti ti-home"></i></span>
 					<span v-if="visibility === 'followers'"><i class="ti ti-lock"></i></span>
 					<span v-if="visibility === 'specified'"><i class="ti ti-mail"></i></span>
 					<span :class="$style.headerRightButtonText">{{ i18n.ts._visibility[visibility] }}</span>
 				</button>
-				<button v-else class="_button" :class="[$style.headerRightItem, $style.visibility]" disabled>
+				<button v-else-if="targetChannel != null" class="_button" :class="[$style.headerRightItem, $style.visibility]" disabled>
 					<span><i class="ti ti-device-tv"></i></span>
 					<span :class="$style.headerRightButtonText">{{ targetChannel.name }}</span>
 				</button>
 			</template>
-			<button v-if="visibility !== 'specified'" v-tooltip="i18n.ts._visibility.disableFederation" class="_button" :class="[$style.headerRightItem, { [$style.danger]: localOnly }]" :disabled="targetChannel != null" @click="toggleLocalOnly">
+			<button v-if="visibility !== 'specified' && !props.updateMode" v-click-anime v-tooltip="i18n.ts._visibility.disableFederation" class="_button" :class="[$style.headerRightItem, { [$style.danger]: localOnly }]" :disabled="targetChannel != null" @click="toggleLocalOnly">
 				<span v-if="!localOnly"><i class="ti ti-rocket"></i></span>
 				<span v-else><i class="ti ti-rocket-off"></i></span>
 			</button>
 			<button ref="otherSettingsButton" v-tooltip="i18n.ts.other" class="_button" :class="$style.headerRightItem" @click="showOtherSettings"><i class="ti ti-dots"></i></button>
-			<button ref="submitButtonEl" v-click-anime class="_button" :class="$style.submit" :disabled="!canPost" data-testid="post-form-submit" @click="post">
-				<div :class="$style.submitInner">
-					<template v-if="posted"></template>
-					<template v-else-if="posting"><MkEllipsis/></template>
-					<template v-else>{{ submitText }}</template>
-					<i style="margin-left: 6px;" :class="submitIcon"></i>
-				</div>
-			</button>
+			<div ref="submitButtonEl" :class="$style.submit">
+				<button v-click-anime class="_button" :class="$style.submitButton" :disabled="!canPost" data-testid="post-form-submit" @click="post">
+					<div :class="$style.submitInner">
+						<template v-if="posted"></template>
+						<template v-else-if="posting"><MkEllipsis/></template>
+						<template v-else>{{ submitText }}</template>
+						<i style="margin-left: 6px;" :class="submitIcon"></i>
+					</div>
+				</button>
+				<button v-click-anime class="_button" style="margin-left: 2px;" :class="$style.submitButton" @click="showPostMenu">
+					<div :class="$style.submitInnerMenu">
+						<i class="ti ti-caret-down-filled"></i>
+					</div>
+				</button>
+			</div>
 		</div>
 	</header>
-	<MkNoteSimple v-if="replyTargetNote" :class="$style.targetNote" :note="replyTargetNote"/>
-	<MkNoteSimple v-if="renoteTargetNote" :class="$style.targetNote" :note="renoteTargetNote"/>
-	<div v-if="quoteId" :class="$style.withQuote"><i class="ti ti-quote"></i> {{ i18n.ts.quoteAttached }}<button @click="quoteId = null; renoteTargetNote = null;"><i class="ti ti-x"></i></button></div>
-	<div v-if="visibility === 'specified'" :class="$style.toSpecified">
+	<MkNoteSimple v-if="replyTargetNote" :class="$style.targetNote" :note="replyTargetNote" :enableNoteClick="false"/>
+	<MkNoteSimple v-if="renoteTargetNote" :class="$style.targetNote" :note="renoteTargetNote" :enableNoteClick="false"/>
+	<div v-if="quoteId" :class="$style.withQuote"><i class="ti ti-quote"></i> {{ i18n.ts.quoteAttached }}<button class="_button" @click="quoteId = null; renoteTargetNote = null;"><i class="ti ti-x"></i></button></div>
+	<MkEventEditor v-if="event" :key="draftRestoreVersion" v-model="event" @destroyed="event = null"/>
+	<div v-if="visibility === 'specified' && !props.updateMode" :class="$style.toSpecified">
 		<span style="margin-right: 8px;">{{ i18n.ts.recipient }}</span>
 		<div :class="$style.visibleUsers">
 			<span v-for="u in visibleUsers" :key="u.id" :class="$style.visibleUser">
@@ -81,10 +89,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 			</template>
 		</I18n> - <button class="_textButton" @click="cancelScheduleDelete()">{{ i18n.ts.cancel }}</button>
 	</MkInfo>
-	<MkInfo v-if="hasNotSpecifiedMentions" warn :class="$style.hasNotSpecifiedMentions">{{ i18n.ts.notSpecifiedMentionWarning }} - <button class="_textButton" @click="addMissingMention()">{{ i18n.ts.add }}</button></MkInfo>
+	<MkInfo v-if="hasNotSpecifiedMentions && !props.updateMode" warn :class="$style.hasNotSpecifiedMentions">{{ i18n.ts.notSpecifiedMentionWarning }} - <button class="_textButton" @click="addMissingMention()">{{ i18n.ts.add }}</button></MkInfo>
+	<!-- 아래 CW·본문·해시태그 입력란의 name="search": iOS 27 Safari가 placeholder·주변 텍스트를 주소록 필드로 오인해 연락처 자동 완성을 띄우고 키보드 추천을 가리는 현상을 노트 작성 화면에서 억제한다 (autocomplete="off"만으로는 효과 없음). input의 autocomplete="off"는 Chrome·Firefox가 같은 이름으로 저장된 입력 기록을 제안하지 않도록 설정한다 -->
 	<div v-show="useCw" :class="$style.cwOuter">
 		<input ref="cwInputEl" v-model="cw" name="search" autocomplete="off" :class="$style.cw" :placeholder="i18n.ts.annotation" @keydown="onKeydown" @keyup="onKeyup" @paste="pastePlainTextInsteadOfUriList" @compositionend="onCompositionEnd">
 		<div v-if="maxCwTextLength - cwTextLength < 20" :class="['_acrylic', $style.cwTextCount, { [$style.cwTextOver]: cwTextLength > maxCwTextLength }]">{{ maxCwTextLength - cwTextLength }}</div>
+		<button class="_button" :class="$style.cwSwapButton" @click="swapCwText">
+			<i class="ti ti-switch-vertical"></i>
+		</button>
 	</div>
 	<div :class="[$style.textOuter, { [$style.withCw]: useCw }]">
 		<div v-if="targetChannel" :class="$style.colorBar" :style="{ background: targetChannel.color }"></div>
@@ -94,25 +106,27 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<input v-show="withHashtags" ref="hashtagsInputEl" v-model="hashtags" name="search" autocomplete="off" :class="$style.hashtags" :placeholder="i18n.ts.hashtags" list="hashtags" @paste="pastePlainTextInsteadOfUriList">
 	<XPostFormAttaches v-model="files" :getAccountToken="getAttachmentAccountToken" @detach="detachFile" @changeSensitive="updateFileSensitive" @changeName="updateFileName"/>
 	<div v-if="uploader.items.value.length > 0" style="padding: 12px;">
-		<MkTip k="postFormUploader">
+		<MkTip k="postFormUploader" style="margin-bottom: 10px;">
 			{{ i18n.ts._postForm.uploaderTip }}
 		</MkTip>
 		<MkUploaderItems :items="uploader.items.value" @showMenu="(item, ev) => showPerUploadItemMenu(item, ev)" @showMenuViaContextmenu="(item, ev) => showPerUploadItemMenuViaContextmenu(item, ev)"/>
 	</div>
-	<MkPollEditor v-if="poll" :key="draftRestoreVersion" v-model="poll" @destroyed="poll = null"/>
-	<MkScheduledNoteDelete v-if="scheduledNoteDelete" :key="draftRestoreVersion" v-model="scheduledNoteDelete"/>
-	<MkNotePreview v-if="showPreview" :class="$style.preview" :text="text" :files="files" :poll="poll ?? undefined" :useCw="useCw" :cw="cw" :user="postAccount ?? $i"/>
+	<MkPollEditor v-if="poll && !props.updateMode" :key="draftRestoreVersion" v-model="poll" @destroyed="poll = null"/>
+	<MkScheduledNoteDelete v-if="scheduledNoteDelete" :key="draftRestoreVersion" v-model="scheduledNoteDelete" @destroyed="scheduledNoteDelete = null"/>
+	<MkDeliveryTargetEditor v-if="deliveryTargets && !props.updateMode" v-model="deliveryTargets" @destroyed="deliveryTargets = null"/>
+	<MkNotePreview v-if="showPreview" v-show="textLength > 0" :class="$style.preview" :text="text" :files="files" :poll="poll ?? undefined" :useCw="useCw" :cw="cw" :user="postAccount ?? $i" :showProfile="showProfilePreview"/>
 	<div v-if="showingOptions" style="padding: 8px 16px;">
 	</div>
 	<footer ref="footerEl" :class="$style.footer">
 		<div :class="$style.footerLeft">
 			<button v-tooltip="i18n.ts.attachFile + ' (' + i18n.ts.upload + ')'" class="_button" :class="$style.footerButton" @click="chooseFileFromPc"><i class="ti ti-photo-plus"></i></button>
 			<button v-tooltip="i18n.ts.attachFile + ' (' + i18n.ts.fromDrive + ')'" class="_button" :class="$style.footerButton" @click="chooseFileFromDrive"><i class="ti ti-cloud-download"></i></button>
-			<button v-tooltip="i18n.ts.poll" class="_button" :class="[$style.footerButton, { [$style.footerButtonActive]: poll }]" @click="togglePoll"><i class="ti ti-chart-arrows"></i></button>
+			<button v-if="!props.updateMode" v-tooltip="i18n.ts.poll" class="_button" :class="[$style.footerButton, { [$style.footerButtonActive]: poll }]" @click="togglePoll"><i class="ti ti-chart-arrows"></i></button>
 			<button v-tooltip="i18n.ts.useCw" class="_button" :class="[$style.footerButton, { [$style.footerButtonActive]: useCw }]" @click="useCw = !useCw"><i class="ti ti-eye-off"></i></button>
 			<button v-tooltip="i18n.ts.hashtags" class="_button" :class="[$style.footerButton, { [$style.footerButtonActive]: withHashtags }]" @click="withHashtags = !withHashtags"><i class="ti ti-hash"></i></button>
 			<button v-tooltip="i18n.ts.mention" class="_button" :class="$style.footerButton" @click="insertMention"><i class="ti ti-at"></i></button>
-			<button v-if="showAddMfmFunction" v-tooltip="i18n.ts.addMfmFunction" :class="['_button', $style.footerButton]" @click="insertMfmFunction"><i class="ti ti-palette"></i></button>
+			<button v-tooltip="i18n.ts.event" class="_button" :class="$style.footerButton" @click="toggleEvent"><i class="ti ti-calendar"></i></button>
+			<button v-if="showAddMfmFunction" v-tooltip="i18n.ts.addMfmFunction" class="_button" :class="$style.footerButton" @click="insertMfmFunction"><i class="ti ti-palette"></i></button>
 			<button v-if="postFormActions.length > 0" v-tooltip="i18n.ts.plugins" class="_button" :class="$style.footerButton" @click="showActions"><i class="ti ti-plug"></i></button>
 		</div>
 		<div :class="$style.footerRight">
@@ -127,25 +141,27 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { watch, nextTick, onMounted, defineAsyncComponent, provide, shallowRef, ref, computed, useTemplateRef, onUnmounted, onBeforeUnmount } from 'vue';
-import * as mfm from 'mfm-js';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import insertTextAtCursor from 'insert-text-at-cursor';
 import { toASCII } from 'punycode.js';
 import { host, url } from '@@/js/config.js';
+import { erase, unique } from '@@/js/array.js';
 import MkUploaderItems from './MkUploaderItems.vue';
 import type { ShallowRef } from 'vue';
 import type { PostFormProps, StoredDrafts } from '@/types/post-form.js';
 import type { MenuItem } from '@/types/menu.js';
 import type { PollEditorModelValue } from '@/components/MkPollEditor.vue';
-import type { DeleteScheduleEditorModelValue } from '@/components/MkScheduledNoteDelete.vue';
 import type { UploadAccount, UploaderItem } from '@/composables/use-uploader.js';
+import type { DeleteScheduleEditorModelValue } from '@/components/MkScheduledNoteDelete.vue';
+import type { DeliveryTargetEditorModelValue } from '@/components/MkDeliveryTargetEditor.vue';
+import { parseMfmCached } from '@/utility/mfm-cache.js';
 import MkNotePreview from '@/components/MkNotePreview.vue';
 import XPostFormAttaches from '@/components/MkPostFormAttaches.vue';
 import XTextCounter from '@/components/MkPostForm.TextCounter.vue';
 import MkPollEditor from '@/components/MkPollEditor.vue';
+import MkEventEditor from '@/components/MkEventEditor.vue';
 import MkScheduledNoteDelete from '@/components/MkScheduledNoteDelete.vue';
 import MkNoteSimple from '@/components/MkNoteSimple.vue';
-import { erase, unique } from '@/utility/array.js';
 import { extractMentions } from '@/utility/extract-mentions.js';
 import { formatTimeString } from '@/utility/format-time-string.js';
 import { pastePlainTextInsteadOfUriList } from '@/utility/paste-plain-text.js';
@@ -158,6 +174,7 @@ import MkInfo from '@/components/MkInfo.vue';
 import { i18n } from '@/i18n.js';
 import { instance } from '@/instance.js';
 import { ensureSignin, notesCount, incNotesCount } from '@/i.js';
+import { clampNoteVisibility, nextNoteVisibility } from '@/utility/note-visibility-limit.js';
 import { getAccountMenu } from '@/accounts.js';
 import { getPostAccountToken, getStoredPostAccount } from '@/utility/post-account-token.js';
 import { deepClone } from '@/utility/clone.js';
@@ -165,7 +182,7 @@ import MkRippleEffect from '@/components/MkRippleEffect.vue';
 import { miLocalStorage } from '@/local-storage.js';
 import { claimAchievement } from '@/utility/achievements.js';
 import { emojiPicker } from '@/utility/emoji-picker.js';
-import { mfmFunctionPicker } from '@/utility/mfm-function-picker.js';
+import { mfmFunctionPicker, insertMfmFunction as insertMfmTag } from '@/utility/mfm-function-picker.js';
 import { prefer } from '@/preferences.js';
 import { getPluginHandlers } from '@/plugin.js';
 import { DI } from '@/di.js';
@@ -174,6 +191,9 @@ import { checkDragDataType, getDragData } from '@/drag-and-drop.js';
 import { useUploader } from '@/composables/use-uploader.js';
 import { startTour } from '@/utility/tour.js';
 import { closeTip } from '@/tips.js';
+import { haptic } from '@/utility/haptic.js';
+import * as sound from '@/utility/sound.js';
+import MkDeliveryTargetEditor from '@/components/MkDeliveryTargetEditor.vue';
 
 const $i = ensureSignin();
 
@@ -181,7 +201,6 @@ const props = withDefaults(defineProps<PostFormProps & {
 	fixed?: boolean;
 	autofocus?: boolean;
 	freezeAfterPosted?: boolean;
-	updateMode?: boolean;
 	mock?: boolean;
 }>(), {
 	initialVisibleUsers: () => [],
@@ -217,47 +236,47 @@ const postAccountId = computed(() => postingAccount.value.id);
 const attachmentAccountId = ref($i.id);
 let recipientsRevision = 0;
 const posted = ref(false);
-const noteId = ref(props.initialNote ? props.initialNote.id : null);
 const text = ref(props.initialText ?? '');
-const files = ref(props.initialFiles ?? []);
+const files = ref(props.initialFiles ?? ([] as Misskey.entities.DriveFile[]));
 const poll = ref<PollEditorModelValue | null>(null);
+const event = ref<any>(null);
 const useCw = ref<boolean>(!!props.initialCw);
-const showPreview = ref(store.s.showPreview);
-watch(showPreview, () => store.set('showPreview', showPreview.value));
+const showPreview = ref(prefer.s.showPreview);
+const showProfilePreview = ref(prefer.s.showProfilePreview);
+watch(showPreview, () => prefer.commit('showPreview', showPreview.value));
+watch(showProfilePreview, () => prefer.commit('showProfilePreview', showProfilePreview.value));
 const showAddMfmFunction = ref(prefer.s.enableQuickAddMfmFunction);
 watch(showAddMfmFunction, () => prefer.commit('enableQuickAddMfmFunction', showAddMfmFunction.value));
 const cw = ref<string | null>(props.initialCw ?? null);
 const localOnly = ref(props.initialLocalOnly ?? (prefer.s.rememberNoteVisibility ? store.s.localOnly : prefer.s.defaultNoteLocalOnly));
-const visibility = ref(props.initialVisibility ?? (prefer.s.rememberNoteVisibility ? store.s.visibility : prefer.s.defaultNoteVisibility));
-const visibleUsers = ref<Misskey.entities.UserDetailed[]>([]);
+const requestedVisibility = ref(props.initialVisibility ?? (prefer.s.rememberNoteVisibility ? store.s.visibility : prefer.s.defaultNoteVisibility));
+const visibleUsers = ref<Misskey.entities.UserLite[]>([]);
 const unavailableRecipientIds = ref<string[]>([]);
 if (props.initialVisibleUsers) {
 	props.initialVisibleUsers.forEach(u => pushVisibleUser(u));
 }
 const reactionAcceptance = ref(store.s.reactionAcceptance);
-// arti: who may reply / quote (null = everyone)
-type ReplyPolicy = 'followers' | 'following' | 'mentioned' | 'nobody' | null;
-type QuotePolicy = 'followers' | 'nobody' | null;
-const replyPolicy = ref<ReplyPolicy>(null);
-const quotePolicy = ref<QuotePolicy>(null);
 const scheduledAt = ref<number | null>(null);
-const scheduledNoteDelete = ref<DeleteScheduleEditorModelValue | null>(null);
-const scheduledDeleteAt = computed(() => {
-	if (scheduledNoteDelete.value?.deleteAt) return scheduledNoteDelete.value.deleteAt;
-	else if (scheduledNoteDelete.value?.deleteAfter) return Date.now() + scheduledNoteDelete.value.deleteAfter;
-	return null;
-});
 const draghover = ref(false);
 const quoteId = ref<string | null>(null);
 const hasNotSpecifiedMentions = ref(false);
 const recentHashtags = ref(JSON.parse(miLocalStorage.getItem('hashtags') ?? '[]'));
 const imeText = ref('');
 const showingOptions = ref(false);
+const disableRightClick = ref(false);
+const saveToDraft = ref(false);
 const textAreaReadOnly = ref(false);
 const justEndedComposition = ref(false);
 const renoteTargetNote: ShallowRef<PostFormProps['renote'] | null> = shallowRef(props.renote);
 const replyTargetNote: ShallowRef<PostFormProps['reply'] | null> = shallowRef(props.reply);
 const targetChannel = shallowRef(props.channel);
+const visibility = computed({
+	get: () => targetChannel.value ? 'public' as const : clampNoteVisibility(requestedVisibility.value, postingAccount.value.noteVisibilityLimit ?? 'none', postingAccount.value.isSilenced),
+	set: (value: typeof Misskey.noteVisibilities[number]) => {
+		requestedVisibility.value = targetChannel.value ? 'public' : clampNoteVisibility(value, postingAccount.value.noteVisibilityLimit ?? 'none', postingAccount.value.isSilenced);
+	},
+});
+const deliveryTargets = ref<DeliveryTargetEditorModelValue | null>(null);
 
 const serverDraft = ref<{ id: string; accountId: string } | null>(null);
 const draftRestoreVersion = ref(0);
@@ -266,6 +285,13 @@ const postFormActions = getPluginHandlers('post_form_action');
 let textAutocomplete: Autocomplete | null = null;
 let cwAutocomplete: Autocomplete | null = null;
 let hashtagAutocomplete: Autocomplete | null = null;
+
+const scheduledNoteDelete = ref<DeleteScheduleEditorModelValue | null>(null);
+const scheduledDeleteAt = computed(() => {
+	if (scheduledNoteDelete.value?.deleteAt) return scheduledNoteDelete.value.deleteAt;
+	else if (scheduledNoteDelete.value?.deleteAfter) return Date.now() + scheduledNoteDelete.value.deleteAfter;
+	return null;
+});
 
 const uploader = useUploader({
 	multiple: true,
@@ -297,12 +323,15 @@ const draftKey = computed((): string => {
 });
 
 const placeholder = computed((): string => {
+	let postTo: string;
+	postTo = '[' + i18n.ts._visibility[visibility.value] + '] ';
+
 	if (renoteTargetNote.value) {
-		return i18n.ts._postForm.quotePlaceholder;
+		return postTo + i18n.ts._postForm.quotePlaceholder;
 	} else if (replyTargetNote.value) {
-		return i18n.ts._postForm.replyPlaceholder;
+		return postTo + i18n.ts._postForm.replyPlaceholder;
 	} else if (targetChannel.value) {
-		return i18n.ts._postForm.channelPlaceholder;
+		return postTo + i18n.ts._postForm.channelPlaceholder;
 	} else {
 		const xs = [
 			i18n.ts._postForm._placeholders.a,
@@ -312,22 +341,28 @@ const placeholder = computed((): string => {
 			i18n.ts._postForm._placeholders.e,
 			i18n.ts._postForm._placeholders.f,
 		];
-		return xs[Math.floor(Math.random() * xs.length)];
+		return postTo + xs[Math.floor(Math.random() * xs.length)];
 	}
 });
 
 const submitText = computed((): string => {
-	return scheduledAt.value != null
-		? i18n.ts.schedule
-		: renoteTargetNote.value
-			? i18n.ts.quote
-			: replyTargetNote.value
-				? i18n.ts.reply
-				: i18n.ts.note;
+	return saveToDraft.value
+		? i18n.ts.draft
+		: scheduledAt.value != null
+			? i18n.ts.schedule
+			: renoteTargetNote.value
+				? i18n.ts.quote
+				: replyTargetNote.value
+					? i18n.ts.reply
+					: props.updateMode
+						? i18n.ts.edit
+						: prefer.s.renameTheButtonInPostFormToNya
+							? i18n.ts.nya
+							: i18n.ts.note;
 });
 
 const submitIcon = computed((): string => {
-	return posted.value ? 'ti ti-check' : scheduledAt.value != null ? 'ti ti-calendar-time' : replyTargetNote.value ? 'ti ti-arrow-back-up' : renoteTargetNote.value ? 'ti ti-quote' : 'ti ti-send';
+	return posted.value ? 'ti ti-check' : scheduledAt.value != null ? 'ti ti-calendar-time' : saveToDraft.value ? 'ti ti-pencil-minus' : replyTargetNote.value ? 'ti ti-arrow-back-up' : renoteTargetNote.value ? 'ti ti-quote' : props.updateMode ? 'ti ti-pencil' : prefer.s.renameTheButtonInPostFormToNya ? 'ti ti-paw-filled' : 'ti ti-send';
 });
 
 const textLength = computed((): number => {
@@ -352,6 +387,7 @@ const canPost = computed((): boolean => {
 			1 <= files.value.length ||
 			1 <= uploader.items.value.length ||
 			poll.value != null ||
+			event.value != null ||
 			renoteTargetNote.value != null ||
 			quoteId.value != null
 		) &&
@@ -369,7 +405,7 @@ const canPost = computed((): boolean => {
 
 // cannot save pure renote as draft
 const canSaveAsServerDraft = computed((): boolean => {
-	return canPost.value && (textLength.value > 0 || files.value.length > 0 || uploader.items.value.length > 0 || poll.value != null);
+	return canPost.value && (textLength.value > 0 || files.value.length > 0 || uploader.items.value.length > 0 || poll.value != null || event.value != null);
 });
 
 const withHashtags = store.model('postFormWithHashtags');
@@ -399,7 +435,7 @@ if (replyTargetNote.value && (replyTargetNote.value.user.username !== $i.usernam
 }
 
 if (replyTargetNote.value && replyTargetNote.value.text != null) {
-	const ast = mfm.parse(replyTargetNote.value.text);
+	const ast = parseMfmCached(replyTargetNote.value.text);
 	const otherHost = replyTargetNote.value.user.host;
 
 	for (const x of extractMentions(ast)) {
@@ -417,10 +453,6 @@ if (replyTargetNote.value && replyTargetNote.value.text != null) {
 
 		text.value += `${mention} `;
 	}
-}
-
-if ($i.isSilenced && visibility.value === 'public') {
-	visibility.value = 'home';
 }
 
 if (targetChannel.value) {
@@ -450,9 +482,7 @@ if (replyTargetNote.value && ['home', 'followers', 'specified'].includes(replyTa
 		}
 
 		if (replyTargetNote.value.userId !== $i.id) {
-			misskeyApi('users/show', { userId: replyTargetNote.value.userId }).then(user => {
-				pushVisibleUser(user);
-			});
+			pushVisibleUser(replyTargetNote.value.user);
 		}
 	}
 }
@@ -473,21 +503,23 @@ function watchForDraft() {
 	watch(text, () => saveDraft());
 	watch(useCw, () => saveDraft());
 	watch(cw, () => saveDraft());
+	watch(disableRightClick, () => saveDraft());
+	watch(saveToDraft, () => saveDraft());
 	watch(poll, () => saveDraft());
+	watch(event, () => saveDraft());
 	watch(files, () => saveDraft(), { deep: true });
 	watch(visibility, () => saveDraft());
 	watch(localOnly, () => saveDraft());
 	watch(quoteId, () => saveDraft());
 	watch(reactionAcceptance, () => saveDraft());
-	watch(replyPolicy, () => saveDraft());
-	watch(quotePolicy, () => saveDraft());
 	watch(scheduledAt, () => saveDraft());
 	watch(scheduledNoteDelete, () => saveDraft());
+	watch(deliveryTargets, () => saveDraft(), { deep: true });
 }
 
 function checkMissingMention() {
 	if (visibility.value === 'specified') {
-		const ast = mfm.parse(text.value);
+		const ast = parseMfmCached(text.value);
 
 		for (const x of extractMentions(ast)) {
 			if (!visibleUsers.value.some(u => (u.username === x.username) && ((u.host === x.host) || (x.host === host && u.host == null)))) {
@@ -504,7 +536,7 @@ function addMissingMention() {
 	if (token === null || posting.value) return;
 	const revision = recipientsRevision;
 	const accountId = postAccountId.value;
-	const ast = mfm.parse(text.value);
+	const ast = parseMfmCached(text.value);
 
 	for (const x of extractMentions(ast)) {
 		if (!visibleUsers.value.some(u => (u.username === x.username) && (u.host === x.host))) {
@@ -512,6 +544,15 @@ function addMissingMention() {
 				if (recipientsRevision === revision && postAccountId.value === accountId) pushVisibleUser(user);
 			});
 		}
+	}
+}
+
+function swapCwText() {
+	if (useCw.value) {
+		// textの一行目を取り出す
+		const temp = text.value.split(/\r?\n/).join(' ');
+		text.value = cw.value ?? '';
+		cw.value = temp;
 	}
 }
 
@@ -524,6 +565,19 @@ function togglePoll() {
 			multiple: false,
 			expiresAt: null,
 			expiredAfter: null,
+		};
+	}
+}
+
+function toggleEvent() {
+	if (event.value) {
+		event.value = null;
+	} else {
+		event.value = {
+			title: '',
+			start: (new Date()).getTime(),
+			end: null,
+			metadata: {} as Record<string, never>,
 		};
 	}
 }
@@ -604,6 +658,7 @@ function setVisibility() {
 	const { dispose } = os.popup(defineAsyncComponent(() => import('@/components/MkVisibilityPicker.vue')), {
 		currentVisibility: visibility.value,
 		isSilenced: postingAccount.value.isSilenced,
+		noteVisibilityLimit: postingAccount.value.noteVisibilityLimit ?? 'none',
 		anchorElement: visibilityButton.value,
 		...(replyTargetNote.value ? { isReplyVisibilitySpecified: replyTargetNote.value.visibility === 'specified' } : {}),
 	}, {
@@ -633,9 +688,8 @@ async function toggleLocalOnly() {
 			text: i18n.ts.disableFederationConfirmWarn,
 			actions: [
 				{
-					value: 'yes' as const,
+					value: 'ok' as const,
 					text: i18n.ts.disableFederationOk,
-					primary: true,
 				},
 				{
 					value: 'neverShow' as const,
@@ -643,13 +697,15 @@ async function toggleLocalOnly() {
 					danger: true,
 				},
 				{
-					value: 'no' as const,
+					value: 'cancel' as const,
 					text: i18n.ts.cancel,
+					primary: true,
 				},
 			],
 		});
+
 		if (confirm.canceled) return;
-		if (confirm.result === 'no') return;
+		if (confirm.result === 'cancel') return;
 
 		if (confirm.result === 'neverShow') {
 			miLocalStorage.setItem('neverShowLocalOnlyInfo', 'true');
@@ -676,35 +732,6 @@ async function toggleReactionAcceptance() {
 	});
 	if (select.canceled) return;
 	reactionAcceptance.value = select.result;
-}
-
-// arti: reply / quote policy pickers
-function replyPolicyLabel(v: ReplyPolicy): string {
-	return v == null ? i18n.ts._interactionPolicy.everyone : i18n.ts._interactionPolicy[v];
-}
-
-function quotePolicyLabel(v: QuotePolicy): string {
-	return v == null ? i18n.ts._interactionPolicy.everyone : i18n.ts._interactionPolicy[v];
-}
-
-async function selectReplyPolicy() {
-	const select = await os.select({
-		title: i18n.ts._interactionPolicy.replyPolicy,
-		items: ([null, 'followers', 'following', 'mentioned', 'nobody'] as const).map(v => ({ value: v, label: replyPolicyLabel(v) })),
-		default: replyPolicy.value,
-	});
-	if (select.canceled) return;
-	replyPolicy.value = select.result;
-}
-
-async function selectQuotePolicy() {
-	const select = await os.select({
-		title: i18n.ts._interactionPolicy.quotePolicy,
-		items: ([null, 'followers', 'nobody'] as const).map(v => ({ value: v, label: quotePolicyLabel(v) })),
-		default: quotePolicy.value,
-	});
-	if (select.canceled) return;
-	quotePolicy.value = select.result;
 }
 
 //#region その他の設定メニューpopup
@@ -749,21 +776,13 @@ function showOtherSettings() {
 		action: () => {
 			toggleReactionAcceptance();
 		},
-	}, ...(noteId.value == null ? [{
-		icon: 'ti ti-message-circle-cog',
-		text: i18n.ts._interactionPolicy.replyPolicy,
-		caption: replyPolicyLabel(replyPolicy.value),
+	}, ...(!props.updateMode ? [{
+		icon: 'ti ti-truck-delivery',
+		text: i18n.ts._deliveryTargetControl.deliveryTargetControl,
 		action: () => {
-			selectReplyPolicy();
+			toggleDeliveryTargets();
 		},
-	}, {
-		icon: 'ti ti-quote',
-		text: i18n.ts._interactionPolicy.quotePolicy,
-		caption: quotePolicyLabel(quotePolicy.value),
-		action: () => {
-			selectQuotePolicy();
-		},
-	}] : []), { type: 'divider' }, {
+	}] : []), { type: 'divider' }, /*{
 		type: 'button',
 		text: i18n.ts._drafts.saveToDraft,
 		icon: 'ti ti-cloud-upload',
@@ -774,16 +793,9 @@ function showOtherSettings() {
 					text: i18n.ts._drafts.cannotCreateDraft,
 				});
 			}
-			const account = getUploadAccount();
-			if (account === null) return;
-			posting.value = true;
-			try {
-				if (await uploadFiles(account)) await saveServerDraft(account.id, account.token, false);
-			} finally {
-				posting.value = false;
-			}
+			saveServerDraft();
 		},
-	}, ...((postAccount.value ?? $i).policies.scheduledNoteLimit > 0 ? [{
+	}, */...((postAccount.value ?? $i).policies.scheduledNoteLimit > 0 ? [{
 		icon: 'ti ti-calendar-time',
 		text: i18n.ts.schedulePost + '...',
 		action: () => {
@@ -796,10 +808,26 @@ function showOtherSettings() {
 			toggleScheduledNoteDelete();
 		},
 	}, { type: 'divider' }, {
-		type: 'switch',
+		icon: 'ti ti-help-circle',
+		text: i18n.ts._mfc.cheatSheet,
+		action: () => {
+			openMfmCheatSheet();
+		},
+	}, { type: 'divider' }, {
+		type: 'parent',
 		icon: 'ti ti-eye',
 		text: i18n.ts.preview,
-		ref: showPreview,
+		children: [{
+			type: 'switch',
+			text: i18n.ts.previewNoteText,
+			icon: 'ti ti-eye',
+			ref: showPreview,
+		}, {
+			type: 'switch',
+			text: i18n.ts.previewNoteProfile,
+			icon: 'ti ti-user-circle',
+			ref: showProfilePreview,
+		}],
 	}, {
 		icon: 'ti ti-trash',
 		text: i18n.ts.reset,
@@ -819,7 +847,7 @@ function showOtherSettings() {
 }
 //#endregion
 
-function pushVisibleUser(user: Misskey.entities.UserDetailed) {
+function pushVisibleUser(user: Misskey.entities.UserLite) {
 	if (!visibleUsers.value.some(u => u.username === user.username && u.host === user.host)) {
 		visibleUsers.value.push(user);
 	}
@@ -857,22 +885,37 @@ function removeVisibleUser(id: string) {
 	visibleUsers.value = visibleUsers.value.filter(u => u.id !== id);
 }
 
-function clear() {
+function clear(keepCw = false) {
 	recipientsRevision++;
 	serverDraft.value = null;
 	unavailableRecipientIds.value = [];
 	text.value = '';
-	cw.value = null;
+	if (!keepCw) cw.value = null;
 	files.value = [];
 	poll.value = null;
+	event.value = null;
 	quoteId.value = null;
 	scheduledAt.value = null;
 	scheduledNoteDelete.value = null;
+	saveToDraft.value = false;
+	disableRightClick.value = false;
+	deliveryTargets.value = null;
 	uploader.reset();
 }
 
 function onKeydown(ev: KeyboardEvent) {
-	if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey) && canPost.value) post();
+	if (prefer.s.useEnterToSend && !ev.shiftKey) {
+		if (ev.key === 'Enter' && canPost.value) post();
+	} else {
+		if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey) && canPost.value) post();
+	}
+
+	if (prefer.s.postFormVisibilityHotkey && !props.updateMode) {
+		if (ev.ctrlKey && ev.shiftKey && !targetChannel.value) {
+			visibility.value = nextNoteVisibility(visibility.value, postingAccount.value.noteVisibilityLimit ?? 'none', postingAccount.value.isSilenced, replyTargetNote.value?.visibility === 'specified');
+		}
+		if ((ev.ctrlKey || ev.metaKey) && ev.altKey) localOnly.value = !localOnly.value;
+	}
 
 	// justEndedComposition.value is for Safari, which keyDown occurs after compositionend.
 	// ev.isComposing is for another browsers.
@@ -1031,19 +1074,21 @@ function saveDraft() {
 			text: text.value,
 			useCw: useCw.value,
 			cw: cw.value,
+			disableRightClick: disableRightClick.value,
+			saveToDraft: saveToDraft.value,
 			visibility: visibility.value,
 			localOnly: localOnly.value,
 			files: files.value,
 			attachmentAccountId: attachmentAccountId.value,
 			postAccountId: postAccountId.value,
 			poll: poll.value,
+			event: event.value,
 			visibleUserIds: [...new Set([...visibleUsers.value.map(x => x.id), ...unavailableRecipientIds.value])],
 			quoteId: quoteId.value,
 			reactionAcceptance: reactionAcceptance.value,
-			replyPolicy: replyPolicy.value,
-			quotePolicy: quotePolicy.value,
 			scheduledAt: scheduledAt.value,
 			scheduledNoteDelete: scheduledNoteDelete.value,
+			deliveryTargets: deliveryTargets.value,
 		},
 	};
 
@@ -1069,31 +1114,35 @@ async function saveServerDraft(accountId: string, token: string | undefined, isA
 			...(draftId == null ? {} : { draftId }),
 			text: text.value,
 			cw: useCw.value ? cw.value || null : null,
+			disableRightClick: disableRightClick.value,
 			visibility: visibility.value,
 			localOnly: localOnly.value,
 			hashtag: hashtags.value,
 			fileIds: files.value.map(f => f.id),
 			poll: poll.value,
+			event: event.value,
 			visibleUserIds: visibleUsers.value.map(x => x.id),
 			renoteId: renoteTargetNote.value ? renoteTargetNote.value.id : quoteId.value ? quoteId.value : null,
 			replyId: replyTargetNote.value ? replyTargetNote.value.id : null,
 			channelId: targetChannel.value ? targetChannel.value.id : null,
 			reactionAcceptance: reactionAcceptance.value,
-			replyPolicy: replyPolicy.value,
-			quotePolicy: quotePolicy.value,
 			scheduledAt: scheduledAt.value,
 			isActuallyScheduled: isActuallyScheduled,
 			scheduledDelete: scheduledNoteDelete.value,
+			deliveryTargets: deliveryTargets.value,
 		}, token);
 	} catch (err) {
 		void os.apiErrorDialog(endpoint, err as Misskey.api.APIError);
 		return;
 	}
 
+	if (isActuallyScheduled) os.toast(i18n.ts.createSchedulePost, 'scheduled');
+	else os.toast(i18n.ts.noteDrafted, 'drafted');
 	clear();
 	await nextTick();
 	if (!props.instant) deleteDraft();
 	emit('posted');
+	if (isActuallyScheduled) sound.playMisskeySfx('noteSchedulePost');
 }
 
 function isAnnoying(text: string): boolean {
@@ -1152,12 +1201,50 @@ async function submitPost(account: UploadAccount, ev?: PointerEvent) {
 	}
 
 	const scheduled = scheduledAt.value != null;
-	if (scheduled) {
-		if (await uploadFiles(account)) await saveServerDraft(accountId, token, true);
+	if (scheduled || saveToDraft.value) {
+		if (await uploadFiles(account)) await saveServerDraft(accountId, token, scheduled);
 		return;
 	}
 
-	if (props.mock) return;
+	if (useCw.value && (cw.value == null || cw.value.trim() === '')) {
+		os.alert({
+			type: 'error',
+			text: i18n.ts.cwNotationRequired,
+		});
+		return;
+	}
+
+	if (prefer.s.showNoAltTextWarning && files.value.some((f) => f.comment == null || f.comment.length === 0)) {
+		const confirm = await os.actions({
+			type: 'warning',
+			title: i18n.ts.showNoAltWarning,
+			text: i18n.ts._altWarning.noAltWarning,
+			caption: i18n.ts._altWarning.noAltWarningDescription,
+			actions: [
+				{
+					value: 'ok' as const,
+					text: i18n.ts.thisPostMayBeAnnoyingIgnore,
+				},
+				{
+					value: 'neverShow' as const,
+					text: `${i18n.ts.thisPostMayBeAnnoyingIgnore} (${i18n.ts.neverShow})`,
+					danger: true,
+				},
+				{
+					value: 'cancel' as const,
+					text: i18n.ts.goBack,
+					primary: true,
+				},
+			],
+		});
+
+		if (confirm.canceled) return;
+		if (confirm.result === 'cancel') return;
+
+		if (confirm.result === 'neverShow') {
+			prefer.commit('showNoAltTextWarning', false);
+		}
+	}
 
 	if (visibility.value === 'public' && (
 		(useCw.value && cw.value != null && cw.value.trim() !== '' && isAnnoying(cw.value)) || // CWが迷惑になる場合
@@ -1189,20 +1276,23 @@ async function submitPost(account: UploadAccount, ev?: PointerEvent) {
 	if (!(await uploadFiles(account))) return;
 
 	let postData = {
-		noteId: noteId.value,
 		text: text.value === '' ? null : text.value,
 		fileIds: files.value.length > 0 ? files.value.map(f => f.id) : undefined,
 		replyId: replyTargetNote.value ? replyTargetNote.value.id : undefined,
 		renoteId: renoteTargetNote.value ? renoteTargetNote.value.id : quoteId.value ? quoteId.value : undefined,
 		channelId: targetChannel.value ? targetChannel.value.id : undefined,
 		poll: poll.value,
+		event: event.value,
 		cw: useCw.value ? cw.value ?? '' : null,
-		localOnly: visibility.value === 'specified' ? false : localOnly.value,
-		visibility: visibility.value,
-		visibleUserIds: visibility.value === 'specified' ? visibleUsers.value.map(u => u.id) : undefined,
+		localOnly: props.updateMode ? undefined : (visibility.value === 'specified' ? false : localOnly.value),
+		// notes/update の visibility はモデレーターによる公開範囲変更専用なので、編集時は送らない
+		visibility: props.updateMode ? undefined : visibility.value,
+		visibleUserIds: props.updateMode ? undefined : (visibility.value === 'specified' ? visibleUsers.value.map(u => u.id) : undefined),
 		reactionAcceptance: reactionAcceptance.value,
-		...(noteId.value == null ? { replyPolicy: replyPolicy.value, quotePolicy: quotePolicy.value } : {}),
+		disableRightClick: disableRightClick.value,
+		noteId: props.updateMode ? props.initialNote?.id : undefined,
 		scheduledDelete: scheduledNoteDelete.value,
+		deliveryTargets: props.updateMode ? undefined : deliveryTargets.value,
 	};
 
 	if (withHashtags.value && hashtags.value && hashtags.value.trim() !== '') {
@@ -1235,38 +1325,28 @@ async function submitPost(account: UploadAccount, ev?: PointerEvent) {
 	const draft = serverDraft.value;
 	const draftId = draft?.accountId === accountId ? draft.id : null;
 
-	const request = (props.updateMode
-		? misskeyApi('notes/update', postData as unknown as Misskey.entities.NotesUpdateRequest, token).then(res => ({ updatedNote: res.updatedNote, createdNote: null }))
-		: misskeyApi('notes/create', postData, token).then(res => ({ updatedNote: null, createdNote: res.createdNote }))
-	).then((res) => {
+	const request = misskeyApi(props.updateMode ? 'notes/update' : 'notes/create', postData, token).then((res) => {
 		if (props.freezeAfterPosted) {
 			posted.value = true;
 		} else {
-			clear();
+			clear(prefer.s.keepCw && useCw.value);
 		}
 
-		if (res.updatedNote != null) {
-			// Emit noteUpdated event with the updated note details
-			globalEvents.emit('noteUpdated', {
-				id: res.updatedNote.id,
-				cw: res.updatedNote.cw,
-				text: res.updatedNote.text,
-				visibility: res.updatedNote.visibility,
-				updatedAt: res.updatedNote.updatedAt,
-				files: res.updatedNote.files,
-				fileIds: res.updatedNote.fileIds,
-				poll: res.updatedNote.poll,
-				deleteAt: res.updatedNote.deleteAt,
-			});
-		} else if (res.createdNote != null) {
-			globalEvents.emit('notePosted', res.createdNote);
+		if (res && typeof res === 'object' && 'createdNote' in res) {
+			globalEvents.emit('notePosted', res.createdNote as Misskey.entities.Note);
 		}
 
 		nextTick(() => {
 			deleteDraft();
 			emit('posted');
+
+			if (replyTargetNote.value) os.toast(i18n.ts.replied, 'reply');
+			else if (renoteTargetNote.value) os.toast(i18n.ts.quoted, 'quote');
+			else if (props.updateMode) os.toast(i18n.ts.noteEdited, 'edited');
+			else os.toast(i18n.ts.posted, 'posted');
+
 			if (postData.text && postData.text !== '') {
-				const hashtags_ = mfm.parse(postData.text).map(x => x.type === 'hashtag' && x.props.hashtag).filter(x => x) as string[];
+				const hashtags_ = parseMfmCached(postData.text).map(x => x.type === 'hashtag' && x.props.hashtag).filter(x => x) as string[];
 				const history = JSON.parse(miLocalStorage.getItem('hashtags') ?? '[]') as string[];
 				miLocalStorage.setItem('hashtags', JSON.stringify(unique(hashtags_.concat(history))));
 			}
@@ -1277,10 +1357,12 @@ async function submitPost(account: UploadAccount, ev?: PointerEvent) {
 				claimAchievement('notes1');
 			}
 
+			poll.value = null;
+
 			const text = postData.text ?? '';
 			const lowerCase = text.toLowerCase();
-			if ((lowerCase.includes('love') || lowerCase.includes('❤')) && lowerCase.includes('misskey')) {
-				claimAchievement('iLoveMisskey');
+			if ((lowerCase.includes('love') || lowerCase.includes('❤')) && lowerCase.includes('cherrypick')) {
+				claimAchievement('iLoveCherryPick');
 			}
 			if ([
 				'https://youtu.be/Efrlqw8ytg4',
@@ -1321,9 +1403,12 @@ async function submitPost(account: UploadAccount, ev?: PointerEvent) {
 	}).catch(err => {
 		os.alert({
 			type: 'error',
-			text: err.message + '\n' + (err as any).id,
+			text: `${err.message}\n${(err as any).id}`,
 		});
 	});
+	if (textareaEl.value) textareaEl.value.style.height = '140px';
+	if (props.updateMode) sound.playMisskeySfx('noteEdited');
+	haptic();
 	await request;
 }
 
@@ -1381,15 +1466,10 @@ async function insertMfmFunction(ev: PointerEvent) {
 	mfmFunctionPicker(
 		ev.currentTarget ?? ev.target,
 		(tag) => {
-			if (pos === posEnd) {
-				text.value = `${text.value.substring(0, pos)}$[${tag} ]${text.value.substring(pos)}`;
-				pos += tag.length + 3;
-				posEnd = pos;
-			} else {
-				text.value = `${text.value.substring(0, pos)}$[${tag} ${text.value.substring(pos, posEnd)}]${text.value.substring(posEnd)}`;
-				pos += tag.length + 3;
-				posEnd = pos;
-			}
+			const inserted = insertMfmTag(text.value, pos, posEnd, tag);
+			text.value = inserted.text;
+			pos = inserted.start;
+			posEnd = inserted.end;
 		},
 		() => {
 			nextTick(() => {
@@ -1416,6 +1496,14 @@ function showActions(ev: PointerEvent) {
 			});
 		},
 	})), ev.currentTarget ?? ev.target);
+}
+
+async function openMfmCheatSheet() {
+	const { dispose } = os.popup(defineAsyncComponent(() => import('@/components/MkMfmCheatSheetDialog.vue')), {}, {
+		closed: () => {
+			dispose();
+		},
+	});
 }
 
 async function openAccountMenu(ev: PointerEvent) {
@@ -1446,6 +1534,7 @@ async function openAccountMenu(ev: PointerEvent) {
 				text.value = draft.text ?? '';
 				useCw.value = draft.cw != null;
 				cw.value = draft.cw ?? null;
+				disableRightClick.value = draft.disableRightClick ?? false;
 				visibility.value = draft.visibility;
 				localOnly.value = draft.localOnly ?? false;
 				files.value = draft.files ?? [];
@@ -1455,23 +1544,29 @@ async function openAccountMenu(ev: PointerEvent) {
 				unavailableRecipientIds.value = unavailableIds;
 				hashtags.value = draft.hashtag ?? '';
 				if (draft.hashtag) withHashtags.value = true;
+				scheduledNoteDelete.value = draft.deleteAt ? {
+					deleteAt: new Date(draft.deleteAt).getTime(),
+					deleteAfter: null,
+				} : null;
 				poll.value = draft.poll ? {
 					choices: draft.poll.choices,
 					multiple: draft.poll.multiple,
 					expiresAt: draft.poll.expiresAt ? new Date(draft.poll.expiresAt).getTime() : null,
 					expiredAfter: draft.poll.expiredAfter ?? null,
 				} : null;
+				event.value = draft.event ? {
+					title: draft.event.title,
+					start: typeof draft.event.start === 'string' ? new Date(draft.event.start).getTime() : draft.event.start,
+					end: typeof draft.event.end === 'string' ? new Date(draft.event.end).getTime() : draft.event.end,
+					metadata: draft.event.metadata,
+				} : null;
 				quoteId.value = draft.renoteId ?? null;
 				renoteTargetNote.value = draft.renote;
 				replyTargetNote.value = draft.reply;
 				reactionAcceptance.value = draft.reactionAcceptance;
-				replyPolicy.value = draft.replyPolicy ?? null;
-				quotePolicy.value = draft.quotePolicy ?? null;
 				scheduledAt.value = draft.scheduledAt ?? null;
-				scheduledNoteDelete.value = draft.deleteAt ? {
-					deleteAt: new Date(draft.deleteAt).getTime(),
-					deleteAfter: null,
-				} : null;
+				deliveryTargets.value = draft.deliveryTargets ? { mode: draft.deliveryTargets.mode, hosts: draft.deliveryTargets.hosts ?? [] } : null;
+
 				serverDraft.value = { id: draft.id, accountId: account.id };
 			},
 			cancel: () => {
@@ -1495,7 +1590,7 @@ async function openAccountMenu(ev: PointerEvent) {
 			}
 			recipientsRevision++;
 			postAccount.value = account.id === $i.id ? null : account;
-			if (text.value || files.value.length > 0 || poll.value) saveDraft();
+			if (text.value || files.value.length > 0 || poll.value || event.value) saveDraft();
 		},
 	});
 
@@ -1540,26 +1635,11 @@ function cancelSchedule() {
 	scheduledAt.value = null;
 }
 
-function toggleScheduledNoteDelete() {
-	if (scheduledNoteDelete.value) {
-		scheduledNoteDelete.value = null;
-	} else {
-		scheduledNoteDelete.value = {
-			deleteAt: null,
-			deleteAfter: null,
-		};
-	}
-}
-
-function cancelScheduleDelete() {
-	scheduledNoteDelete.value = null;
-}
-
 function showTour() {
+	const visibilityElement = visibilityButton.value;
 	if (textareaEl.value == null ||
 		footerEl.value == null ||
 		accountMenuEl.value == null ||
-		visibilityButton.value == null ||
 		otherSettingsButton.value == null ||
 		submitButtonEl.value == null) {
 		return;
@@ -1577,11 +1657,11 @@ function showTour() {
 		element: accountMenuEl.value,
 		title: i18n.ts._postForm._howToUse.account_title,
 		description: i18n.ts._postForm._howToUse.account_description,
-	}, {
-		element: visibilityButton.value,
+	}, ...(visibilityElement != null ? [{
+		element: visibilityElement,
 		title: i18n.ts._postForm._howToUse.visibility_title,
 		description: i18n.ts._postForm._howToUse.visibility_description,
-	}, {
+	}] : []), {
 		element: otherSettingsButton.value,
 		title: i18n.ts._postForm._howToUse.menu_title,
 		description: i18n.ts._postForm._howToUse.menu_description,
@@ -1592,6 +1672,55 @@ function showTour() {
 	}]).then(() => {
 		closeTip('postForm');
 	});
+}
+
+function toggleScheduledNoteDelete() {
+	if (scheduledNoteDelete.value) {
+		scheduledNoteDelete.value = null;
+	} else {
+		scheduledNoteDelete.value = {
+			deleteAt: null,
+			deleteAfter: null,
+		};
+	}
+}
+
+function cancelScheduleDelete() {
+	scheduledNoteDelete.value = null;
+}
+
+function showPostMenu(ev: MouseEvent) {
+	const menuItems: MenuItem[] = [];
+
+	if ((postAccount.value ?? $i).policies.noteDraftLimit > 0) {
+		menuItems.push({
+			type: 'switch',
+			text: i18n.ts._drafts.saveToDraft,
+			icon: 'ti ti-pencil-minus',
+			ref: saveToDraft,
+		});
+	}
+
+	menuItems.push({ type: 'divider' }, {
+		type: 'switch',
+		text: i18n.ts.disableRightClick,
+		icon: 'ti ti-mouse-off',
+		ref: disableRightClick,
+		disabled: files.value.length < 1,
+	});
+
+	os.popupMenu(menuItems, ev.currentTarget ?? ev.target);
+}
+
+function toggleDeliveryTargets() {
+	if (deliveryTargets.value) {
+		deliveryTargets.value = null;
+	} else {
+		deliveryTargets.value = {
+			mode: 'include',
+			hosts: [],
+		};
+	}
 }
 
 onMounted(() => {
@@ -1638,6 +1767,8 @@ onMounted(() => {
 				text.value = draft.data.text;
 				useCw.value = draft.data.useCw;
 				cw.value = draft.data.cw;
+				disableRightClick.value = draft.data.disableRightClick ?? false;
+				saveToDraft.value = draft.data.saveToDraft ?? false;
 				visibility.value = draft.data.visibility;
 				localOnly.value = draft.data.localOnly;
 				files.value = restoredFiles;
@@ -1649,19 +1780,20 @@ onMounted(() => {
 				if (draft.data.poll) {
 					poll.value = draft.data.poll;
 				}
+				if (draft.data.event) {
+					event.value = draft.data.event;
+				}
 				quoteId.value = draft.data.quoteId;
 				reactionAcceptance.value = draft.data.reactionAcceptance;
-				replyPolicy.value = draft.data.replyPolicy ?? null;
-				quotePolicy.value = draft.data.quotePolicy ?? null;
 				scheduledAt.value = draft.data.scheduledAt ?? null;
 				scheduledNoteDelete.value = draft.data.scheduledNoteDelete ?? null;
+				deliveryTargets.value = draft.data.deliveryTargets ?? null;
 			}
 		}
 
 		// 削除して編集
 		if (props.initialNote) {
 			const init = props.initialNote;
-			noteId.value = init.id;
 			text.value = init.text ? init.text : '';
 			useCw.value = init.cw != null;
 			cw.value = init.cw ?? null;
@@ -1677,6 +1809,20 @@ onMounted(() => {
 					expiredAfter: null,
 				};
 			}
+			if (init.event) {
+				const startValue = typeof init.event.start === 'string'
+					? (new Date(init.event.start)).getTime()
+					: init.event.start;
+				const endValue = typeof init.event.end === 'string'
+					? (new Date(init.event.end)).getTime()
+					: init.event.end;
+				event.value = {
+					title: init.event.title,
+					start: startValue,
+					end: endValue,
+					metadata: init.event.metadata,
+				};
+			}
 			if (init.visibleUserIds) {
 				const revision = recipientsRevision;
 				misskeyApi('users/show', { userIds: init.visibleUserIds }).then(users => {
@@ -1686,12 +1832,15 @@ onMounted(() => {
 			}
 			quoteId.value = renoteTargetNote.value ? renoteTargetNote.value.id : null;
 			reactionAcceptance.value = init.reactionAcceptance;
+			disableRightClick.value = init.disableRightClick != null;
+			saveToDraft.value = false;
 			if (init.deleteAt) {
 				scheduledNoteDelete.value = {
-					deleteAt: new Date(init.deleteAt).getTime(),
+					deleteAt: init.deleteAt ? (new Date(init.deleteAt)).getTime() : null,
 					deleteAfter: null,
 				};
 			}
+			deliveryTargets.value = init.deliveryTargets ? { mode: init.deliveryTargets.mode, hosts: init.deliveryTargets.hosts ?? [] } : null;
 		}
 
 		nextTick(() => watchForDraft());
@@ -1745,6 +1894,7 @@ defineExpose({
 	display: flex;
 	flex-wrap: nowrap;
 	gap: 4px;
+	padding: 8px 12px;
 }
 
 .headerLeft {
@@ -1764,8 +1914,13 @@ defineExpose({
 	display: block;
 	width: 28px;
 	height: 28px;
-	margin: auto;
+	margin: auto 0;
 	object-fit: cover;
+	border-radius: 100%;
+
+	&.square {
+		border-radius: 20%;
+	}
 }
 
 .headerRight {
@@ -1781,9 +1936,12 @@ defineExpose({
 }
 
 .submit {
+	display: flex;
 	margin: 12px 12px 12px 6px;
 	vertical-align: bottom;
+}
 
+.submitButton {
 	&:focus-visible {
 		outline: none;
 
@@ -1802,14 +1960,16 @@ defineExpose({
 	}
 
 	&:not(:disabled):hover {
-		> .submitInner {
-			background: linear-gradient(90deg, hsl(from var(--MI_THEME-accent) h s calc(l + 5)), hsl(from var(--MI_THEME-accent) h s calc(l + 5)));
+		> .submitInner, .submitInnerMenu {
+			// background: linear-gradient(90deg, hsl(from var(--MI_THEME-accent) h s calc(l + 5)), hsl(from var(--MI_THEME-accent) h s calc(l + 5)));
+			background: hsl(from var(--MI_THEME-accent) h s calc(l + 5));
 		}
 	}
 
 	&:not(:disabled):active {
-		> .submitInner {
-			background: linear-gradient(90deg, hsl(from var(--MI_THEME-accent) h s calc(l + 5)), hsl(from var(--MI_THEME-accent) h s calc(l + 5)));
+		> .submitInner, .submitInnerMenu {
+			// background: linear-gradient(90deg, hsl(from var(--MI_THEME-accent) h s calc(l + 5)), hsl(from var(--MI_THEME-accent) h s calc(l + 5)));
+			background: hsl(from var(--MI_THEME-accent) h s calc(l + 5));
 		}
 	}
 }
@@ -1824,15 +1984,22 @@ defineExpose({
 	pointer-events: none;
 }
 
-.submitInner {
+.submitInner, .submitInnerMenu {
 	padding: 0 12px;
 	line-height: 34px;
 	font-weight: bold;
-	border-radius: 6px;
+	border-radius: 6px 0 0 6px;
 	min-width: 90px;
 	box-sizing: border-box;
 	color: var(--MI_THEME-fgOnAccent);
-	background: linear-gradient(90deg, var(--MI_THEME-buttonGradateA), var(--MI_THEME-buttonGradateB));
+	// background: linear-gradient(90deg, var(--MI_THEME-buttonGradateA), var(--MI_THEME-buttonGradateB));
+	background: var(--MI_THEME-accent);
+}
+
+.submitInnerMenu {
+	padding: initial;
+	border-radius: 0 6px 6px 0;
+	min-width: 0;
 }
 
 .headerRightItem {
@@ -1871,9 +2038,18 @@ defineExpose({
 }
 //#endregion
 
+.cwSwapButton {
+	margin-left: 8px;
+	padding: 8px;
+	border-radius: 6px;
+	&:hover {
+		background: var(--X4);
+	}
+}
+
 .preview {
-	padding: 16px 20px 0 20px;
-	min-height: 75px;
+	padding: 16px 20px;
+	// min-height: 75px;
 	max-height: 150px;
 	overflow: auto;
 	background-size: auto auto;
@@ -1888,16 +2064,29 @@ html[data-color-scheme=light] .preview {
 }
 
 .targetNote {
-	padding: 0 20px 16px 20px;
+	padding: 0 30px 16px 30px;
 }
 
 .withQuote {
-	margin: 0 0 8px 0;
+	display: flex;
+	align-items: center;
+	gap: .2em;
+	margin-inline: 30px;
+	margin-bottom: 12px;
 	color: var(--MI_THEME-accent);
+
+	i {
+		display: flex;
+	}
+
+	button {
+		display: flex;
+		padding: 0;
+	}
 }
 
 .toSpecified {
-	padding: 6px 24px;
+	padding: 6px 30px;
 	margin-bottom: 8px;
 	overflow: auto;
 	white-space: nowrap;
@@ -1933,7 +2122,7 @@ html[data-color-scheme=light] .preview {
 .text {
 	display: block;
 	box-sizing: border-box;
-	padding: 0 24px;
+	padding: 0 30px;
 	margin: 0;
 	width: 100%;
 	font-size: 110%;
@@ -1953,6 +2142,7 @@ html[data-color-scheme=light] .preview {
 }
 
 .cwOuter {
+	display: flex;
 	width: 100%;
 	position: relative;
 }
@@ -2000,7 +2190,7 @@ html[data-color-scheme=light] .preview {
 	max-width: 100%;
 	min-width: 100%;
 	width: 100%;
-	min-height: 90px;
+	min-height: 140px;
 	max-height: 500px;
 	field-sizing: content;
 }
@@ -2030,9 +2220,17 @@ html[data-color-scheme=light] .preview {
 .footerLeft {
 	flex: 1;
 	display: grid;
-	grid-auto-flow: row;
+	grid-auto-flow: column;
 	grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
 	grid-auto-rows: 40px;
+	overflow: scroll;
+	max-width: 85%;
+	-ms-overflow-style: none;
+	scrollbar-width: none;
+
+	.scroll::-webkit-scrollbar {
+		display: none;
+	}
 }
 
 .footerRight {
@@ -2068,6 +2266,10 @@ html[data-color-scheme=light] .preview {
 }
 
 @container (max-width: 500px) {
+	.header {
+		padding: 4px;
+	}
+
 	.headerRight {
 		font-size: .9em;
 	}
@@ -2085,24 +2287,47 @@ html[data-color-scheme=light] .preview {
 	}
 
 	.toSpecified {
-		padding: 6px 16px;
+		padding: 6px 22px;
 	}
 
 	.preview {
-		padding: 16px 14px 0 14px;
+		padding: 16px 14px;
 	}
-	.cw,
-	.hashtags,
-	.text {
-		padding: 0 16px;
+
+	.withQuote {
+		margin-inline: 22px;
+	}
+
+	// .cw,
+	// .hashtags,
+	// .text {
+		// padding: 0 16px;
+	// }
+
+	.cw {
+		padding: 0 22px 8px;
+	}
+
+	.hashtags {
+		padding: 8px 22px;
 	}
 
 	.text {
-		min-height: 80px;
+		min-height: 120px;
+		padding: 0 22px;
 	}
 
 	.footer {
 		padding: 0 8px 8px 8px;
+	}
+
+	.footerLeft {
+		grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+		padding-left: 2px;
+	}
+
+	.footerRight {
+		grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
 	}
 }
 
@@ -2111,17 +2336,8 @@ html[data-color-scheme=light] .preview {
 		font-size: 0.9em;
 	}
 
-	.footerLeft {
-		grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
-	}
-
-	.footerRight {
-		grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
-	}
-
 	.headerRight {
 		gap: 0;
 	}
-
 }
 </style>

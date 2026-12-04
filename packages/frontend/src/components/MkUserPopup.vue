@@ -11,13 +11,13 @@ SPDX-License-Identifier: AGPL-3.0-only
 	:leaveToClass="prefer.s.animation ? $style.transition_popup_leaveTo : ''"
 	appear @afterLeave="emit('closed')"
 >
-	<div v-if="showing" :class="$style.root" class="_popup _shadow" :style="{ zIndex, top: top + 'px', left: left + 'px' }" @mouseover="() => { emit('mouseover'); }" @mouseleave="() => { emit('mouseleave'); }">
+	<div v-if="showing" :class="[$style.root, { _popup: !prefer.s.useBlurEffect || !prefer.s.useBlurEffectForModal || !prefer.s.removeModalBgColorForBlur, _popupAcrylic: prefer.s.useBlurEffect && prefer.s.useBlurEffectForModal && prefer.s.removeModalBgColorForBlur }]" class="_shadow" :style="{ zIndex, top: top + 'px', left: left + 'px' }" @mouseover="() => { emit('mouseover'); }" @mouseleave="() => { emit('mouseleave'); }">
 		<MkError v-if="error" @retry="fetchUser()"/>
 		<div v-else-if="user != null">
 			<div :class="$style.banner" :style="user.bannerUrl ? { backgroundImage: `url(${prefer.s.disableShowingAnimatedImages ? getStaticImageUrl(user.bannerUrl) : user.bannerUrl})` } : ''">
 				<span v-if="$i && $i.id != user.id && user.isFollowed" :class="$style.followed">{{ i18n.ts.followsYou }}</span>
 			</div>
-			<svg viewBox="0 0 128 128" :class="$style.avatarBack">
+			<svg v-if="(!prefer.s.setFederationAvatarShape && !prefer.s.squareAvatars) || (prefer.s.setFederationAvatarShape && !user.setFederationAvatarShape && !prefer.s.squareAvatars) || (prefer.s.setFederationAvatarShape && user.setFederationAvatarShape && !user.isSquareAvatars)" viewBox="0 0 128 128" :class="$style.avatarBack">
 				<g transform="matrix(1.6,0,0,1.6,-38.4,-51.2)">
 					<path d="M64,32C81.661,32 96,46.339 96,64C95.891,72.184 104,72 104,72C104,72 74.096,80 64,80C52.755,80 24,72 24,72C24,72 31.854,72.018 32,64C32,46.339 46.339,32 64,32Z" style="fill: var(--MI_THEME-popup);"/>
 				</g>
@@ -28,6 +28,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<div :class="$style.title">
 				<MkA :class="$style.name" :to="userPage(user)"><MkUserName :user="user" :nowrap="false"/></MkA>
 				<div :class="$style.username"><MkAcct :user="user"/></div>
+				<div v-if="('isAdmin' in user && user.isAdmin) || user.isLocked || user.isBot || ('isProxy' in user && user.isProxy)" style="margin-top: 4px;">
+					<span v-if="'isAdmin' in user && user.isAdmin" v-tooltip="i18n.ts.administrator" style="color: var(--MI_THEME-badge);"><i class="ti ti-shield"></i></span>
+					<span v-if="user.isLocked" v-tooltip="i18n.ts.makeFollowManuallyApprove"><i class="ti ti-lock"></i></span>
+					<span v-if="user.isBot"><i class="ti ti-robot"></i></span>
+					<span v-if="'isProxy' in user && user.isProxy" v-tooltip="i18n.ts.proxyAccount"><i class="ti ti-ghost"></i></span>
+				</div>
 			</div>
 			<div :class="$style.description">
 				<Mfm v-if="user.description" :class="$style.mfm" :text="user.description" :author="user"/>
@@ -36,19 +42,20 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<div :class="$style.status">
 				<MkA :class="$style.statusItem" :to="userPage(user, 'notes')">
 					<div :class="$style.statusItemLabel">{{ i18n.ts.notes }}</div>
-					<div>{{ number(user.notesCount) }}</div>
+					<b>{{ number(user.notesCount) }}</b>
 				</MkA>
 				<MkA v-if="isFollowingVisibleForMe(user)" :class="$style.statusItem" :to="userPage(user, 'following')">
 					<div :class="$style.statusItemLabel">{{ i18n.ts.following }}</div>
-					<div>{{ number(user.followingCount) }}</div>
+					<b>{{ number(user.followingCount) }}</b>
 				</MkA>
 				<MkA v-if="isFollowersVisibleForMe(user)" :class="$style.statusItem" :to="userPage(user, 'followers')">
 					<div :class="$style.statusItemLabel">{{ i18n.ts.followers }}</div>
-					<div>{{ number(user.followersCount) }}</div>
+					<b>{{ number(user.followersCount) }}</b>
 				</MkA>
 			</div>
-			<button class="_button" :class="$style.menu" @click="showMenu"><i class="ti ti-dots"></i></button>
-			<MkFollowButton v-if="$i && user.id != $i.id" v-model:user="user" :class="$style.follow" mini/>
+			<button class="_button" :class="[$style.menu, { [$style.isBlocked]: user.isBlocked || user.isBlocking }]" @click="showMenu"><i class="ti ti-dots"></i></button>
+			<button v-tooltip="user.notify === 'none' ? i18n.ts.notifyNotes : i18n.ts.unnotifyNotes" class="_button" :class="[$style.notify, { [$style.isBlocked]: user.isBlocked || user.isBlocking }]" @click="toggleNotify"><i :class="user.notify === 'none' ? 'ti ti-bell-plus' : 'ti ti-bell-minus'"></i></button>
+			<MkFollowButton v-if="!user.isBlocked && !user.isBlocking" v-model:user="user" :class="$style.follow" mini/>
 		</div>
 		<div v-else>
 			<MkLoading/>
@@ -59,7 +66,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { onMounted, ref } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import MkFollowButton from '@/components/MkFollowButton.vue';
 import { userPage } from '@@/js/user.js';
 import * as os from '@/os.js';
@@ -116,6 +123,17 @@ async function fetchUser() {
 	}
 }
 
+async function toggleNotify() {
+	if (!user.value) return;
+
+	os.apiWithDialog('following/update', {
+		userId: user.value.id,
+		notify: user.value.notify === 'normal' ? 'none' : 'normal',
+	}).then(() => {
+		if (user.value) user.value.notify = user.value.notify === 'normal' ? 'none' : 'normal';
+	});
+}
+
 onMounted(() => {
 	fetchUser();
 
@@ -151,6 +169,19 @@ onMounted(() => {
 	background-color: rgba(0, 0, 0, 0.1);
 	background-size: cover;
 	background-position: center;
+
+	&::after {
+		content: "";
+		background-image: var(--MI-blur, inherit);
+		position: fixed;
+		inset: 0;
+		background-size: cover;
+		background-position: center;
+		pointer-events: none;
+		opacity: 0.1;
+		filter: var(--MI-blur, blur(10px));
+	}
+
 }
 
 .followed {
@@ -183,6 +214,8 @@ onMounted(() => {
 	z-index: 2;
 	width: 58px;
 	height: 58px;
+	border: solid 4px var(--MI_THEME-popup);
+	background: var(--MI_THEME-popup);
 }
 
 .title {
@@ -222,6 +255,7 @@ onMounted(() => {
 }
 
 .status {
+	display: flex;
 	padding: 16px 26px 16px 26px;
 }
 
@@ -229,6 +263,11 @@ onMounted(() => {
 	display: inline-block;
 	width: 33%;
 	text-align: center;
+	flex: 1;
+
+	&:hover {
+		text-decoration: none;
+	}
 }
 
 .statusItemLabel {
@@ -236,13 +275,28 @@ onMounted(() => {
 	color: color(from var(--MI_THEME-fg) srgb r g b / 0.75);
 }
 
-.menu {
+.menu,
+.notify {
 	position: absolute;
 	top: 8px;
-	right: 44px;
+	right: 80px;
 	padding: 6px;
 	background: var(--MI_THEME-panel);
 	border-radius: 999px;
+}
+
+.menu {
+	&.isBlocked {
+		right: 44px;
+	}
+}
+
+.notify {
+	right: 44px;
+
+	&.isBlocked {
+		right: 8px;
+	}
 }
 
 .follow {

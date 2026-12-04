@@ -4,7 +4,7 @@
  */
 
 import { domainToASCII } from 'node:url';
-import * as mfm from 'mfm-js';
+import * as mfm from 'mfc-js';
 import { extractMentions } from '@/misc/extract-mentions.js';
 
 export type ChatNotificationLevel = 'all' | 'mentions' | 'none';

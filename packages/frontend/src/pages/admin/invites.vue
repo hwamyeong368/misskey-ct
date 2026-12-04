@@ -46,7 +46,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { computed, markRaw, ref, useTemplateRef } from 'vue';
 import { i18n } from '@/i18n.js';
 import * as os from '@/os.js';
@@ -120,7 +120,21 @@ function deleted(id: string) {
 	paginator.removeItem(id);
 }
 
-const headerActions = computed(() => []);
+function inviteRevoke() {
+	os.confirm({
+		type: 'warning',
+		text: i18n.ts.inviteRevokeConfirm,
+	}).then(({ canceled }) => {
+		if (canceled) return;
+		os.apiWithDialog('admin/invite/revoke', {});
+	});
+}
+
+const headerActions = computed(() => [{
+	text: i18n.ts.inviteRevoke,
+	icon: 'ti ti-trash',
+	handler: inviteRevoke,
+}]);
 const headerTabs = computed(() => []);
 
 definePage(() => ({

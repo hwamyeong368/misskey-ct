@@ -36,6 +36,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<MkRadios
 			v-model="menuDisplay"
 			:options="[
+				{ value: 'top', label: i18n.ts._menuDisplay.top },
 				{ value: 'sideFull', label: i18n.ts._menuDisplay.sideFull },
 				{ value: 'sideIcon', label: i18n.ts._menuDisplay.sideIcon },
 			]"
@@ -50,12 +51,77 @@ SPDX-License-Identifier: AGPL-3.0-only
 				</MkSwitch>
 			</MkPreferenceContainer>
 		</SearchMarker>
+
+		<SearchMarker :keywords="['banner', 'display']">
+			<MkPreferenceContainer k="bannerDisplay">
+				<MkRadios v-model="bannerDisplay" :options="[
+					{ value: 'all', label: i18n.ts._bannerDisplay.all },
+					{ value: 'topBottom', label: i18n.ts._bannerDisplay.topBottom },
+					{ value: 'top', label: i18n.ts._bannerDisplay.top },
+					{ value: 'bottom', label: i18n.ts._bannerDisplay.bottom },
+					{ value: 'bg', label: i18n.ts._bannerDisplay.bg },
+					{ value: 'hide', label: i18n.ts._bannerDisplay.hide },
+				]">
+					<template #label><SearchLabel>{{ i18n.ts.displayBanner }}</SearchLabel> <span class="_beta" style="vertical-align: middle;">CherryPick</span></template>
+				</MkRadios>
+			</MkPreferenceContainer>
+		</SearchMarker>
+
+		<SearchMarker :keywords="['bottom']">
+			<FormSection>
+				<template #label><SearchLabel>{{ i18n.ts.bottomNavbar }}</SearchLabel> <span class="_beta" style="vertical-align: middle;">CherryPick</span></template>
+				<template v-if="!isMobile" #description>{{ i18n.ts.cannotBeUsedFunc }} <a class="_link" @click="learnMoreBottomNavbar">{{ i18n.ts.learnMore }}</a></template>
+				<div class="_gaps_m">
+					<MkDisableSection :disabled="isFriendly().value">
+						<MkSwitch v-model="showMenuButtonInNavbar" :disabled="!isMobile">
+							<template #label><i class="ti ti-menu-2"></i> <SearchLabel>{{ i18n.ts.menu }}</SearchLabel></template>
+						</MkSwitch>
+					</MkDisableSection>
+
+					<MkSwitch v-model="showHomeButtonInNavbar" :disabled="!isMobile">
+						<template #label><i class="ti ti-home"></i> <SearchLabel>{{ i18n.ts.home }}</SearchLabel></template>
+					</MkSwitch>
+
+					<MkSwitch v-model="showExploreButtonInNavbar" :disabled="!isMobile">
+						<template #label><i class="ti ti-hash"></i> <SearchLabel>{{ i18n.ts.explore }}</SearchLabel></template>
+					</MkSwitch>
+
+					<MkSwitch v-model="showSearchButtonInNavbar" :disabled="!isMobile">
+						<template #label><i class="ti ti-search"></i> <SearchLabel>{{ i18n.ts.search }}</SearchLabel></template>
+					</MkSwitch>
+
+					<MkSwitch v-model="showNotificationButtonInNavbar" :disabled="!isMobile">
+						<template #label><i class="ti ti-bell"></i> <SearchLabel>{{ i18n.ts.notifications }}</SearchLabel></template>
+					</MkSwitch>
+
+					<MkSwitch v-model="showChatButtonInNavbar" :disabled="!isMobile">
+						<template #label><i class="ti ti-messages"></i> <SearchLabel>{{ i18n.ts._chat.messages }}</SearchLabel></template>
+					</MkSwitch>
+
+					<MkDisableSection :disabled="miLocalStorage.getItem('ui') === 'deck'">
+						<MkSwitch v-model="showWidgetButtonInNavbar" :disabled="!isMobile">
+							<template #label><i class="ti ti-apps"></i> <SearchLabel>{{ i18n.ts.widgets }}</SearchLabel></template>
+						</MkSwitch>
+					</MkDisableSection>
+
+					<MkDisableSection :disabled="isFriendly().value">
+						<MkSwitch v-model="showPostButtonInNavbar" :disabled="!isMobile">
+							<template #label><i class="ti ti-pencil"></i> <SearchLabel>{{ i18n.ts.postNote }}</SearchLabel></template>
+						</MkSwitch>
+					</MkDisableSection>
+				</div>
+				<div class="_buttons" style="margin-top: 20px;">
+					<MkButton :disabled="!isMobile" danger @click="resetButtomNavbar"><i class="ti ti-reload"></i> {{ i18n.ts.default }}</MkButton>
+					<MkButton :disabled="!isMobile" primary class="save" @click="suggestReload();"><i class="ti ti-device-floppy"></i> {{ i18n.ts.save }}</MkButton>
+				</div>
+			</FormSection>
+		</SearchMarker>
 	</div>
 </SearchMarker>
 </template>
 
 <script lang="ts" setup>
-import { computed, ref } from 'vue';
+import { onUnmounted, computed, ref } from 'vue';
 import MkRadios from '@/components/MkRadios.vue';
 import MkButton from '@/components/MkButton.vue';
 import FormSlot from '@/components/form/slot.vue';
@@ -71,6 +137,19 @@ import { definePage } from '@/page.js';
 import { prefer } from '@/preferences.js';
 import { getInitialPrefValue } from '@/preferences/manager.js';
 import { genId } from '@/utility/id.js';
+import { miLocalStorage } from '@/local-storage.js';
+import { deviceKind } from '@/utility/device-kind.js';
+import { isFriendly } from '@/utility/is-friendly.js';
+import { suggestReload } from '@/utility/reload-suggest.js';
+
+const MOBILE_THRESHOLD = 500;
+
+const isMobile = ref(deviceKind === 'smartphone' || window.innerWidth <= MOBILE_THRESHOLD);
+const handleResize = () => {
+	isMobile.value = deviceKind === 'smartphone' || window.innerWidth <= MOBILE_THRESHOLD;
+};
+
+window.addEventListener('resize', handleResize);
 
 const items = ref(prefer.s.menu.map(x => ({
 	id: genId(),
@@ -80,22 +159,44 @@ const itemTypeValues = computed(() => items.value.map(x => x.type));
 
 const menuDisplay = store.model('menuDisplay');
 const showNavbarSubButtons = prefer.model('showNavbarSubButtons');
+const bannerDisplay = prefer.model('bannerDisplay');
 
-async function addItem() {
+const showMenuButtonInNavbar = store.model('showMenuButtonInNavbar');
+const showHomeButtonInNavbar = store.model('showHomeButtonInNavbar');
+const showExploreButtonInNavbar = store.model('showExploreButtonInNavbar');
+const showSearchButtonInNavbar = store.model('showSearchButtonInNavbar');
+const showNotificationButtonInNavbar = store.model('showNotificationButtonInNavbar');
+const showChatButtonInNavbar = store.model('showChatButtonInNavbar');
+const showWidgetButtonInNavbar = store.model('showWidgetButtonInNavbar');
+const showPostButtonInNavbar = store.model('showPostButtonInNavbar');
+
+async function addItem(ev: MouseEvent) {
 	const menu = Object.keys(navbarItemDef).filter(k => !itemTypeValues.value.includes(k));
-	const { canceled, result: item } = await os.select({
-		title: i18n.ts.addItem,
-		items: [...menu.map(k => ({
-			value: k, label: navbarItemDef[k].title,
+	os.popupMenu([
+		...menu.map(k => ({
+			type: 'button' as const,
+			text: navbarItemDef[k].title,
+			icon: navbarItemDef[k].icon,
+			action() {
+				items.value = [...items.value, {
+					id: genId(),
+					type: k,
+				}];
+			},
 		})), {
-			value: '-', label: i18n.ts.divider,
-		}],
-	});
-	if (canceled || item == null) return;
-	items.value = [...items.value, {
-		id: genId(),
-		type: item,
-	}];
+			type: 'button' as const,
+			text: i18n.ts.divider,
+			icon: 'ti ti-line-dashed',
+			// Note: アイコン指定しないとテキストの位置が他の項目とずれる
+			//icon: 'ti',
+			action() {
+				items.value = [...items.value, {
+					id: genId(),
+					type: '-',
+				}];
+			},
+		},
+	], ev.currentTarget ?? ev.target );
 }
 
 function removeItem(itemId: string) {
@@ -113,6 +214,28 @@ function reset() {
 		type: x,
 	}));
 }
+
+function resetButtomNavbar() {
+	store.set('showMenuButtonInNavbar', !isFriendly().value);
+	store.set('showHomeButtonInNavbar', true);
+	store.set('showExploreButtonInNavbar', isFriendly().value);
+	store.set('showSearchButtonInNavbar', false);
+	store.set('showNotificationButtonInNavbar', true);
+	store.set('showChatButtonInNavbar', isFriendly().value);
+	store.set('showWidgetButtonInNavbar', true);
+	store.set('showPostButtonInNavbar', !isFriendly().value);
+}
+
+function learnMoreBottomNavbar() {
+	os.alert({
+		type: 'info',
+		text: i18n.ts.bottomNavbarDescription,
+	});
+}
+
+onUnmounted(() => {
+	window.removeEventListener('resize', handleResize);
+});
 
 const headerActions = computed(() => []);
 

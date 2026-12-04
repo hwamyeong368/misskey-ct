@@ -1,6 +1,6 @@
 import { describe, test, beforeAll, vi } from 'vitest';
 import { deepStrictEqual, rejects, strictEqual } from 'node:assert';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { assertNotificationReceived, createAccount, type LoginUser, resolveRemoteNote, resolveRemoteUser, sleep, WAIT_FOR_FEDERATION } from './utils.js';
 
 describe('Block', () => {

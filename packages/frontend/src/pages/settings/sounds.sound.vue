@@ -24,7 +24,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 	<div class="_buttons">
 		<MkButton inline @click="listen"><i class="ti ti-player-play"></i> {{ i18n.ts.listen }}</MkButton>
-		<MkButton inline primary :disabled="!hasChanged || driveFileError" @click="save"><i class="ti ti-check"></i> {{ i18n.ts.save }}</MkButton>
+		<MkButton inline primary :disabled="!hasChanged || driveFileError" @click="save"><span :class="{ [$style.saved]: saved }"><i :class="saved ? 'ti ti-check' : 'ti ti-device-floppy'"></i> {{ saved ? i18n.ts.saved : i18n.ts.save }}</span></MkButton>
 	</div>
 </div>
 </template>
@@ -144,6 +144,8 @@ watch([type, volume], ([typeTo, volumeTo], [typeFrom, volumeFrom]) => {
 	hasChanged.value = true;
 });
 
+const saved = ref(false);
+
 function listen() {
 	if (type.value === '_driveFile_' && (!fileUrl.value || !fileId.value)) {
 		os.alert({
@@ -190,11 +192,21 @@ function save() {
 		volume: volume.value,
 	});
 
-	os.success();
+	saved.value = true;
+	window.setTimeout(() => {
+		saved.value = false;
+	}, 500);
+
+	// os.success();
 }
 </script>
 
-<style module>
+<style lang="scss" module>
+@keyframes saved {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 .fileSelectorRoot {
 	display: flex;
 	align-items: center;
@@ -215,5 +227,9 @@ function save() {
 .fileNotSelected {
 	font-weight: 700;
 	color: var(--MI_THEME-infoWarnFg);
+}
+
+.saved {
+  animation: saved 1s;
 }
 </style>

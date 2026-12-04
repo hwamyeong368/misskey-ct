@@ -1,10 +1,11 @@
 {
-	"name": "misskey",
-	"version": "2026.11.1",
+	"name": "cherrypick",
+	"version": "2026.11.1+choco.2",
+	"basedMisskeyVersion": "2026.11.1",
 	"codename": "nasubi",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/misskey-dev/misskey.git"
+		"url": "https://github.com/chalkpe/cherrypick.git"
 	},
 	"packageManager": "pnpm@12.20.0",
 	"workspaces": [
@@ -16,8 +17,9 @@
 		"packages/i18n",
 		"packages/icons-subsetter",
 		"packages/sw",
-		"packages/misskey-js",
-		"packages/misskey-js/generator",
+		"packages/cherrypick-js",
+		"packages/cherrypick-js/generator",
+		"packages/megalodon",
 		"packages/misskey-reversi",
 		"packages/misskey-bubble-game",
 		"packages-private/*"
@@ -28,10 +30,11 @@
 		"build-assets": "node ./scripts/build-assets.mjs",
 		"build": "pnpm build-pre && pnpm -r build && pnpm build-assets",
 		"build-storybook": "pnpm --filter frontend build-storybook",
-		"build-misskey-js-with-types": "pnpm build-pre && pnpm --filter backend... --filter=!misskey-js build && pnpm --filter backend generate-api-json --no-build && ncp packages/backend/built/api.json packages/misskey-js/generator/api.json && pnpm --filter misskey-js update-autogen-code && pnpm --filter misskey-js build && pnpm --filter misskey-js api",
+		"build-cherrypick-js-with-types": "pnpm build-pre && pnpm --filter backend... --filter=!cherrypick-js build && pnpm --filter backend generate-api-json --no-build && ncp packages/backend/built/api.json packages/cherrypick-js/generator/api.json && pnpm --filter cherrypick-js update-autogen-code && pnpm --filter cherrypick-js build && pnpm --filter cherrypick-js api",
 		"start": "node scripts/start.mjs",
 		"start:inspect": "cd packages/backend && node --inspect ./built/entry.js",
-		"start:test": "ncp ./.github/misskey/test.yml ./.config/test.yml && cd packages/backend && cross-env NODE_ENV=test node ./built/entry.js",
+		"start:test": "ncp ./.github/cherrypick/test.yml ./.config/test.yml && cd packages/backend && cross-env NODE_ENV=test node ./built/entry.js",
+		"start:frontend-test": "node scripts/prepare-frontend-e2e.mjs && cd packages/backend && cross-env NODE_ENV=test CHERRYPICK_CONFIG_YML=frontend-e2e.yml node ./built/entry.js",
 		"cli": "cd packages/backend && pnpm cli",
 		"init": "pnpm migrate",
 		"migrate": "cd packages/backend && pnpm migrate",
@@ -42,7 +45,7 @@
 		"dev": "node scripts/dev.mjs",
 		"check-dts": "node scripts/check-dts.mjs",
 		"lint": "pnpm --no-bail -r lint && pnpm check-dts",
-		"e2e": "pnpm start-server-and-test start:test http://localhost:61812 \"pnpm --filter frontend test:e2e\"",
+		"e2e": "pnpm start-server-and-test start:frontend-test http://localhost:61812 \"pnpm --filter frontend test:e2e\"",
 		"e2e-dev-container": "ncp ./.config/playwright-devcontainer.yml ./.config/test.yml && pnpm start-server-and-test start:test http://localhost:61812 \"pnpm --filter frontend test:e2e\"",
 		"backend-unit-test": "cd packages/backend && pnpm test",
 		"backend-unit-test-and-coverage": "cd packages/backend && pnpm test-and-coverage",
@@ -50,7 +53,8 @@
 		"test-and-coverage": "pnpm -r test-and-coverage",
 		"clean": "node scripts/clean.mjs",
 		"clean-all": "node scripts/clean-all.mjs",
-		"cleanall": "pnpm clean-all"
+		"cleanall": "pnpm clean-all",
+		"biome-lint": "pnpm -r --if-present biome-lint"
 	},
 	"dependencies": {
 		"esbuild": "0.28.2",
@@ -60,6 +64,7 @@
 		"tar": "7.5.23"
 	},
 	"devDependencies": {
+		"@biomejs/biome": "2.3.11",
 		"@eslint/js": "9.39.5",
 		"@misskey-dev/eslint-plugin": "2.1.0",
 		"@types/node": "26.6.6",

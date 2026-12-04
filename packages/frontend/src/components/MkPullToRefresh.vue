@@ -249,6 +249,7 @@ onUnmounted(() => {
 	width: 100%;
 	min-height: var(--frame-min-height, 0px);
 
+	// box-shadow: inset 0px -7px 10px -10px rgba(0,0,0,.1);
 	mask-image: linear-gradient(90deg, #000 0%, #000 80%, transparent);
 	-webkit-mask-image: -webkit-linear-gradient(90deg, #000 0%, #000 80%, transparent);
 
@@ -269,16 +270,17 @@ onUnmounted(() => {
 	}
 
 	> .icon {
+    font-size: 14px;
 		transition: transform .25s;
 
 		&.refresh {
 			transform: rotate(180deg);
 		}
 	}
+}
 
-	> .text {
-		margin: 5px 0;
-		font-size: 90%;
-	}
+.text {
+	margin: 5px 0;
+	font-size: 90%;
 }
 </style>

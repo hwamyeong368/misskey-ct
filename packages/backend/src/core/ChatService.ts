@@ -6,7 +6,7 @@
 import { chatReceivedTime } from '@/misc/chat-received-time.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import * as mfm from 'mfm-js';
+import * as mfm from 'mfc-js';
 import * as Redis from 'ioredis';
 import { Brackets, DataSource, In, IsNull, LessThan, Not } from 'typeorm';
 import type { EntityManager, SelectQueryBuilder } from 'typeorm';
@@ -28,31 +28,29 @@ import { GlobalEventService } from '@/core/GlobalEventService.js';
 import { UserEntityService } from '@/core/entities/UserEntityService.js';
 import { ChatEntityService } from '@/core/entities/ChatEntityService.js';
 import { ApRendererService } from '@/core/activitypub/ApRendererService.js';
-import { getApId } from '@/core/activitypub/type.js';
-import type { IInvite } from '@/core/activitypub/type.js';
 import { PushNotificationService } from '@/core/PushNotificationService.js';
 import { bindThis } from '@/decorators.js';
 import type { ChatApprovalsRepository, ChatMessagesRepository, ChatRoomInvitationsRepository, ChatRoomMembershipsRepository, ChatRoomsRepository, DriveFilesRepository, MiChatMessage, MiDriveFile, MutingsRepository, UsersRepository } from '@/models/_.js';
 import { MiUser } from '@/models/User.js';
-import { MiChatRoomMembership } from '@/models/ChatRoomMembership.js';
 import type { MiLocalUser, MiRemoteUser } from '@/models/User.js';
 import { UserBlockingService } from '@/core/UserBlockingService.js';
 import { QueryService } from '@/core/QueryService.js';
 import { RoleService } from '@/core/RoleService.js';
 import { UserFollowingService } from '@/core/UserFollowingService.js';
 import { MiChatRoomInvitation } from '@/models/ChatRoomInvitation.js';
+import { MiChatRoomMembership } from '@/models/ChatRoomMembership.js';
 import { MiChatRoom } from '@/models/ChatRoom.js';
 import { MiChatMessage as ChatMessageEntity } from '@/models/ChatMessage.js';
 import { MiChatRoomUserSettings } from '@/models/ChatRoomUserSettings.js';
 import { Packed } from '@/misc/json-schema.js';
 import { sqlLikeEscape } from '@/misc/sql-like-escape.js';
 import { CustomEmojiService } from '@/core/CustomEmojiService.js';
-import { emojiRegex } from '@/misc/emoji-regex.js';
 import { extractCustomEmojisFromMfm } from '@/misc/extract-custom-emojis-from-mfm.js';
 import { NotificationService } from '@/core/NotificationService.js';
 import { ModerationLogService } from '@/core/ModerationLogService.js';
-import { LiveKitService } from '@/core/LiveKitService.js';
+import { VoiceBackendService as LiveKitService } from '@/core/VoiceBackendService.js';
 import { HostPolicyService } from '@/core/HostPolicyService.js';
+import { emojiRegex } from '@/misc/emoji-regex.js';
 import { isDuplicateKeyValueError } from '@/misc/is-duplicate-key-value-error.js';
 import { chatActorUri, chatMessageUri, chatRoomUriForOwner, localChatMessageIdFromUri } from '@/core/activitypub/misc/chat-payloads.js';
 import { ChatDiceService } from '@/core/ChatDiceService.js';
@@ -91,6 +89,10 @@ const MAX_REACTIONS_PER_MESSAGE = 100;
 const PENDING_CHAT_REACTION_TTL = 6 * 60 * 60;
 const MAX_PENDING_CHAT_REACTIONS = 100;
 const MAX_PENDING_CHAT_REACTIONS_PER_ACTOR = 1000;
+const MAX_PENDING_CHAT_REACTIONS_PER_HOST = 5000;
+// Same bounds as a chat message URI that can be stored (see ApInboxService.createChatMessage).
+const MAX_CHAT_MESSAGE_URI_LENGTH = 1024;
+const MAX_CHAT_MESSAGE_URI_CODE_POINTS = 512;
 const MAX_PENDING_CHAT_REACTION_LENGTH = 256;
 const MAX_PENDING_CHAT_ACTIVITY_LENGTH = 8192;
 const CHAT_REACTION_ACTIVITY_ID_TTL = 30 * 24 * 60 * 60;
@@ -121,14 +123,14 @@ export class ChatService {
 		@Inject(DI.config)
 		private config: Config,
 
+		@Inject(DI.redis)
+		private redisClient: Redis.Redis,
+
 		@Inject(DI.redisForSub)
 		private redisForSub: Redis.Redis,
 
 		@Inject(DI.db)
 		private db: DataSource,
-
-		@Inject(DI.redis)
-		private redisClient: Redis.Redis,
 
 		@Inject(DI.usersRepository)
 		private usersRepository: UsersRepository,
@@ -431,9 +433,17 @@ export class ChatService {
 			}, 3000);
 		}
 
-		// arti: deliver to a remote recipient (chat federation, from CherryPick)
+		// Federation: Send to remote user if applicable
 		if (this.userEntityService.isLocalUser(fromUser) && this.userEntityService.isRemoteUser(toUser)) {
-			this.deliverChatMessage(inserted, [toUser]);
+			const fullFromUser = await this.usersRepository.findOneByOrFail({ id: fromUser.id });
+			const chatMessageObject = await this.apRendererService.renderChatMessage(inserted, fullFromUser, [toUser]);
+			const activity = {
+				type: 'Create',
+				actor: this.userEntityService.genLocalUserUri(fullFromUser.id),
+				object: chatMessageObject,
+				published: this.idService.parse(inserted.id).date.toISOString(),
+			};
+			this.queueService.deliver(fullFromUser, this.apRendererService.addContext(activity), toUser.inbox, false);
 		}
 
 		return packedMessage;
@@ -542,7 +552,7 @@ export class ChatService {
 		await this.chatRoomNotificationService.notify(membershipsOtherThanMe.map(member => member.userId));
 		this.scheduleRoomNotification(inserted.id);
 
-		// arti: deliver to remote members of the room (chat federation, from CherryPick)
+		// Federation: Send to remote members if applicable
 		if (this.userEntityService.isLocalUser(fromUser)) {
 			// Get all members (including owner)
 			const allMembers = await Promise.all(
@@ -631,40 +641,6 @@ export class ChatService {
 		if (target == null) return { replyToId: null, replyToUri: uri };
 		// 지워진 원문도 같은 대화의 글이면 이어 두어 "삭제된 메시지"로 보이게 한다.
 		return isReplyTargetInConversation(target, scope) ? { replyToId: target.id, replyToUri: null } : none;
-	}
-
-	@bindThis
-	private extractEmojis(text: string | null | undefined): string[] {
-		if (text == null || text === '') return [];
-		return extractCustomEmojisFromMfm(mfm.parse(text));
-	}
-
-	/**
-	 * arti: send a local user's chat message to the remote users among `recipients`
-	 */
-	@bindThis
-	private async deliverChatMessage(message: MiChatMessage, recipients: MiUser[], roomId?: MiChatRoom['id']) {
-		if (message.fromUserId == null) return;
-		const fromUser = await this.usersRepository.findOneByOrFail({ id: message.fromUserId });
-		if (!this.userEntityService.isLocalUser(fromUser)) return;
-
-		const object = await this.apRendererService.renderChatMessage(message, fromUser, recipients, roomId);
-		const activity = this.apRendererService.addContext({
-			id: `${this.config.url}/chat/messages/${message.id}/activity`,
-			type: 'Create',
-			actor: this.userEntityService.genLocalUserUri(fromUser.id),
-			object,
-			published: this.idService.parse(message.id).date.toISOString(),
-		});
-
-		const inboxes = new Set<string>();
-		for (const user of recipients) {
-			const inbox = this.userEntityService.isRemoteUser(user) ? user.sharedInbox ?? user.inbox : null;
-			if (inbox != null) inboxes.add(inbox);
-		}
-		for (const inbox of inboxes) {
-			this.queueService.deliver(fromUser, activity, inbox, false);
-		}
 	}
 
 	@bindThis
@@ -854,7 +830,7 @@ export class ChatService {
 		if (message.fromUserId !== userId) throw new ChatMessageAccessError('cannot edit');
 		if (message.deletedAt != null) throw new ChatMessageAccessError('deleted');
 		if (message.dice != null) throw new ChatMessageAccessError('dice message is immutable');
-		await this.assertCanStillEdit(message);
+		await this.assertCanStillEdit(message, { id: userId, host: null });
 		await this.assertMessageRoomNotArchived(message);
 
 		const trimmed = text.trim();
@@ -1305,6 +1281,7 @@ export class ChatService {
 
 		const inviter = await this.usersRepository.findOneByOrFail({ id: inviterId });
 
+		// Send local notification if invitee is local
 		if (this.userEntityService.isLocalUser(invitee)) {
 			this.notificationService.createNotification(inviteeId, 'chatRoomInvitationReceived', {
 				invitationId: invitation.id,
@@ -1312,7 +1289,7 @@ export class ChatService {
 			this.notifyRoomListChanged([inviteeId]);
 		}
 
-		// arti: send an Invite to a remote invitee (chat federation, from CherryPick)
+		// Federation: Send Invite activity to remote user if applicable
 		if (this.userEntityService.isLocalUser(inviter) && this.userEntityService.isRemoteUser(invitee)) {
 			await this.deliverRoomInvite(room, inviter, invitee, invitation.id);
 		}
@@ -1519,9 +1496,6 @@ export class ChatService {
 		this.notifyRoomListChanged([userId]);
 	}
 
-	/**
-	 * arti: decline an invitation; a remote room owner gets a Reject (from CherryPick)
-	 */
 	@bindThis
 	public async rejectRoomInvitation(userId: MiUser['id'], roomId: MiChatRoom['id']) {
 		const invitation = await this.chatRoomInvitationsRepository.findOneBy({ roomId, userId });
@@ -2131,7 +2105,7 @@ export class ChatService {
 		if (message.deletedAt != null) throw new ChatMessageAccessError('deleted');
 		if (message.dice != null) throw new ChatMessageAccessError('dice message is immutable');
 		if (message.editedAt != null && message.editedAt >= editedAt) return message;
-		await this.assertCanStillEdit(message);
+		await this.assertCanStillEdit(message, actor);
 		const room = message.toRoomId != null ? await this.chatRoomsRepository.findOneBy({ id: message.toRoomId }) : null;
 		if (room != null) await this.assertRemoteWriteAllowed(room);
 
@@ -2363,6 +2337,8 @@ export class ChatService {
 	@bindThis
 	public async storePendingChatReaction(actorId: MiUser['id'], messageUri: string, reaction: string, undo: boolean, activityId?: string, options?: { roomId?: MiChatRoom['id']; activity?: IObject }): Promise<boolean> {
 		if (reaction.length > MAX_PENDING_CHAT_REACTION_LENGTH) return false;
+		// A message with a longer URI is never stored, so there is nothing for this reaction to wait for.
+		if (messageUri.length > MAX_CHAT_MESSAGE_URI_LENGTH || Array.from(messageUri).length > MAX_CHAT_MESSAGE_URI_CODE_POINTS) return false;
 		if (activityId != null && (typeof activityId !== 'string' || activityId.length === 0 || activityId.length > MAX_REMOTE_REACTION_ACTIVITY_ID_LENGTH)) return false;
 
 		// Any actor can name any URI here, so bound what one actor can keep in Redis until the TTL.
@@ -2370,6 +2346,15 @@ export class ChatService {
 		const counted = await this.redisClient.multi().incr(countKey).expire(countKey, PENDING_CHAT_REACTION_TTL, 'NX').exec();
 		const count = counted?.[0]?.[1];
 		if (typeof count !== 'number' || count > MAX_PENDING_CHAT_REACTIONS_PER_ACTOR) return false;
+
+		// Actors are cheap to make, so also bound what one server can keep.
+		const host = (await this.usersRepository.findOneBy({ id: actorId }))?.host;
+		if (host != null) {
+			const hostCountKey = `chat_pending_reaction_host_count:${host}`;
+			const hostCounted = await this.redisClient.multi().incr(hostCountKey).expire(hostCountKey, PENDING_CHAT_REACTION_TTL, 'NX').exec();
+			const hostCount = hostCounted?.[0]?.[1];
+			if (typeof hostCount !== 'number' || hostCount > MAX_PENDING_CHAT_REACTIONS_PER_HOST) return false;
+		}
 
 		const activity = options?.activity != null && JSON.stringify(options.activity).length <= MAX_PENDING_CHAT_ACTIVITY_LENGTH ? options.activity : undefined;
 
@@ -2461,13 +2446,20 @@ export class ChatService {
 	}
 
 	/** Creating a message checks these too; an edit must not be a way around them. */
-	private async assertCanStillEdit(message: MiChatMessage): Promise<void> {
+	private async assertCanStillEdit(message: MiChatMessage, editor: { id: MiUser['id']; host: MiUser['host']; }): Promise<void> {
 		if (message.fromUserId == null) throw new ChatMessageAccessError('cannot edit');
 		if (message.toRoomId != null) {
 			const room = await this.chatRoomsRepository.findOneBy({ id: message.toRoomId });
 			if (room == null || !(await this.isRoomMember(room, message.fromUserId))) throw new ChatMessageAccessError('cannot edit');
-		} else if (message.toUserId != null && await this.userBlockingService.checkBlocked(message.toUserId, message.fromUserId)) {
-			throw new ChatMessageAccessError('cannot edit');
+		} else if (message.toUserId != null) {
+			const toUser = await this.usersRepository.findOneBy({ id: message.toUserId });
+			if (toUser == null) throw new ChatMessageAccessError('cannot edit');
+			try {
+				await this.assertCanSendToUser(editor, toUser);
+			} catch (err) {
+				if (err instanceof ChatMessageAccessError) throw new ChatMessageAccessError('cannot edit');
+				throw err;
+			}
 		}
 	}
 

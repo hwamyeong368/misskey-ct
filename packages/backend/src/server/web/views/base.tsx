@@ -37,18 +37,18 @@ export function Layout(props: PropsWithChildren<CommonProps<{
 			<html>
 				<head>
 					<meta charset="UTF-8" />
-					<meta name="application-name" content="Misskey" />
+					<meta name="application-name" content="CherryPick" />
 					<meta name="referer" content="origin" />
-					<meta name="theme-color" content={props.themeColor ?? '#86b300'} />
-					<meta name="theme-color-orig" content={props.themeColor ?? '#86b300'} />
-					<meta property="og:site_name" content={props.instanceName || 'Misskey'} />
+					<meta name="theme-color" content={props.themeColor ?? '#eab1b7'} />
+					<meta name="theme-color-orig" content={props.themeColor ?? '#eab1b7'} />
+					<meta property="og:site_name" content={props.instanceName || 'CherryPick'} />
 					<meta property="instance_url" content={props.instanceUrl} />
 					<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 					<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no" />
 					<link rel="icon" href={props.icon || '/favicon.ico'} />
 					<link rel="apple-touch-icon" href={props.appleTouchIcon || '/apple-touch-icon.png'} />
 					<link rel="manifest" href="/manifest.json" />
-					<link rel="search" type="application/opensearchdescription+xml" title={props.title || 'Misskey'} href={`${props.config.url}/opensearch.xml`} />
+					<link rel="search" type="application/opensearchdescription+xml" title={props.title || 'CherryPick'} href={`${props.config.url}/opensearch.xml`} />
 					{props.serverErrorImageUrl != null ? <link rel="prefetch" as="image" href={props.serverErrorImageUrl} /> : null}
 					{props.infoImageUrl != null ? <link rel="prefetch" as="image" href={props.infoImageUrl} /> : null}
 					{props.notFoundImageUrl != null ? <link rel="prefetch" as="image" href={props.notFoundImageUrl} /> : null}
@@ -59,10 +59,7 @@ export function Layout(props: PropsWithChildren<CommonProps<{
 						<link rel="stylesheet" href={`/vite/${href}`} />
 					))}
 
-					{/* arti: per-server stylesheet; loaded after the app CSS so it can override it */}
-					{props.customCssHash != null ? <link rel="stylesheet" href={`/custom.css?v=${props.customCssHash}`} /> : null}
-
-					{props.titleSlot ?? <title safe>{props.title || 'Misskey'}</title>}
+					{props.titleSlot ?? <title safe>{props.title || 'CherryPick'}</title>}
 
 					{props.noindex ? <meta name="robots" content="noindex" /> : null}
 
@@ -72,7 +69,7 @@ export function Layout(props: PropsWithChildren<CommonProps<{
 
 					{props.ogSlot ?? (
 						<>
-							<meta property="og:title" content={props.title || 'Misskey'} />
+							<meta property="og:title" content={props.title || 'CherryPick'} />
 							<meta property="og:description" content={props.desc || defaultDescription} />
 							{props.img != null ? <meta property="og:image" content={props.img} /> : null}
 							<meta property="twitter:card" content="summary" />
@@ -87,8 +84,8 @@ export function Layout(props: PropsWithChildren<CommonProps<{
 						const LANGS = {JSON.stringify(props.langs)};
 					</script>
 
-					{safeMetaJson != null ? <script type="application/json" id="misskey_meta" data-generated-at={now}>{safeMetaJson}</script> : null}
-					{safeClientCtxJson != null ? <script type="application/json" id="misskey_clientCtx" data-generated-at={now}>{safeClientCtxJson}</script> : null}
+					{safeMetaJson != null ? <script type="application/json" id="cherrypick_meta" data-generated-at={now}>{safeMetaJson}</script> : null}
+					{safeClientCtxJson != null ? <script type="application/json" id="cherrypick_clientCtx" data-generated-at={now}>{safeClientCtxJson}</script> : null}
 
 					{props.frontendBootloaderJs != null ? <script>{props.frontendBootloaderJs}</script> : <script src="/vite/loader/boot.js"></script>}
 				</head>
@@ -96,10 +93,11 @@ export function Layout(props: PropsWithChildren<CommonProps<{
 					<noscript>
 						<p>
 							JavaScriptを有効にしてください<br />
-							Please turn on your JavaScript
+							Please turn on your JavaScript<br />
+							JavaScript를 사용으로 설정해 주세요
 						</p>
 					</noscript>
-					<Splash icon={props.icon} />
+					<Splash icon={props.icon} customSplashText={props.customSplashText} />
 					{props.children}
 				</body>
 			</html>
@@ -108,4 +106,3 @@ export function Layout(props: PropsWithChildren<CommonProps<{
 }
 
 export { Layout as BasePage };
-

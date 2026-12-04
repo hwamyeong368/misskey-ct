@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <div ref="rootEl">
-	<div ref="headerEl" :class="$style.header">
+	<div ref="headerEl" :class="[$style.header, {[$style.reduceAnimation]: !prefer.s.animation, [$style.showEl]: (showEl && ['hideHeaderOnly', 'hideHeaderFloatBtn', 'hide'].includes(<string>prefer.s.displayHeaderNavBarWhenScroll)) && isMobile && isAllowHideHeader && (mainRouter.currentRoute.value.name !== 'index' || !isFriendly().value), [$style.showElTl]: (showEl && ['hideHeaderOnly', 'hideHeaderFloatBtn', 'hide'].includes(<string>prefer.s.displayHeaderNavBarWhenScroll)) && isMobile && isAllowHideHeader && mainRouter.currentRoute.value.name === 'index' && isFriendly().value }]">
 		<slot name="header"></slot>
 	</div>
 	<div
@@ -24,6 +24,24 @@ SPDX-License-Identifier: AGPL-3.0-only
 <script lang="ts" setup>
 import { onMounted, onUnmounted, provide, inject, ref, watch, useTemplateRef } from 'vue';
 import { DI } from '@/di.js';
+import { deviceKind } from '@/utility/device-kind.js';
+import { mainRouter } from '@/router.js';
+import { prefer } from '@/preferences.js';
+import { isFriendly } from '@/utility/is-friendly.js';
+import { detectScrolling } from '@/utility/detect-scrolling.js';
+import { scrollToVisibility } from '@/utility/scroll-to-visibility.js';
+
+const isAllowHideHeader = ref(['index', 'explore', 'my-notifications', 'my-favorites'].includes(<string>mainRouter.currentRoute.value.name));
+const MOBILE_THRESHOLD = 500;
+
+const isMobile = ref(['smartphone', 'tablet'].includes(String(deviceKind)) || window.innerWidth <= MOBILE_THRESHOLD);
+const handleResize = () => {
+	isMobile.value = deviceKind === 'smartphone' || window.innerWidth <= MOBILE_THRESHOLD;
+};
+
+window.addEventListener('resize', handleResize);
+
+const { showEl } = scrollToVisibility();
 
 const rootEl = useTemplateRef('rootEl');
 const headerEl = useTemplateRef('headerEl');
@@ -59,6 +77,8 @@ const observer = new ResizeObserver(() => {
 	}, 100);
 });
 
+detectScrolling(rootEl);
+
 onMounted(() => {
 	calc();
 
@@ -75,14 +95,16 @@ onMounted(() => {
 
 onUnmounted(() => {
 	observer.disconnect();
+	window.removeEventListener('resize', handleResize);
 });
 
 defineExpose({
 	rootEl,
+	refresh: calc,
 });
 </script>
 
-<style lang='scss' module>
+<style lang="scss" module>
 .body {
 	position: relative;
 	z-index: 0;
@@ -94,6 +116,19 @@ defineExpose({
 	position: sticky;
 	top: var(--MI-stickyTop, 0);
 	z-index: 1;
+	transition: opacity 0.5s, transform 0.5s;
+
+	&.reduceAnimation {
+		transition: opacity 0s, transform 0s;
+	}
+
+	&.showEl {
+		transform: translateY(-50.55px);
+	}
+
+	&.showElTl {
+		transform: translateY(-90.55px);
+	}
 }
 
 .footer {

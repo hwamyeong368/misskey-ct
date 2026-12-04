@@ -1,0 +1,45 @@
+name: API report (cherrypick.js)
+
+on:
+  push:
+    paths:
+      - packages/cherrypick-js/**
+      - .github/workflows/api-cherrypick-js.yml
+  pull_request:
+    branches-ignore:
+      - master
+    paths:
+      - packages/cherrypick-js/**
+      - .github/workflows/api-cherrypick-js.yml
+jobs:
+  report:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.node-version'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm i --frozen-lockfile
+
+      - name: Build
+        run: pnpm --filter cherrypick-js build
+
+      - name: Check files
+        run: ls packages/cherrypick-js/built
+
+      - name: API report
+        run: pnpm --filter cherrypick-js api-prod
+
+      - name: Show report
+        if: always()
+        run: cat packages/cherrypick-js/temp/cherrypick-js.api.md

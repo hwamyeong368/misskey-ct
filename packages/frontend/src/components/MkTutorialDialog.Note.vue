@@ -10,7 +10,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<div class="_gaps_s">
 		<div><i class="ti ti-arrow-back-up"></i> <b>{{ i18n.ts.reply }}</b> … {{ i18n.ts._initialTutorial._note.reply }}</div>
 		<div><i class="ti ti-repeat"></i> <b>{{ i18n.ts.renote }}</b> … {{ i18n.ts._initialTutorial._note.renote }}</div>
-		<div><i class="ti ti-plus"></i> <b>{{ i18n.ts.reaction }}</b> … {{ i18n.ts._initialTutorial._note.reaction }}</div>
+		<div><i class="ti ti-heart"></i> <b>{{ i18n.ts.like }}</b> … {{ i18n.ts._initialTutorial._note.like }}</div>
+		<div><i class="ti ti-mood-plus"></i> <b>{{ i18n.ts.reaction }}</b> … {{ i18n.ts._initialTutorial._note.reaction }}</div>
+		<div><i class="ti ti-quote"></i> <b>{{ i18n.ts.quote }}</b> … {{ i18n.ts._initialTutorial._note.quote }}</div>
 		<div><i class="ti ti-dots"></i> <b>{{ i18n.ts.menu }}</b> … {{ i18n.ts._initialTutorial._note.menu }}</div>
 	</div>
 </div>
@@ -23,7 +25,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script setup lang="ts">
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { ref, reactive } from 'vue';
 import { i18n } from '@/i18n.js';
 import { globalEvents } from '@/events.js';
@@ -53,11 +55,13 @@ const exampleNote = reactive<Misskey.entities.Note>({
 		avatarBlurhash: 'eiKmhHIByXxZ~qWXs:-pR*NbR*s:xuRjoL-oR*WCt6WWf6WVf6oeWB',
 		isBot: false,
 		isCat: true,
+		isLocked: false,
 		emojis: {},
 		onlineStatus: 'unknown',
 		badgeRoles: [],
+		approved: true,
 	},
-	text: 'just setting up my msky',
+	text: 'just setting up my crpk',
 	cw: null,
 	visibility: 'public',
 	localOnly: false,
@@ -74,6 +78,7 @@ const exampleNote = reactive<Misskey.entities.Note>({
 	files: [],
 	replyId: null,
 	renoteId: null,
+	hasDeliveryTargets: false,
 });
 const onceReacted = ref<boolean>(false);
 

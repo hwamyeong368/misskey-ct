@@ -229,15 +229,15 @@ function windowEventHandler(event: MessageEvent) {
 	if (event.source !== iframeEl.value?.contentWindow) {
 		return;
 	}
-	if (event.data.type === 'misskey:embed:ready') {
+	if (event.data.type === 'cherrypick:embed:ready') {
 		iframeEl.value!.contentWindow?.postMessage({
-			type: 'misskey:embedParent:registerIframeId',
+			type: 'cherrypick:embedParent:registerIframeId',
 			payload: {
 				iframeId: 'embedCodeGen', // 同じタイミングで複数のembed iframeがある際の区別用なのでここではなんでもいい
 			},
 		});
 	}
-	if (event.data.type === 'misskey:embed:changeHeight') {
+	if (event.data.type === 'cherrypick:embed:changeHeight') {
 		iframeHeight.value = event.data.payload.height;
 		nextTick(() => {
 			calcScale();
@@ -283,7 +283,7 @@ onUnmounted(() => {
 //#endregion
 </script>
 
-<style module>
+<style lang="scss" module>
 .transition_x_enterActive,
 .transition_x_leaveActive {
 	transition: opacity 0.3s cubic-bezier(0,0,.35,1), transform 0.3s cubic-bezier(0,0,.35,1);

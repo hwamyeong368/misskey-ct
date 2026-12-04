@@ -4,7 +4,8 @@
  */
 
 import { Entity, Index, JoinColumn, Column, PrimaryColumn, ManyToOne } from 'typeorm';
-import { noteVisibilities, noteReactionAcceptances, noteReplyPolicies, noteQuotePolicies } from '@/types.js';
+import { noteVisibilities, noteReactionAcceptances } from '@/types.js';
+import * as Event from '@/models/Event.js';
 import { id } from './util/id.js';
 import { MiUser } from './User.js';
 import { MiChannel } from './Channel.js';
@@ -48,6 +49,11 @@ export class MiNoteDraft {
 	@JoinColumn()
 	public renote: MiNote | null;
 
+	@Column('boolean', {
+		default: false,
+	})
+	public hasEvent: boolean;
+
 	// TODO: varcharにしたい(Note.tsと同じ)
 	@Column('text', {
 		nullable: true,
@@ -82,17 +88,10 @@ export class MiNoteDraft {
 	})
 	public reactionAcceptance: typeof noteReactionAcceptances[number];
 
-	// arti: who may reply (null = everyone)
-	@Column('varchar', {
-		length: 16, nullable: true,
+	@Column('boolean', {
+		default: false,
 	})
-	public replyPolicy: typeof noteReplyPolicies[number];
-
-	// arti: who may quote (null = everyone)
-	@Column('varchar', {
-		length: 16, nullable: true,
-	})
-	public quotePolicy: typeof noteQuotePolicies[number];
+	public disableRightClick: boolean;
 
 	/**
 	 * public ... 公開
@@ -178,9 +177,47 @@ export class MiNoteDraft {
 	})
 	public isActuallyScheduled: boolean;
 
+	@Index()
+	@Column('timestamp with time zone', {
+		comment: 'The start time of the event',
+		nullable: true,
+	})
+	public eventStart: Date | null;
+
+	@Column('timestamp with time zone', {
+		comment: 'The end of the event',
+		nullable: true,
+	})
+	public eventEnd: Date | null;
+
+	@Column({
+		type: 'varchar',
+		length: 128,
+		comment: 'short name of event',
+		nullable: true,
+	})
+	public eventTitle: string | null;
+
+	@Column('jsonb', {
+		default: {
+			'@context': 'https://schema.org/',
+			'@type': 'Event',
+		},
+		comment: 'metadata object describing the event. Follows https://schema.org/Event',
+	})
+	public eventMetadata: Event.EventSchema;
+
 	@Column('timestamp with time zone', {
 		nullable: true,
-		comment: 'The scheduled deletion date of the NoteDraft.',
 	})
 	public deleteAt: Date | null;
+
+	@Column('jsonb', {
+		nullable: true,
+		default: {},
+	})
+	public deliveryTargets: {
+		mode: 'include' | 'exclude';
+		hosts: string[];
+	} | null;
 }

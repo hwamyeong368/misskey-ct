@@ -21,6 +21,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 import { ref, computed } from 'vue';
 import XQueue from './federation-job-queue.chart.vue';
 import type { Ref } from 'vue';
+import type { Tab } from '@/components/global/MkPageHeader.tabs.vue';
 import * as os from '@/os.js';
 import { i18n } from '@/i18n.js';
 import { definePage } from '@/page.js';
@@ -62,7 +63,7 @@ const headerTabs = computed(() => [{
 }, {
 	key: 'inbox',
 	title: 'Inbox',
-}]);
+}] as Tab[]);
 
 definePage(() => ({
 	title: i18n.ts.federationJobs,

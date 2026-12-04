@@ -1,6 +1,6 @@
 import { describe, test, beforeAll, vi } from 'vitest';
 import assert, { deepStrictEqual, strictEqual } from 'assert';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { addCustomEmoji, createAccount, type LoginUser, resolveRemoteUser, waitForFollowRelation, WAIT_FOR_FEDERATION } from './utils.js';
 
 describe('Emoji', () => {

@@ -342,7 +342,7 @@ describe('API refusals say the ban is the reason', () => {
 	test('joining', async () => {
 		const service = { checkChatAvailability: vi.fn(), joinToRoom: vi.fn().mockRejectedValue(new ChatRoomBannedError('banned')) } as unknown as ChatService;
 
-		await expect(new JoinEndpoint(service).exec({ roomId: room.id }, me, null, undefined)).rejects.toMatchObject({ code: 'BANNED_FROM_ROOM' });
+		await expect(new JoinEndpoint(service).exec({ roomId: room.id }, me, null, null)).rejects.toMatchObject({ code: 'BANNED_FROM_ROOM' });
 	});
 
 	test('inviting', async () => {
@@ -352,7 +352,7 @@ describe('API refusals say the ban is the reason', () => {
 			createRoomInvitation: vi.fn().mockRejectedValue(new ChatRoomInvitationRefusedError('banned')),
 		} as unknown as ChatService;
 
-		await expect(new InvitationCreateEndpoint(service, {} as never).exec({ roomId: room.id, userId: member.id }, me, null, undefined)).rejects.toMatchObject({ code: 'USER_IS_BANNED' });
+		await expect(new InvitationCreateEndpoint(service, {} as never).exec({ roomId: room.id, userId: member.id }, me, null, null)).rejects.toMatchObject({ code: 'USER_IS_BANNED' });
 	});
 });
 
@@ -396,7 +396,7 @@ describe('the list of removed people and pardons', () => {
 	test('the owner reads it', async () => {
 		const f = endpoints({ isOwner: true });
 
-		await expect(f.list.exec({ roomId: room.id }, me, null, undefined)).resolves.toEqual([expect.objectContaining({ userId: member.id, user: { id: member.id } })]);
+		await expect(f.list.exec({ roomId: room.id }, me, null, null)).resolves.toEqual([expect.objectContaining({ userId: member.id, user: { id: member.id } })]);
 	});
 
 	test.each(['list', 'remove'] as const)('nobody else can use %s, and the room is not revealed', async which => {
@@ -404,7 +404,7 @@ describe('the list of removed people and pardons', () => {
 		const endpoint = which === 'list' ? f.list : f.remove;
 		const params = which === 'list' ? { roomId: room.id } : { roomId: room.id, userId: member.id };
 
-		await expect(endpoint.exec(params, { id: member.id } as MiLocalUser, null, undefined)).rejects.toMatchObject({ code: 'NO_SUCH_ROOM' });
+		await expect(endpoint.exec(params, { id: member.id } as MiLocalUser, null, null)).rejects.toMatchObject({ code: 'NO_SUCH_ROOM' });
 
 		expect(f.banService.calls).toEqual([]);
 	});
@@ -412,7 +412,7 @@ describe('the list of removed people and pardons', () => {
 	test('a pardon removes the ban and does nothing else', async () => {
 		const f = endpoints({ isOwner: true });
 
-		await f.remove.exec({ roomId: room.id, userId: member.id }, me, null, undefined);
+		await f.remove.exec({ roomId: room.id, userId: member.id }, me, null, null);
 
 		expect(f.banService.calls).toEqual(['pardon']);
 		expect(f.chatService.calls).toEqual(['checkChatAvailability', 'findMyRoomById']);
@@ -421,6 +421,6 @@ describe('the list of removed people and pardons', () => {
 	test('pardoning someone who is not banned says so', async () => {
 		const f = endpoints({ isOwner: true, pardoned: false });
 
-		await expect(f.remove.exec({ roomId: room.id, userId: other.id }, me, null, undefined)).rejects.toMatchObject({ code: 'NO_SUCH_BAN' });
+		await expect(f.remove.exec({ roomId: room.id, userId: other.id }, me, null, null)).rejects.toMatchObject({ code: 'NO_SUCH_BAN' });
 	});
 });

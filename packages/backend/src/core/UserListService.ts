@@ -160,7 +160,7 @@ export class UserListService implements OnApplicationShutdown, OnModuleInit {
 		return false;
 	}
 
-	private async publishMemberChange(listId: string, type: 'userAdded' | 'userRemoved', member: UserListEventTypes[typeof type]): Promise<void> {
+	private async publishMemberChange(listId: string, type: 'userAdded' | 'userRemoved', member: UserListEventTypes[typeof type] | { id: MiUser['id'] }, notifyClients = true): Promise<void> {
 		const memberId = member.id;
 		const publishInvalidation = () => {
 			this.invalidateLocalMembers(listId);
@@ -185,7 +185,9 @@ export class UserListService implements OnApplicationShutdown, OnModuleInit {
 				if (recovered) publishInvalidation();
 			});
 		}
-		this.globalEventService.publishUserListStream(listId, type, member);
+		if (notifyClients) {
+			this.globalEventService.publishUserListStream(listId, type, member as UserListEventTypes[typeof type]);
+		}
 	}
 
 	@bindThis
@@ -207,6 +209,7 @@ export class UserListService implements OnApplicationShutdown, OnModuleInit {
 		} as MiUserListMembership);
 
 		await this.publishMemberChange(list.id, 'userAdded', packed);
+		this.globalEventService.publishUserListStream(list.id, 'internalMembershipUpdated', { userId: target.id });
 
 		// このインスタンス内にこのリモートユーザーをフォローしているユーザーがいなくても投稿を受け取るためにダミーのユーザーがフォローしたということにする
 		if (this.userEntityService.isRemoteUser(target)) {
@@ -227,6 +230,7 @@ export class UserListService implements OnApplicationShutdown, OnModuleInit {
 		if (!result.affected) return;
 
 		await this.publishMemberChange(list.id, 'userRemoved', packed);
+		this.globalEventService.publishUserListStream(list.id, 'internalMembershipUpdated', { userId: target.id });
 	}
 
 	@bindThis
@@ -263,16 +267,10 @@ export class UserListService implements OnApplicationShutdown, OnModuleInit {
 
 		if (removed.length === 0) return;
 
+		const packedTarget = (options.notifyClients ?? true) ? await this.userEntityService.pack(target) : null;
 		for (const { userListId } of removed) {
-			this.globalEventService.publishInternalEvent('userListMemberRemoved', { userListId, memberId: target.id });
+			await this.publishMemberChange(userListId, 'userRemoved', packedTarget ?? { id: target.id }, packedTarget != null);
 			this.globalEventService.publishUserListStream(userListId, 'internalMembershipUpdated', { userId: target.id });
-		}
-
-		if (!(options.notifyClients ?? true)) return;
-
-		const packedTarget = await this.userEntityService.pack(target);
-		for (const { userListId } of removed) {
-			this.globalEventService.publishUserListStream(userListId, 'userRemoved', packedTarget);
 		}
 	}
 
@@ -324,7 +322,8 @@ export class UserListService implements OnApplicationShutdown, OnModuleInit {
 			await this.userListMembershipsRepository.insert(arrayToInsert);
 
 			for (const { userListId } of arrayToInsert) {
-				this.globalEventService.publishInternalEvent('userListMemberAdded', { userListId, memberId: dst.id });
+				// 공유 캐시를 먼저 지운 뒤 내부 이벤트를 보낸다. 클라이언트용 userAdded는 아래에서 따로 보낸다.
+				await this.publishMemberChange(userListId, 'userAdded', { id: dst.id }, false);
 				this.globalEventService.publishUserListStream(userListId, 'internalMembershipUpdated', { userId: dst.id });
 			}
 		}

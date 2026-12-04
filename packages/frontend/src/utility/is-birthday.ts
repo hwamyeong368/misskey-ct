@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 
 export function isBirthday(user: Misskey.entities.UserDetailed, now = new Date()): boolean {
 	if (user.birthday == null) return false;

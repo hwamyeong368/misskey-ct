@@ -11,15 +11,15 @@ import type { Packed } from '@/misc/json-schema.js';
 import { awaitAll } from '@/misc/prelude/await-all.js';
 import type { MiUser } from '@/models/User.js';
 import type { MiNote } from '@/models/Note.js';
-import type { UsersRepository, NotesRepository, FollowingsRepository, PollsRepository, PollVotesRepository, NoteReactionsRepository, ChannelsRepository, NoteRevisionsRepository, MiMeta } from '@/models/_.js';
+import type { UsersRepository, NotesRepository, FollowingsRepository, PollsRepository, PollVotesRepository, NoteReactionsRepository, ChannelsRepository, InstancesRepository, MiMeta, EventsRepository } from '@/models/_.js';
 import { bindThis } from '@/decorators.js';
-import { NoteInteractionPolicyService } from '@/core/NoteInteractionPolicyService.js';
 import { DebounceLoader } from '@/misc/loader.js';
 import { IdService } from '@/core/IdService.js';
 import { shouldHideNoteByTime } from '@/misc/should-hide-note-by-time.js';
 import { isQuote, isQuotePacked, isRenote, isRenotePacked } from '@/misc/is-renote.js';
 import { ReactionsBufferingService } from '@/core/ReactionsBufferingService.js';
 import { CacheService } from '@/core/CacheService.js';
+import type { RoleService } from '@/core/RoleService.js';
 import type { OnModuleInit } from '@nestjs/common';
 import type { CustomEmojiService } from '../CustomEmojiService.js';
 import type { ReactionService } from '../ReactionService.js';
@@ -64,9 +64,6 @@ async function nullIfEntityNotFound<T>(promise: Promise<T>): Promise<T | null> {
 	}
 }
 
-// bscone: edit metadata derived from note_revision
-type EditMetadata = { editCount: number; latestEditedAt: Date | null };
-
 @Injectable()
 export class NoteEntityService implements OnModuleInit {
 	private userEntityService: UserEntityService;
@@ -75,9 +72,9 @@ export class NoteEntityService implements OnModuleInit {
 	private reactionService: ReactionService;
 	private reactionsBufferingService: ReactionsBufferingService;
 	private idService: IdService;
-	private interactionPolicy: NoteInteractionPolicyService;
 	private cacheService: CacheService;
 	private noteLoader = new DebounceLoader(this.findNoteOrFail);
+	private roleService: RoleService;
 
 	constructor(
 		private moduleRef: ModuleRef,
@@ -97,6 +94,9 @@ export class NoteEntityService implements OnModuleInit {
 		@Inject(DI.pollsRepository)
 		private pollsRepository: PollsRepository,
 
+		@Inject(DI.eventsRepository)
+		private eventsRepository: EventsRepository,
+
 		@Inject(DI.pollVotesRepository)
 		private pollVotesRepository: PollVotesRepository,
 
@@ -106,8 +106,8 @@ export class NoteEntityService implements OnModuleInit {
 		@Inject(DI.channelsRepository)
 		private channelsRepository: ChannelsRepository,
 
-		@Inject(DI.noteRevisionsRepository)
-		private noteRevisionsRepository: NoteRevisionsRepository,
+		@Inject(DI.instancesRepository)
+		private instancesRepository: InstancesRepository,
 
 		//private userEntityService: UserEntityService,
 		//private driveFileEntityService: DriveFileEntityService,
@@ -117,7 +117,6 @@ export class NoteEntityService implements OnModuleInit {
 		//private idService: IdService,
 		//private cacheService: CacheService,
 	) {
-		this.interactionPolicy = new NoteInteractionPolicyService(this.followingsRepository);
 	}
 
 	onModuleInit() {
@@ -128,6 +127,7 @@ export class NoteEntityService implements OnModuleInit {
 		this.reactionsBufferingService = this.moduleRef.get('ReactionsBufferingService');
 		this.idService = this.moduleRef.get('IdService');
 		this.cacheService = this.moduleRef.get('CacheService');
+		this.roleService = this.moduleRef.get('RoleService');
 	}
 
 	@bindThis
@@ -192,6 +192,7 @@ export class NoteEntityService implements OnModuleInit {
 		packedNote.files = [];
 		packedNote.text = null;
 		packedNote.poll = undefined;
+		packedNote.event = undefined;
 		packedNote.cw = null;
 		packedNote.isHidden = true;
 		if (meId === null && this.shouldHideRemoteNoteForVisitor(packedNote.user.host, meId)) {
@@ -245,6 +246,17 @@ export class NoteEntityService implements OnModuleInit {
 			multiple: poll.multiple,
 			expiresAt: poll.expiresAt?.toISOString() ?? null,
 			choices,
+		};
+	}
+
+	@bindThis
+	private async populateEvent(note: MiNote) {
+		const event = await this.eventsRepository.findOneByOrFail({ noteId: note.id });
+		return {
+			title: event.title,
+			start: event.start.toISOString(),
+			end: event.end?.toISOString() ?? null,
+			metadata: event.metadata,
 		};
 	}
 
@@ -373,30 +385,6 @@ export class NoteEntityService implements OnModuleInit {
 		return true;
 	}
 
-	/**
-	 * bscone: edit count and latest edit time of the given notes in a single query.
-	 * Every requested ID gets an entry (notes without revisions get editCount 0).
-	 */
-	@bindThis
-	private async getEditMetadataMany(noteIds: MiNote['id'][]): Promise<Map<MiNote['id'], EditMetadata>> {
-		const result = new Map<MiNote['id'], EditMetadata>(noteIds.map(id => [id, { editCount: 0, latestEditedAt: null }]));
-		if (noteIds.length === 0) return result;
-
-		const rows = await this.noteRevisionsRepository.createQueryBuilder('revision')
-			.select('revision.noteId', 'noteId')
-			.addSelect('COUNT(*)', 'count')
-			.addSelect('MAX(revision.createdAt)', 'latest')
-			.where('revision.noteId IN (:...noteIds)', { noteIds })
-			.groupBy('revision.noteId')
-			.getRawMany<{ noteId: MiNote['id']; count: string; latest: Date | null }>();
-
-		for (const row of rows) {
-			result.set(row.noteId, { editCount: Number(row.count), latestEditedAt: row.latest });
-		}
-
-		return result;
-	}
-
 	@bindThis
 	public async packAttachedFiles(fileIds: MiNote['fileIds'], packedFiles: Map<MiNote['fileIds'][number], Packed<'DriveFile'> | null>): Promise<Packed<'DriveFile'>[]> {
 		const missingIds = [];
@@ -429,8 +417,6 @@ export class NoteEntityService implements OnModuleInit {
 				myReactions: Map<MiNote['id'], string | null>;
 				packedFiles: Map<MiNote['fileIds'][number], Packed<'DriveFile'> | null>;
 				packedUsers: Map<MiUser['id'], Packed<'UserLite'>>;
-				// bscone: prefetched by packMany
-				editMetadata?: Map<MiNote['id'], EditMetadata>;
 				currentFollowings?: CurrentFollowings;
 			};
 		},
@@ -466,18 +452,17 @@ export class NoteEntityService implements OnModuleInit {
 					reactionCount: 0,
 					renoteCount: 0,
 					repliesCount: 0,
-					isEdited: false,
-					editCount: 0,
-					latestEditedAt: null,
+					hasDeliveryTargets: false,
 				};
 			}
 		}
 		// 화면에 표시하는 노트에서 인용과 그 인용의 미리보기까지 포함한다.
 		// 순수 리노트는 리노트 원문이 화면에 표시하는 노트다.
 		const remainingRenoteDepth = opts._remainingRenoteDepth
-			?? (isRenote(note) && !isQuote(note) ? 3 : 2);
+			?? (isRenote(note) && !isQuote(note) && !note.hasEvent ? 3 : 2);
 		const host = note.userHost;
 		const hideRemoteContent = !opts.skipHide && this.shouldHideRemoteNoteForVisitor(host, meId);
+		const iAmModerator = me ? await this.roleService.isModerator(me as MiUser) : false;
 
 		const bufferedReactions = hideRemoteContent
 			? null
@@ -493,7 +478,7 @@ export class NoteEntityService implements OnModuleInit {
 
 		let text = note.text;
 
-		if (note.name && (note.url ?? note.uri)) {
+		if (note.name && (note.url ?? note.uri) && !note.hasEvent) {
 			text = `【${note.name}】\n${(note.text ?? '').trim()}\n\n${note.url ?? note.uri}`;
 		}
 
@@ -509,18 +494,11 @@ export class NoteEntityService implements OnModuleInit {
 		if (!hideRemoteContent) await this.customEmojiService.prefetchEmojis(this.aggregateNoteEmojis([note]));
 		const packedFiles = options?._hint_?.packedFiles;
 
-		// bscone: only notes with updatedAt can have revisions; use the packMany prefetch when available
-		const editMetadata: EditMetadata = note.updatedAt
-			? options?._hint_?.editMetadata?.get(note.id) ?? (await this.getEditMetadataMany([note.id])).get(note.id)!
-			: { editCount: 0, latestEditedAt: null };
-		const editCount = editMetadata.editCount;
-		const latestEditedAt = editMetadata.latestEditedAt;
-		const isEdited = editCount > 0;
-
 		const packed: Packed<'Note'> = await awaitAll({
 			id: note.id,
 			createdAt,
 			updatedAt: note.updatedAt ? note.updatedAt.toISOString() : undefined,
+			updatedAtHistory: note.updatedAtHistory ? note.updatedAtHistory.map(x => x.toISOString()) : undefined,
 			deleteAt: note.deleteAt ? note.deleteAt.toISOString() : undefined,
 			userId: note.userId,
 			user: user ?? this.userEntityService.pack(note.user ?? note.userId, me),
@@ -529,12 +507,8 @@ export class NoteEntityService implements OnModuleInit {
 			visibility: note.visibility,
 			localOnly: note.localOnly,
 			reactionAcceptance: note.reactionAcceptance,
-			replyPolicy: note.replyPolicy ?? null,
-			quotePolicy: note.quotePolicy ?? null,
-			// arti: only computed when the note has a policy
-			canReply: note.replyPolicy != null ? (meId != null && this.interactionPolicy.isAllowed(note, 'reply', meId)) : undefined,
-			canQuote: note.quotePolicy != null ? (meId != null && this.interactionPolicy.isAllowed(note, 'quote', meId)) : undefined,
 			visibleUserIds: note.visibility === 'specified' ? note.visibleUserIds : undefined,
+			disableRightClick: note.disableRightClick || undefined,
 			renoteCount: note.renoteCount,
 			repliesCount: note.repliesCount,
 			reactionCount: Object.values(reactions).reduce((a, b) => a + b, 0),
@@ -560,18 +534,33 @@ export class NoteEntityService implements OnModuleInit {
 			hasPoll: note.hasPoll || undefined,
 			uri: note.uri ?? undefined,
 			url: note.url ?? undefined,
+			hasDeliveryTargets: note.deliveryTargets != null,
+			...((meId === note.userId || iAmModerator) ? {
+				deliveryTargets: note.deliveryTargets ? await (async () => {
+					const deliveryTargets = note.deliveryTargets!;
+					const instances = await this.instancesRepository.findBy({
+						host: In(deliveryTargets.hosts),
+					});
+					const instanceMap = new Map(instances.map(i => [i.host, i.name]));
 
-			isEdited,
-			editCount,
-			latestEditedAt: latestEditedAt ? latestEditedAt.toISOString() : null,
+					return {
+						mode: deliveryTargets.mode,
+						hosts: deliveryTargets.hosts,
+						names: deliveryTargets.hosts.map(host => instanceMap.get(host) ?? null),
+					};
+				})() : undefined,
+			} : {}),
 
 			...(opts.detail && !hideRemoteContent ? {
 				clippedCount: note.clippedCount,
 
 				// そもそもJOINしていない場合はundefined、JOINしたけど存在していなかった場合はnullで区別される
 				reply: (note.replyId && note.reply === null) ? null : note.replyId ? nullIfEntityNotFound(this.pack(note.reply ?? note.replyId, me, {
-					detail: false,
-					_asReplyTarget: true,
+					// NOTE: 기본값은 false 이지만, 2025.10.0 대응 과정에서 코드가 변경됨에 따라 MkSubNoteContent에서 myReaction을 불러오지 못하는 문제가 있으므로 true로 변경됨.
+					// myReaction을 불러오지 못하면 자신이 리액션 했다는 정보를 불러오지 못하므로 이미 리액션을 했더라도 다시 눌러 리액션을 취소하는 기능을 사용할 수 없고, 리액션을 중복으로 등록하려고 시도하게됨.
+					// 답글 대상 노트의 reply/renote는 detail: false로 포장해서 포장 수가 사슬 길이에 비례하게 한다.
+					detail: !opts._asReplyTarget,
+					_asReplyTarget: !opts._asReplyTarget,
 					_remainingRenoteDepth: remainingRenoteDepth,
 					skipHide: opts.skipHide,
 					withReactionAndUserPairCache: opts.withReactionAndUserPairCache,
@@ -588,6 +577,7 @@ export class NoteEntityService implements OnModuleInit {
 				})) : undefined,
 
 				poll: note.hasPoll ? this.populatePoll(note, meId) : undefined,
+				event: note.hasEvent ? this.populateEvent(note) : undefined,
 
 				...(meId && Object.keys(reactions).length > 0 ? {
 					myReaction: this.populateMyReaction({
@@ -693,13 +683,6 @@ export class NoteEntityService implements OnModuleInit {
 		const { useCurrentFollowings, hiddenNoteIds, ...packOptions } = options ?? {};
 		const currentFollowings: CurrentFollowings | undefined = useCurrentFollowings ? new Map() : undefined;
 
-		// bscone: prefetch edit metadata of every edited note that appears (including loaded renotes / replies)
-		const editedNoteIds = new Set(notes
-			.flatMap(n => [n, n.renote, n.reply, n.renote?.reply])
-			.filter(n => n?.updatedAt != null)
-			.map(n => n!.id));
-		const editMetadata = await this.getEditMetadataMany([...editedNoteIds]);
-
 		return await Promise.all(notes.map(n => this.pack(n, me, {
 			...packOptions,
 			_forceHide: hiddenNoteIds?.has(n.id),
@@ -708,7 +691,6 @@ export class NoteEntityService implements OnModuleInit {
 				myReactions: myReactionsMap,
 				packedFiles,
 				packedUsers,
-				editMetadata,
 				currentFollowings,
 			},
 		})));

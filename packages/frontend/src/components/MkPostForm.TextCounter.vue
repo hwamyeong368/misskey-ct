@@ -12,7 +12,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			{ [$style.warning]: textCountPercentage > 90 && textCountPercentage <= 100 },
 		]"
 	>
-		<div :class="$style.textCountGraph"></div>
+		<div :class="[$style.textCountGraph, { [$style.blur]: prefer.s.useBlurEffect && prefer.s.useBlurEffectForModal }]"></div>
 		<div><span :class="$style.textCountCurrent">{{ number(textLength) }}</span> / {{ number(maxTextLength) }}</div>
 	</div>
 </div>
@@ -23,6 +23,7 @@ import { computed, useTemplateRef } from 'vue';
 import { instance } from '@/instance.js';
 import { i18n } from '@/i18n.js';
 import number from '@/filters/number.js';
+import { prefer } from '@/preferences.js';
 
 const props = defineProps<{
 	textLength: number;
@@ -83,6 +84,12 @@ const textCountPercentage = computed(() => {
 			top: 50%;
 			left: 50%;
 			transform: translate(-50%, -50%);
+		}
+
+		&.blur::after {
+			background-color: color(from var(--MI_THEME-panel) srgb r g b / 0.5);
+			-webkit-backdrop-filter: var(--MI-blur, blur(15px));
+			backdrop-filter: var(--MI-blur, blur(15px));
 		}
 	}
 

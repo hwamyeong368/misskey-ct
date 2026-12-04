@@ -10,29 +10,31 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<SearchText>{{ i18n.ts._settings.soundsBanner }}</SearchText>
 		</MkFeatureBanner>
 
-		<SearchMarker :keywords="['mute']">
-			<MkPreferenceContainer k="sound.notUseSound">
-				<MkSwitch v-model="notUseSound">
-					<template #label><SearchLabel>{{ i18n.ts.notUseSound }}</SearchLabel></template>
-				</MkSwitch>
-			</MkPreferenceContainer>
-		</SearchMarker>
+		<div class="_gaps_s">
+			<SearchMarker :keywords="['mute']">
+				<MkPreferenceContainer k="sound.notUseSound">
+					<MkSwitch v-model="notUseSound">
+						<template #label><SearchLabel>{{ i18n.ts.notUseSound }}</SearchLabel></template>
+					</MkSwitch>
+				</MkPreferenceContainer>
+			</SearchMarker>
 
-		<SearchMarker :keywords="['active', 'mute']">
-			<MkPreferenceContainer k="sound.useSoundOnlyWhenActive">
-				<MkSwitch v-model="useSoundOnlyWhenActive">
-					<template #label><SearchLabel>{{ i18n.ts.useSoundOnlyWhenActive }}</SearchLabel></template>
-				</MkSwitch>
-			</MkPreferenceContainer>
-		</SearchMarker>
+			<SearchMarker :keywords="['active', 'mute']">
+				<MkPreferenceContainer k="sound.useSoundOnlyWhenActive">
+					<MkSwitch v-model="useSoundOnlyWhenActive">
+						<template #label><SearchLabel>{{ i18n.ts.useSoundOnlyWhenActive }}</SearchLabel></template>
+					</MkSwitch>
+				</MkPreferenceContainer>
+			</SearchMarker>
 
-		<SearchMarker :keywords="['volume', 'master']">
-			<MkPreferenceContainer k="sound.masterVolume">
-				<MkRange v-model="masterVolume" :min="0" :max="1" :step="0.05" :textConverter="(v) => `${Math.floor(v * 100)}%`">
-					<template #label><SearchLabel>{{ i18n.ts.masterVolume }}</SearchLabel></template>
-				</MkRange>
-			</MkPreferenceContainer>
-		</SearchMarker>
+			<SearchMarker :keywords="['volume', 'master']">
+				<MkPreferenceContainer k="sound.masterVolume">
+					<MkRange v-model="masterVolume" style="margin-bottom: 25px;" :min="0" :max="1" :step="0.05" :textConverter="(v) => `${Math.floor(v * 100)}%`">
+						<template #label><SearchLabel>{{ i18n.ts.masterVolume }}</SearchLabel></template>
+					</MkRange>
+				</MkPreferenceContainer>
+			</SearchMarker>
+		</div>
 
 		<FormSection>
 			<template #label>{{ i18n.ts.sounds }}</template>
@@ -58,7 +60,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import XSound from './sounds.sound.vue';
 import type { Ref } from 'vue';
 import type { SoundType, OperationType } from '@/utility/sound.js';
@@ -68,14 +70,15 @@ import MkRange from '@/components/MkRange.vue';
 import MkButton from '@/components/MkButton.vue';
 import FormSection from '@/components/form/section.vue';
 import MkFolder from '@/components/MkFolder.vue';
+import MkSwitch from '@/components/MkSwitch.vue';
 import { i18n } from '@/i18n.js';
 import { definePage } from '@/page.js';
 import { operationTypes } from '@/utility/sound.js';
-import MkSwitch from '@/components/MkSwitch.vue';
 import MkPreferenceContainer from '@/components/MkPreferenceContainer.vue';
 import { PREF_DEF } from '@/preferences/def.js';
 import MkFeatureBanner from '@/components/MkFeatureBanner.vue';
 import { getInitialPrefValue } from '@/preferences/manager.js';
+import * as os from '@/os.js';
 
 const notUseSound = prefer.model('sound.notUseSound');
 const useSoundOnlyWhenActive = prefer.model('sound.useSoundOnlyWhenActive');
@@ -84,6 +87,8 @@ const masterVolume = prefer.model('sound.masterVolume');
 const sounds = ref<Record<OperationType, Ref<SoundStore>>>({
 	note: prefer.r['sound.on.note'],
 	noteMy: prefer.r['sound.on.noteMy'],
+	noteSchedulePost: prefer.r['sound.on.noteSchedulePost'],
+	noteEdited: prefer.r['sound.on.noteEdited'],
 	notification: prefer.r['sound.on.notification'],
 	reaction: prefer.r['sound.on.reaction'],
 	chatMessage: prefer.r['sound.on.chatMessage'],
@@ -121,6 +126,8 @@ function reset() {
 		prefer.commit(`sound.on.${sound}`, v);
 		sounds.value[sound] = v;
 	}
+
+	os.success();
 }
 
 const headerActions = computed(() => []);

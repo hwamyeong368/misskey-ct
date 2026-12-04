@@ -7,6 +7,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 <div class="_gaps">
 	<div class="_gaps">
 		<MkInput
+			ref="searchQueryEl"
 			v-model="searchQuery"
 			large
 			autofocus
@@ -14,6 +15,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 			@enter.prevent="search"
 		>
 			<template #prefix><i class="ti ti-search"></i></template>
+			<template v-if="searchQuery != ''" #suffix>
+				<button type="button" :class="$style.searchInputButton" tabindex="-1" @click="searchQuery = ''; searchQueryEl?.focus();"><i class="ti ti-x"></i></button>
+				<button type="button" :class="$style.searchInputButton" tabindex="-1" :disabled="searchParams == null" @click="search"><i class="ti ti-search"></i></button>
+			</template>
 		</MkInput>
 		<MkFoldableSection expanded>
 			<template #header>{{ i18n.ts.options }}</template>
@@ -28,20 +33,18 @@ SPDX-License-Identifier: AGPL-3.0-only
 					</MkInput>
 				</div>
 
-				<MkRadios
-					v-model="searchScope"
-					:options="searchScopeDef"
-				>
-				</MkRadios>
+				<MkSelect v-model="searchScope" :items="searchScopeDef" small></MkSelect>
 
 				<div v-if="instance.federation !== 'none' && searchScope === 'server'" :class="$style.subOptionRoot">
 					<MkInput
+						ref="hostInputEl"
 						v-model="hostInput"
 						:placeholder="i18n.ts._search.serverHostPlaceholder"
 						@enter.prevent="search"
 					>
 						<template #label>{{ i18n.ts._search.pleaseEnterServerHost }}</template>
 						<template #prefix><i class="ti ti-server"></i></template>
+						<template v-if="hostInput != ''" #suffix><button type="button" :class="$style.deleteBtn" tabindex="-1" @click="hostInput = ''; hostInputEl?.focus();"><i class="ti ti-x"></i></button></template>
 					</MkInput>
 				</div>
 
@@ -95,6 +98,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 				</div>
 			</div>
 		</MkFoldableSection>
+		<!--
 		<div>
 			<MkButton
 				large
@@ -108,6 +112,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 				{{ i18n.ts.search }}
 			</MkButton>
 		</div>
+		-->
 	</div>
 
 	<MkFoldableSection v-if="paginator">
@@ -118,9 +123,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, markRaw, ref, shallowRef, toRef } from 'vue';
+import { computed, markRaw, ref, shallowRef, toRef, useTemplateRef } from 'vue';
 import { host as localHost } from '@@/js/config.js';
-import type * as Misskey from 'misskey-js';
+import type * as Misskey from 'cherrypick-js';
+import type { MkSelectItem } from '@/components/MkSelect.vue';
 import { $i } from '@/i.js';
 import { i18n } from '@/i18n.js';
 import { instance } from '@/instance.js';
@@ -132,10 +138,9 @@ import MkButton from '@/components/MkButton.vue';
 import MkFoldableSection from '@/components/MkFoldableSection.vue';
 import MkInput from '@/components/MkInput.vue';
 import MkNotesTimeline from '@/components/MkNotesTimeline.vue';
-import MkRadios from '@/components/MkRadios.vue';
 import MkUserCardMini from '@/components/MkUserCardMini.vue';
 import { Paginator } from '@/utility/paginator.js';
-import type { MkRadiosOption } from '@/components/MkRadios.vue';
+import MkSelect from '@/components/MkSelect.vue';
 
 const props = withDefaults(defineProps<{
 	query?: string;
@@ -154,6 +159,19 @@ const router = useRouter();
 const key = ref(0);
 const paginator = shallowRef<Paginator<'notes/search'> | null>(null);
 
+const searchScopeDef = computed(() => {
+	const items: MkSelectItem[] = [];
+	if (instance.federation !== 'none' && noteSearchableScope === 'global') {
+		items.push({ label: i18n.ts._search.searchScopeAll, value: 'all' });
+	}
+	items.push({ label: instance.federation === 'none' ? i18n.ts._search.searchScopeAll : i18n.ts._search.searchScopeLocal, value: 'local' });
+	if (instance.federation !== 'none' && noteSearchableScope === 'global') {
+		items.push({ label: i18n.ts._search.searchScopeServer, value: 'server' });
+	}
+	items.push({ label: i18n.ts._search.searchScopeUser, value: 'user' });
+	return items;
+});
+
 const searchQuery = ref(toRef(props, 'query').value);
 const hostInput = ref(toRef(props, 'host').value);
 const rangeStartAt = ref<string | null>(null);
@@ -166,6 +184,9 @@ const noteSearchableScope = instance.noteSearchableScope ?? 'local';
 
 //#region set user
 let fetchedUser: Misskey.entities.UserDetailed | null = null;
+
+const searchQueryEl = useTemplateRef('searchQueryEl');
+const hostInputEl = useTemplateRef('hostInputEl');
 
 if (props.userId) {
 	fetchedUser = await misskeyApi('users/show', {
@@ -193,24 +214,6 @@ const searchScope = ref<'all' | 'local' | 'server' | 'user'>((() => {
 	if (hostInput.value) return 'server';
 	return 'all';
 })());
-
-const searchScopeDef = computed<MkRadiosOption[]>(() => {
-	const options: MkRadiosOption[] = [];
-
-	if (instance.federation !== 'none' && noteSearchableScope === 'global') {
-		options.push({ value: 'all', label: i18n.ts._search.searchScopeAll });
-	}
-
-	options.push({ value: 'local', label: instance.federation === 'none' ? i18n.ts._search.searchScopeAll : i18n.ts._search.searchScopeLocal });
-
-	if (instance.federation !== 'none' && noteSearchableScope === 'global') {
-		options.push({ value: 'server', label: i18n.ts._search.searchScopeServer });
-	}
-
-	options.push({ value: 'user', label: i18n.ts._search.searchScopeUser });
-
-	return options;
-});
 
 type SearchParams = {
 	readonly query: string;
@@ -362,6 +365,7 @@ async function search() {
 	key.value++;
 }
 </script>
+
 <style lang="scss" module>
 .subOptionRoot {
 	background: var(--MI_THEME-panel);
@@ -406,5 +410,18 @@ async function search() {
 	width: 32px;
 	height: 32px;
 	color: #ff2a2a;
+}
+
+.searchInputButton {
+	position: relative;
+	z-index: 2;
+	margin: 0 auto;
+	border: none;
+	background: none;
+	color: inherit;
+	font-size: 0.8em;
+	cursor: pointer;
+	pointer-events: auto;
+	-webkit-tap-highlight-color: transparent;
 }
 </style>

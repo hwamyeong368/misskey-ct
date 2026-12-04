@@ -4,7 +4,7 @@
  */
 import { reactive, toRaw } from 'vue';
 import { describe, expect, test } from 'vitest';
-import type { NoteCleanupCondition as Condition } from 'misskey-js/entities.js';
+import type { NoteCleanupCondition as Condition } from 'cherrypick-js/entities.js';
 import { cloneCondition, conditionAt, conditionId, convertAgeSeconds, createCondition, moveCondition, replaceCondition } from './note-cleanup-editor.js';
 
 type Group = Extract<Condition, { type: 'all' | 'any' }>;

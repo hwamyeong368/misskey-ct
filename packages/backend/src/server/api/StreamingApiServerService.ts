@@ -12,9 +12,10 @@ import type { MiAccessToken } from '@/models/_.js';
 import { bindThis } from '@/decorators.js';
 import type { MiLocalUser } from '@/models/User.js';
 import { UserService } from '@/core/UserService.js';
-import { LiveKitServerService } from '@/server/LiveKitServerService.js';
 import { AuthenticateService, AuthenticationError } from './AuthenticateService.js';
 import MainStreamConnection, { ConnectionRequest } from './stream/Connection.js';
+import { MastodonStreamingService } from './mastodon/MastodonStreamingService.js';
+import { LiveKitServerService } from '@/server/LiveKitServerService.js';
 import type * as http from 'node:http';
 import { ContextIdFactory, ModuleRef } from '@nestjs/core';
 
@@ -32,6 +33,7 @@ export class StreamingApiServerService {
 		private moduleRef: ModuleRef,
 		private authenticateService: AuthenticateService,
 		private usersService: UserService,
+		private mastodonStreamingService: MastodonStreamingService,
 		private liveKitServerService: LiveKitServerService,
 	) {
 	}
@@ -51,9 +53,15 @@ export class StreamingApiServerService {
 				return;
 			}
 
-			// arti: LiveKit signaling is relayed as-is to the LiveKit server (from choco)
+			// LiveKit signaling is relayed as-is to the LiveKit server
 			if (this.liveKitServerService.handles(request)) {
 				this.liveKitServerService.handleUpgrade(request, socket, head);
+				return;
+			}
+
+			// The Mastodon-compatible streaming API speaks a different protocol
+			if (this.mastodonStreamingService.handles(request)) {
+				await this.mastodonStreamingService.handleUpgrade(request, socket, head);
 				return;
 			}
 
@@ -70,7 +78,12 @@ export class StreamingApiServerService {
 				: q.get('i');
 
 			try {
-				[user, app] = await this.authenticateService.authenticate(token);
+				let flashToken;
+				[user, app, flashToken] = await this.authenticateService.authenticate(token);
+
+				if (flashToken != null) {
+					throw new AuthenticationError('Play tokens cannot use the streaming API.');
+				}
 
 				if (app !== null && !app.permission.some(p => p === 'read:account')) {
 					throw new AuthenticationError('Your app does not have necessary permissions to use websocket API.');
@@ -79,7 +92,7 @@ export class StreamingApiServerService {
 				if (e instanceof AuthenticationError) {
 					socket.write([
 						'HTTP/1.1 401 Unauthorized',
-						'WWW-Authenticate: Bearer realm="Misskey", error="invalid_token", error_description="Failed to authenticate"',
+						'WWW-Authenticate: Bearer realm="CherryPick", error="invalid_token", error_description="Failed to authenticate"',
 					].join('\r\n') + '\r\n\r\n');
 				} else {
 					socket.write('HTTP/1.1 500 Internal Server Error\r\n\r\n');
@@ -195,13 +208,12 @@ export class StreamingApiServerService {
 	}
 
 	@bindThis
-	public detach(): Promise<void> {
+	public detach(): void {
 		if (this.#cleanConnectionsIntervalId) {
 			clearInterval(this.#cleanConnectionsIntervalId);
 			this.#cleanConnectionsIntervalId = null;
 		}
-		return new Promise((resolve) => {
-			this.#wss.close(() => resolve());
-		});
+		this.#wss.close();
+		this.#wss.clients.forEach(client => client.terminate());
 	}
 }

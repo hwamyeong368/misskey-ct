@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { defineAsyncComponent } from 'vue';
 import { selectDriveFolder } from './drive.js';
 import type { MenuItem } from '@/types/menu.js';
@@ -76,7 +76,7 @@ function toggleSensitive(file: Misskey.entities.DriveFile) {
 }
 
 function copyUrl(file: Misskey.entities.DriveFile) {
-	copyToClipboard(file.url);
+	copyToClipboard(file.url, 'link');
 }
 
 /*

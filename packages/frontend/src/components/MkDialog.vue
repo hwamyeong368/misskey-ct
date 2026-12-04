@@ -23,8 +23,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 		</div>
 		<header v-if="title" :class="$style.title" class="_selectable"><Mfm :text="title"/></header>
 		<div v-if="text" :class="$style.text" class="_selectable"><Mfm :text="text"/></div>
-		<MkInput v-if="input" v-model="inputValue" autofocus :type="input.type || 'text'" :placeholder="input.placeholder || undefined" :autocomplete="input.autocomplete" @keydown="onInputKeydown">
+		<div v-if="caption" :class="$style.caption"><small><Mfm :text="caption"/></small></div>
+		<MkInput v-if="input" ref="inputValueEl" v-model="inputValue" autofocus :type="input.type || 'text'" :placeholder="input.placeholder || undefined" :autocomplete="input.autocomplete" @keydown="onInputKeydown">
 			<template v-if="input.type === 'password'" #prefix><i class="ti ti-lock"></i></template>
+			<template v-if="inputValue != null && inputValue !== ''" #suffix><button type="button" :class="$style.deleteBtn" tabindex="-1" @click="inputValue = ''; inputValueEl?.focus();"><i class="ti ti-x"></i></button></template>
 			<template #caption>
 				<span v-if="okButtonDisabledReason === 'charactersExceeded'" v-text="i18n.tsx._dialog.charactersExceeded({ current: (inputValue as string)?.length ?? 0, max: input.maxLength ?? 'NaN' })"></span>
 				<span v-else-if="okButtonDisabledReason === 'charactersBelow' && (inputTouched || !input.hideMinLengthUntilInput)" v-text="i18n.tsx._dialog.charactersBelow({ current: (inputValue as string)?.length ?? 0, min: input.minLength ?? 'NaN' })"></span>
@@ -35,7 +37,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<MkButton v-if="showOkButton" data-testid="modal-dialog-ok" inline primary rounded :autofocus="!input && !select" :disabled="okButtonDisabledReason != null" @click="ok">{{ okText ?? ((showCancelButton || input || select) ? i18n.ts.ok : i18n.ts.gotIt) }}</MkButton>
 			<MkButton v-if="showCancelButton || input || select" data-testid="modal-dialog-cancel" inline rounded @click="cancel">{{ cancelText ?? i18n.ts.cancel }}</MkButton>
 		</div>
-		<div v-if="actions" :class="$style.buttons">
+		<div v-if="actions" :class="[$style.buttons, { [$style.changeButtonAlign]: actions.length > 2 }]">
 			<MkButton v-for="action in actions" :key="action.text" inline rounded :primary="action.primary" :danger="action.danger" @click="() => { action.callback(); modal?.close(); }">{{ action.text }}</MkButton>
 		</div>
 	</div>
@@ -49,7 +51,7 @@ export type MkDialogReturnType<T = Result> = { canceled: true, result: undefined
 
 <script lang="ts" setup>
 import { ref, useTemplateRef, computed, watch } from 'vue';
-import type * as Misskey from 'misskey-js';
+import type * as Misskey from 'cherrypick-js';
 import MkModal from '@/components/MkModal.vue';
 import MkButton from '@/components/MkButton.vue';
 import MkInput from '@/components/MkInput.vue';
@@ -80,6 +82,7 @@ const props = withDefaults(defineProps<{
 	room?: Misskey.entities.ChatRoom;
 	title?: string;
 	text?: string;
+	caption?: string;
 	input?: Input;
 	select?: Select;
 	icon?: string;
@@ -140,6 +143,8 @@ const {
 	initialValue: props.select?.default ?? null,
 });
 
+const inputValueEl = useTemplateRef('inputValueEl');
+
 // overload function を使いたいので lint エラーを無視する
 function done(canceled: true): void;
 function done(canceled: false, result: Result): void; // eslint-disable-line no-redeclare
@@ -168,6 +173,7 @@ function onBgClick() {
 	if (props.cancelableByBgClick) cancel();
 }
 */
+
 function onInputKeydown(evt: KeyboardEvent) {
 	if (evt.key === 'Enter' && okButtonDisabledReason.value === null) {
 		evt.preventDefault();
@@ -217,11 +223,33 @@ function onInputKeydown(evt: KeyboardEvent) {
 	margin: 16px 0 0 0;
 }
 
+.caption {
+  margin: 4px 0 0 0;
+	color: color(from var(--MI_THEME-fg) srgb r g b / 0.75);
+}
+
 .buttons {
 	margin-top: 16px;
 	display: flex;
 	gap: 8px;
 	flex-wrap: wrap;
 	justify-content: center;
+
+	&.changeButtonAlign {
+		flex-direction: column;
+	}
+}
+
+.deleteBtn {
+	position: relative;
+	z-index: 2;
+	margin: 0 auto;
+	border: none;
+	background: none;
+	color: inherit;
+	font-size: 0.8em;
+	cursor: pointer;
+	pointer-events: auto;
+	-webkit-tap-highlight-color: transparent;
 }
 </style>

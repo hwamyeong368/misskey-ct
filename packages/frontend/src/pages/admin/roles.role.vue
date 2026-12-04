@@ -7,10 +7,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 <PageWithHeader :actions="headerActions" :tabs="headerTabs">
 	<div class="_spacer" style="--MI_SPACER-w: 700px;">
 		<div class="_gaps">
-			<div class="_buttons">
-				<MkButton primary rounded @click="edit"><i class="ti ti-pencil"></i> {{ i18n.ts.edit }}</MkButton>
-				<MkButton danger rounded @click="del"><i class="ti ti-trash"></i> {{ i18n.ts.delete }}</MkButton>
-			</div>
 			<MkFolder>
 				<template #icon><i class="ti ti-info-circle"></i></template>
 				<template #label>{{ i18n.ts.info }}</template>
@@ -55,7 +51,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed, markRaw, reactive, ref } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import XEditor from './roles.editor.vue';
 import MkFolder from '@/components/MkFolder.vue';
 import * as os from '@/os.js';
@@ -164,7 +160,15 @@ async function toggleItem(itemId: string) {
 	}
 }
 
-const headerActions = computed(() => []);
+const headerActions = computed(() => [{
+	text: i18n.ts.edit,
+	icon: 'ti ti-pencil',
+	handler: edit,
+}, {
+	text: i18n.ts.delete,
+	icon: 'ti ti-trash',
+	handler: del,
+}]);
 
 const headerTabs = computed(() => []);
 

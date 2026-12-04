@@ -46,7 +46,7 @@ const faviconUrl = computed(() => {
 const themeColorStyle = computed<CSSProperties>(() => {
 	const themeColor = (props.host == null ? localInstance.themeColor : props.instance?.themeColor) ?? '#777777';
 	return {
-		background: `linear-gradient(90deg, ${themeColor}, ${themeColor}00)`,
+		background: `${themeColor}`,
 	};
 });
 </script>
@@ -56,23 +56,26 @@ $height: 2ex;
 
 .root {
 	display: flex;
+	cursor: pointer;
 	align-items: center;
 	height: $height;
-	border-radius: 4px 0 0 4px;
+	border-radius: .5rem;
 	overflow: clip;
-	color: #fff;
+	color: #000;
+	margin-top: 5px;
+	padding: 1px 5px 1px 0;
 
 	// text-shadowは重いから使うな
 
-	mask-image: linear-gradient(90deg,
-		rgb(0,0,0),
-		rgb(0,0,0) calc(100% - 16px),
-		rgba(0,0,0,0) 100%
-	);
+	//mask-image: linear-gradient(90deg,
+	//	rgb(0,0,0),
+	//	rgb(0,0,0) calc(100% - 16px),
+	//	rgba(0,0,0,0) 100%
+	//);
 }
 
 .icon {
-	height: $height;
+	height: 2.5ex;
 	flex-shrink: 0;
 }
 
@@ -82,11 +85,28 @@ $height: 2ex;
 	font-size: 0.9em;
 	font-weight: bold;
 	white-space: nowrap;
-	overflow: visible;
+	//overflow: visible;
 
 	// text-shadowは重いから使うな
-	color: var(--MI_THEME-fg);
-	-webkit-text-stroke: var(--MI_THEME-panel) .225em;
+	//color: var(--MI_THEME-fg);
+	//-webkit-text-stroke: var(--MI_THEME-panel) .225em;
 	paint-order: stroke fill;
+
+	overflow: hidden;
+  overflow-wrap: anywhere;
+  max-width: 300px;
+  text-overflow: ellipsis;
+	padding: 1px;
+	-webkit-text-stroke: 3px #fff;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@container (max-width: 500px) {
+  .name {
+    max-width: 100px;
+  }
 }
 </style>

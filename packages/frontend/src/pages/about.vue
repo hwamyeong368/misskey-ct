@@ -58,7 +58,7 @@ const headerTabs = computed(() => [{
 }, ...(instance.federation !== 'none' ? [{
 	key: 'federation',
 	title: i18n.ts.federation,
-	icon: 'ti ti-whirl',
+	icon: 'ti ti-world',
 }] : []), {
 	key: 'charts',
 	title: i18n.ts.charts,

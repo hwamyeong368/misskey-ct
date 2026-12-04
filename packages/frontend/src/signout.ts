@@ -10,6 +10,7 @@ import { waiting } from '@/os.js';
 import { unisonReload } from '@/utility/unison-reload.js';
 import { clear } from '@/utility/idb-proxy.js';
 import { $i } from '@/i.js';
+import { prefer } from '@/preferences.js';
 import { encodePushSubscriptionKey } from '@/utility/encode-push-subscription-key.js';
 
 export async function signout(showWaiting = true) {
@@ -32,7 +33,7 @@ export async function signout(showWaiting = true) {
 	const idbAbortController = new AbortController();
 	const timeout = window.setTimeout(() => idbAbortController.abort(), 5000);
 
-	const idbPromises = ['MisskeyClient'].map((name, i, arr) => new Promise<void>((res, rej) => {
+	const idbPromises = ['CherryPickClient'].map((name, i, arr) => new Promise<void>((res, rej) => {
 		const delidb = indexedDB.deleteDatabase(name);
 		delidb.onsuccess = () => res();
 		delidb.onerror = e => rej(e);
@@ -85,4 +86,11 @@ export async function signout(showWaiting = true) {
 	//#endregion
 
 	unisonReload('/');
+}
+
+export async function signoutAll() {
+	if (!$i) return;
+
+	await prefer.commit('accounts', []);
+	await signout();
 }

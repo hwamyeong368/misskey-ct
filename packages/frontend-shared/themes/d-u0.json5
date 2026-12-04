@@ -12,7 +12,7 @@
 		X17: ':alpha<0.8<@bg',
 		link: '@accent',
 		warn: '#ecb637',
-		badge: '#31b1ce',
+		badge: '#afd2ff',
 		error: '#ec4137',
 		focus: ':alpha<0.3<@accent',
 		navBg: '@panel',

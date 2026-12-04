@@ -34,9 +34,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { ref, shallowRef, onMounted, onUnmounted, inject } from 'vue';
+import { defaultEmbedParams } from '@@/js/embed-page.js';
 import { postMessageToParentWindow } from '@/post-message.js';
 import { DI } from '@/di.js';
-import { defaultEmbedParams } from '@@/js/embed-page.js';
 import { safeURIDecode } from '@@/js/url.js';
 import EmNotePage from '@/pages/note.vue';
 import EmUserTimelinePage from '@/pages/user-timeline.vue';
@@ -64,7 +64,7 @@ let previousHeight = 0;
 const resizeObserver = new ResizeObserver(async () => {
 	const height = rootEl.value!.scrollHeight + (embedNoBorder.value ? 0 : 2); // border 上下1px
 	if (Math.abs(previousHeight - height) < 1) return; // 1px未満の変化は無視
-	postMessageToParentWindow('misskey:embed:changeHeight', {
+	postMessageToParentWindow('cherrypick:embed:changeHeight', {
 		height: (maxHeight.value > 0 && height > maxHeight.value) ? maxHeight.value : height,
 	});
 	previousHeight = height;

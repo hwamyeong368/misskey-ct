@@ -54,12 +54,18 @@ export class PostScheduledNoteProcessorService {
 				cw: draft.cw,
 				localOnly: draft.localOnly,
 				reactionAcceptance: draft.reactionAcceptance,
-				replyPolicy: draft.replyPolicy,
-				quotePolicy: draft.quotePolicy,
+				disableRightClick: draft.disableRightClick,
 				visibility: draft.visibility,
 				visibleUserIds: draft.visibleUserIds,
 				channelId: draft.channelId,
+				event: draft.hasEvent && draft.eventTitle && draft.eventStart ? {
+					title: draft.eventTitle,
+					start: new Date(draft.eventStart),
+					end: draft.eventEnd ? new Date(draft.eventEnd) : null,
+					metadata: draft.eventMetadata,
+				} : null,
 				deleteAt: draft.deleteAt ? new Date(draft.deleteAt) : null,
+				deliveryTargets: draft.deliveryTargets ?? null,
 			});
 
 			// await不要

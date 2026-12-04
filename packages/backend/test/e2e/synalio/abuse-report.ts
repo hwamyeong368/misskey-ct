@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { entities } from 'misskey-js';
+import { entities } from 'cherrypick-js';
 import {
 	beforeEach,
 	beforeAll,

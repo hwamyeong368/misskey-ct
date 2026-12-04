@@ -13,8 +13,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 			<MkResult v-if="items.length === 0" type="empty"/>
 
-			<MkButton primary rounded style="margin: 0 auto;" @click="create"><i class="ti ti-plus"></i> {{ i18n.ts.createList }}</MkButton>
-
 			<div v-if="items.length > 0" class="_gaps">
 				<MkA v-for="list in items" :key="list.id" class="_panel" :class="$style.list" :to="`/timeline/list/${list.id}`">
 					<div style="margin-bottom: 4px;">{{ list.name }} <span :class="$style.nUsers">({{ i18n.tsx.nUsers({ n: `${list.userIds!.length}/${$i.policies['userEachUserListsLimit']}` }) }})</span></div>
@@ -28,7 +26,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { onActivated, computed } from 'vue';
-import MkButton from '@/components/MkButton.vue';
 import MkAvatars from '@/components/MkAvatars.vue';
 import * as os from '@/os.js';
 import { i18n } from '@/i18n.js';
@@ -57,6 +54,10 @@ async function create() {
 }
 
 const headerActions = computed(() => [{
+	icon: 'ti ti-plus',
+	text: i18n.ts.createList,
+	handler: create,
+}, {
 	asFullButton: true,
 	icon: 'ti ti-refresh',
 	text: i18n.ts.reload,

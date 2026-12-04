@@ -18,7 +18,7 @@ import {
 	uploadFile,
 	userList,
 } from '../utils.js';
-import type * as misskey from 'misskey-js';
+import type * as misskey from 'cherrypick-js';
 import { DEFAULT_POLICIES } from '@/core/RoleService.js';
 
 const compareBy = <T extends { id: string }>(selector: (s: T) => string = (s: T): string => s.id) => (a: T, b: T): number => {
@@ -40,6 +40,7 @@ describe('アンテナ', () => {
 		keywords: [['keyword']],
 		name: 'test',
 		src: 'all' as const,
+		userGroupId: null,
 		userListId: null,
 		users: [''],
 		withFile: false,
@@ -160,6 +161,7 @@ describe('アンテナ', () => {
 			keywords: [['keyword']],
 			name: 'test',
 			src: 'all',
+			userGroupId: null,
 			userListId: null,
 			users: [''],
 			withFile: false,
@@ -213,6 +215,7 @@ describe('アンテナ', () => {
 		{ parameters: () => ({ src: 'all' as const }) },
 		{ parameters: () => ({ src: 'users' as const }) },
 		{ parameters: () => ({ src: 'list' as const }) },
+		{ parameters: () => ({ userGroupId: null }) },
 		{ parameters: () => ({ userListId: null }) },
 		{ parameters: () => ({ src: 'list' as const, userListId: aliceList.id }) },
 		{ parameters: () => ({ keywords: [['x']] }) },
@@ -430,7 +433,7 @@ describe('アンテナ', () => {
 			}, {
 				status: 400,
 				code: 'NO_SUCH_ANTENNA',
-				id: '850926e0-fd3b-49b6-b69a-b28a5dbd82fe',
+				id: '0e0c6700-5aa3-4f25-b6f2-85d5dc1930ab',
 			});
 		});
 

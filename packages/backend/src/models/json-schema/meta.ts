@@ -19,6 +19,10 @@ export const packedMetaLiteSchema = {
 			type: 'string',
 			optional: false, nullable: false,
 		},
+		basedMisskeyVersion: {
+			type: 'string',
+			optional: false, nullable: false,
+		},
 		providesTarball: {
 			type: 'boolean',
 			optional: false, nullable: false,
@@ -35,7 +39,7 @@ export const packedMetaLiteSchema = {
 			type: 'string',
 			optional: false, nullable: false,
 			format: 'url',
-			example: 'https://misskey.example.com',
+			example: 'https://cherrypick.example.com',
 		},
 		description: {
 			type: 'string',
@@ -56,12 +60,12 @@ export const packedMetaLiteSchema = {
 		repositoryUrl: {
 			type: 'string',
 			optional: false, nullable: true,
-			default: 'https://github.com/misskey-dev/misskey',
+			default: 'https://github.com/chalkpe/cherrypick',
 		},
 		feedbackUrl: {
 			type: 'string',
 			optional: false, nullable: true,
-			default: 'https://github.com/misskey-dev/misskey/issues/new',
+			default: 'https://github.com/chalkpe/cherrypick/issues/new/choose',
 		},
 		defaultDarkTheme: {
 			type: 'string',
@@ -151,6 +155,10 @@ export const packedMetaLiteSchema = {
 			type: 'string',
 			optional: false, nullable: true,
 		},
+		youBlockedImageUrl: {
+			type: 'string',
+			optional: false, nullable: true,
+		},
 		iconUrl: {
 			type: 'string',
 			optional: false, nullable: true,
@@ -223,16 +231,6 @@ export const packedMetaLiteSchema = {
 			optional: false, nullable: false,
 		},
 		translatorAvailable: {
-			type: 'boolean',
-			optional: false, nullable: false,
-		},
-		// kyunet: fork-only LLM translation availability flag
-		llmTranslatorAvailable: {
-			type: 'boolean',
-			optional: false, nullable: false,
-		},
-		// kyunet: feat/llm-translation - feat/image-translation
-		llmImageTranslatorAvailable: {
 			type: 'boolean',
 			optional: false, nullable: false,
 		},
@@ -327,14 +325,25 @@ export const packedMetaLiteSchema = {
 			enum: ['all', 'specified', 'none'],
 			optional: false, nullable: false,
 		},
-		voiceCallLivekitSource: {
-			type: 'string',
-			enum: ['yaml', 'custom', 'disabled'],
+		disableRegistrationWhenInactive: {
+			type: 'boolean',
 			optional: false, nullable: false,
 		},
-		voiceCallLivekitUrl: {
+		disablePublicNoteWhenInactive: {
+			type: 'boolean',
+			optional: false, nullable: false,
+		},
+		moderatorInactivityLimitDays: {
+			type: 'number',
+			optional: false, nullable: false,
+		},
+		customRobotsTxt: {
 			type: 'string',
 			optional: false, nullable: true,
+		},
+		approvalRequiredForSignup: {
+			type: 'boolean',
+			optional: false, nullable: false,
 		},
 	},
 } as const;

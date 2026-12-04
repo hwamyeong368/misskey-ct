@@ -17,18 +17,22 @@ import type { IActor, IApDocument, ICollection, IObject, IPost } from '@/core/ac
 import type { MiRemoteUser } from '@/models/User.js';
 import type { MiDriveFile } from '@/models/DriveFile.js';
 import { ApImageService } from '@/core/activitypub/models/ApImageService.js';
+import { ApDbResolverService } from '@/core/activitypub/ApDbResolverService.js';
 import { ApNoteService } from '@/core/activitypub/models/ApNoteService.js';
 import { ApPersonService } from '@/core/activitypub/models/ApPersonService.js';
 import { ApRendererService } from '@/core/activitypub/ApRendererService.js';
+import { ApResolverService } from '@/core/activitypub/ApResolverService.js';
 import { JsonLdService } from '@/core/activitypub/JsonLdService.js';
 import { CONTEXT } from '@/core/activitypub/misc/contexts.js';
 import { GlobalModule } from '@/GlobalModule.js';
 import { CoreModule } from '@/core/CoreModule.js';
 import { FederatedInstanceService } from '@/core/FederatedInstanceService.js';
 import { LoggerService } from '@/core/LoggerService.js';
-import { MiMeta, MiNote, UserProfilesRepository } from '@/models/_.js';
+import { HttpRequestService } from '@/core/HttpRequestService.js';
+import { MiMeta, MiNote, NotesRepository, UserProfilesRepository } from '@/models/_.js';
 import { DI } from '@/di-symbols.js';
 import { secureRndstr } from '@/misc/secure-rndstr.js';
+import { StatusError } from '@/misc/status-error.js';
 import { DownloadService } from '@/core/DownloadService.js';
 import { genAidx } from '@/misc/id/aidx.js';
 
@@ -94,10 +98,14 @@ async function createRandomRemoteUser(
 
 describe('ActivityPub', () => {
 	let userProfilesRepository: UserProfilesRepository;
+	let notesRepository: NotesRepository;
 	let imageService: ApImageService;
+	let apDbResolverService: ApDbResolverService;
 	let noteService: ApNoteService;
 	let personService: ApPersonService;
 	let rendererService: ApRendererService;
+	let apResolverService: ApResolverService;
+	let httpRequestService: HttpRequestService;
 	let jsonLdService: JsonLdService;
 	let resolver: MockResolver;
 
@@ -146,10 +154,14 @@ describe('ActivityPub', () => {
 		app.enableShutdownHooks();
 
 		userProfilesRepository = app.get(DI.userProfilesRepository);
+		notesRepository = app.get(DI.notesRepository);
 
 		noteService = app.get<ApNoteService>(ApNoteService);
+		apDbResolverService = app.get(ApDbResolverService);
 		personService = app.get<ApPersonService>(ApPersonService);
 		rendererService = app.get<ApRendererService>(ApRendererService);
+		apResolverService = app.get<ApResolverService>(ApResolverService);
+		httpRequestService = app.get<HttpRequestService>(HttpRequestService);
 		imageService = app.get<ApImageService>(ApImageService);
 		jsonLdService = app.get<JsonLdService>(JsonLdService);
 		resolver = new MockResolver(await app.resolve<LoggerService>(LoggerService));
@@ -194,6 +206,84 @@ describe('ActivityPub', () => {
 			assert.deepStrictEqual(note?.uri, post.id);
 			assert.deepStrictEqual(note.visibility, 'public');
 			assert.deepStrictEqual(note.text, post.content);
+		});
+	});
+
+	describe('Actor public key updates', () => {
+		async function createActorWithKey() {
+			const actor = createRandomActor();
+			const publicKey = { id: `${actor.id}#main-key`, owner: actor.id, publicKeyPem: 'original public key' };
+			const actorWithKey = { ...actor, publicKey };
+			resolver.register(actor.id, actorWithKey);
+			await personService.createPerson(actor.id, resolver);
+			return actorWithKey;
+		}
+
+		async function expectPublicKey(actorId: string, keyId: string, pem: string) {
+			const fromKeyId = await apDbResolverService.getAuthUserFromKeyId(keyId);
+			const fromActorId = await apDbResolverService.getAuthUserFromApId(actorId);
+			assert.strictEqual(fromKeyId?.key.keyPem, pem);
+			assert.strictEqual(fromActorId?.key?.keyId, keyId);
+			assert.strictEqual(fromActorId.key.keyPem, pem);
+		}
+
+		async function updateActorKey(actor: NonTransientIActor, publicKey: NonNullable<IActor['publicKey']>) {
+			const updated: IActor = { ...actor, publicKey };
+			await personService.updatePerson(actor.id, resolver, updated);
+		}
+
+		test('refreshes both lookups after replacing the key with the same ID', async () => {
+			const actor = await createActorWithKey();
+			await expectPublicKey(actor.id, actor.publicKey.id, actor.publicKey.publicKeyPem);
+			const publicKey = { ...actor.publicKey, publicKeyPem: 'replacement public key' };
+
+			await updateActorKey(actor, publicKey);
+
+			await expectPublicKey(actor.id, publicKey.id, publicKey.publicKeyPem);
+		});
+
+		test('refreshes the actor lookup and removes the previous key ID after an ID change', async () => {
+			const actor = await createActorWithKey();
+			await expectPublicKey(actor.id, actor.publicKey.id, actor.publicKey.publicKeyPem);
+			const publicKey = { ...actor.publicKey, id: `${actor.id}#next-key`, publicKeyPem: 'replacement public key' };
+			assert.strictEqual(await apDbResolverService.getAuthUserFromKeyId(publicKey.id), null);
+
+			await updateActorKey(actor, publicKey);
+
+			assert.strictEqual(await apDbResolverService.getAuthUserFromKeyId(actor.publicKey.id), null);
+			await expectPublicKey(actor.id, publicKey.id, publicKey.publicKeyPem);
+		});
+
+		test('preserves both actors’ keys when a key ID update fails', async () => {
+			const actor = await createActorWithKey();
+			const otherActor = await createActorWithKey();
+			await expectPublicKey(actor.id, actor.publicKey.id, actor.publicKey.publicKeyPem);
+			await expectPublicKey(otherActor.id, otherActor.publicKey.id, otherActor.publicKey.publicKeyPem);
+			const publicKey = { ...actor.publicKey, id: otherActor.publicKey.id, publicKeyPem: 'replacement public key' };
+
+			await assert.rejects(updateActorKey(actor, publicKey), { code: '23505' });
+
+			await expectPublicKey(actor.id, actor.publicKey.id, actor.publicKey.publicKeyPem);
+			await expectPublicKey(otherActor.id, otherActor.publicKey.id, otherActor.publicKey.publicKeyPem);
+		});
+
+		test('returns one current key after overlapping updates of one actor', async () => {
+			const actor = await createActorWithKey();
+			const replacements = ['#key-a', '#key-b'].map(fragment => ({
+				...actor.publicKey,
+				id: actor.id + fragment,
+				publicKeyPem: `replacement ${fragment}`,
+			}));
+
+			await Promise.all(replacements.map(publicKey => updateActorKey(actor, publicKey)));
+
+			const current = (await apDbResolverService.getAuthUserFromApId(actor.id))?.key;
+			const winner = replacements.find(key => key.id === current?.keyId);
+			const loser = replacements.find(key => key.id !== current?.keyId);
+			assert.ok(winner && loser);
+			await expectPublicKey(actor.id, winner.id, winner.publicKeyPem);
+			assert.strictEqual(await apDbResolverService.getAuthUserFromKeyId(loser.id), null);
+			assert.strictEqual(await apDbResolverService.getAuthUserFromKeyId(actor.publicKey.id), null);
 		});
 	});
 
@@ -270,6 +360,57 @@ describe('ActivityPub', () => {
 		});
 	});
 
+	describe('Remote collection counts', () => {
+		test('Counts of collections given only as URLs are read through the resolver', async () => {
+			const actor = createRandomActor();
+			const collection = (path: string, totalItems: number) => ({
+				'@context': 'https://www.w3.org/ns/activitystreams',
+				id: `${actor.id}/${path}`,
+				type: 'OrderedCollection',
+				totalItems,
+				first: `${actor.id}/${path}?page=1`,
+			});
+			actor.followers = `${actor.id}/followers`;
+			actor.following = `${actor.id}/following`;
+			resolver.register(actor.id, actor);
+			resolver.register(`${actor.id}/followers`, collection('followers', 7));
+			resolver.register(`${actor.id}/following`, collection('following', 5));
+			resolver.register(`${actor.id}/outbox`, collection('outbox', 11));
+
+			const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('global fetch must not be used'));
+			try {
+				const user = await personService.createPerson(actor.id, resolver);
+				const profile = await personService.fetchPerson(actor.id);
+
+				assert.strictEqual(fetchSpy.mock.calls.length, 0);
+				assert.strictEqual(user.followersCount, 7);
+				assert.strictEqual(user.followingCount, 5);
+				assert.strictEqual(user.notesCount, 11);
+				assert.strictEqual(profile?.followersCount, 7);
+
+				resolver.register(`${actor.id}/followers`, collection('followers', 8));
+				await personService.updatePerson(actor.id, resolver, actor);
+				const updated = await personService.fetchPerson(actor.id);
+
+				assert.strictEqual(fetchSpy.mock.calls.length, 0);
+				assert.strictEqual(updated?.followersCount, 8);
+			} finally {
+				fetchSpy.mockRestore();
+			}
+		});
+
+		test('Person is created without counts when the collections cannot be read', async () => {
+			const actor = createRandomActor();
+			actor.followers = `${actor.id}/followers`;
+			resolver.register(actor.id, actor);
+
+			const user = await personService.createPerson(actor.id, resolver);
+
+			assert.strictEqual(user.followersCount, 0);
+			assert.strictEqual(user.notesCount, 0);
+		});
+	});
+
 	describe('Collection visibility', () => {
 		test('Public following/followers', async () => {
 			const actor = createRandomActor();
@@ -339,7 +480,7 @@ describe('ActivityPub', () => {
 			await personService.createPerson(actor.id, resolver);
 
 			// All notes in `featured` are same-origin, no need to fetch notes again
-			assert.deepStrictEqual(resolver.remoteGetTrials(), [actor.id, actor.featured]);
+			assert.deepStrictEqual(resolver.remoteGetTrials(), [actor.id, `${actor.id}/outbox`, actor.featured]);
 
 			// Created notes without resolving anything
 			for (const item of featured.items as IPost[]) {
@@ -372,7 +513,7 @@ describe('ActivityPub', () => {
 			// actor2Note is from a different server and needs to be fetched again
 			assert.deepStrictEqual(
 				resolver.remoteGetTrials(),
-				[actor1.id, actor1.featured, actor2Note.id, actor2.id],
+				[actor1.id, `${actor1.id}/outbox`, actor1.featured, actor2Note.id, actor2.id, `${actor2.id}/outbox`],
 			);
 
 			const note = await noteService.fetchNote(actor2Note.id);
@@ -396,6 +537,225 @@ describe('ActivityPub', () => {
 
 			const note = await noteService.createNote(firstNote.id as string, undefined, resolver);
 			assert.strictEqual(note?.uri, firstNote.id);
+		});
+
+		test('stores a featured note quoting a fetched item outside the pin limit', async () => {
+			const actor = createRandomActor();
+			actor.featured = `${actor.id}/collections/featured`;
+			resolver.register(actor.id, actor);
+			const user = await personService.createPerson(actor.id, resolver);
+			const notes = createRandomNotes(actor, 6).map(note => ({ ...note, '@context': actor['@context'] }));
+			const quoted = notes[5];
+			const pin = { ...notes[0], quoteUrl: quoted.id };
+			const featuredNotes = [pin, ...notes.slice(1)];
+			const collection: ICollection = {
+				...createRandomFeaturedCollection(actor, 0),
+				items: featuredNotes.map(note => note.id),
+				totalItems: featuredNotes.length,
+			};
+			const objects = new Map<string, IObject>(featuredNotes.map(note => [note.id, note]));
+			objects.set(actor.featured, collection);
+			const fetch = vi.spyOn(httpRequestService, 'getActivityJson').mockImplementation(async url => {
+				const object = objects.get(url);
+				assert.ok(object);
+				return object;
+			});
+			const realResolver = await apResolverService.createResolver();
+
+			await personService.updateFeatured(user.id, realResolver);
+
+			const stored = await notesRepository.findOneByOrFail({ uri: pin.id });
+			const storedQuote = await notesRepository.findOneByOrFail({ uri: quoted.id });
+			assert.strictEqual(stored.renoteId, storedQuote.id);
+			assert.strictEqual(fetch.mock.calls.filter(([url]) => url === quoted.id).length, 1);
+			await assert.rejects(realResolver.resolveNote(quoted.id), { id: '0dc86cf6-7cd6-4e56-b1e6-5903d62d7ea5' });
+		});
+	});
+
+	describe('Reply chain', () => {
+		// chain[0] is the root, and chain[i] replies to chain[i - 1]
+		function createReplyChain(actor: NonTransientIActor, length: number): NonTransientIPost[] {
+			const chain: NonTransientIPost[] = [];
+			for (let i = 0; i < length; i++) {
+				chain.push({
+					...createRandomNote(actor),
+					'@context': 'https://www.w3.org/ns/activitystreams',
+					to: 'https://www.w3.org/ns/activitystreams#Public',
+					content: `chain ${i}`,
+					inReplyTo: chain.at(-1)?.id,
+				});
+			}
+			return chain;
+		}
+
+		// Use the real Resolver so that its recursion limit applies; only the HTTP fetch is replaced
+		function serveRemoteObjects(objects: (NonTransientIActor | NonTransientIPost)[]): void {
+			const objectMap = new Map<string, IObject>(objects.map(object => [object.id, object]));
+			vi.spyOn(httpRequestService, 'getActivityJson').mockImplementation(async (url: string) => {
+				const object = objectMap.get(url);
+				if (object == null) throw new StatusError('Internal Server Error', 500, 'Internal Server Error');
+				return object;
+			});
+		}
+
+		async function collectStoredAncestors(note: MiNote): Promise<MiNote[]> {
+			const notes = [note];
+			let replyId = note.replyId;
+			while (replyId != null) {
+				const reply = await notesRepository.findOneByOrFail({ id: replyId });
+				notes.push(reply);
+				replyId = reply.replyId;
+			}
+			return notes;
+		}
+
+		test('Cut a reply chain that exceeds the recursion limit and keep the parent URL', async () => {
+			const actor = createRandomActor();
+			const realResolver = await apResolverService.createResolver();
+			const chain = createReplyChain(actor, realResolver.getRecursionLimit() + 10);
+			serveRemoteObjects([actor, ...chain]);
+
+			const tip = chain[chain.length - 1];
+			const note = await noteService.createNote(tip.id, undefined, realResolver, true);
+			assert.ok(note);
+
+			// The stored notes keep the reply links in the original order
+			const stored = await collectStoredAncestors(note);
+			const cutIndex = chain.length - stored.length;
+			assert.ok(cutIndex > 0, 'the chain should be cut before reaching the root');
+			assert.deepStrictEqual(
+				stored.map(x => x.uri),
+				chain.slice(cutIndex).map(x => x.id).reverse(),
+			);
+			assert.strictEqual(note.text, `chain ${chain.length - 1}`);
+
+			// The note at the cut has no reply, but its text links to the parent that was not fetched
+			const cutNote = stored[stored.length - 1];
+			const unresolvedParent = chain[cutIndex - 1];
+			assert.strictEqual(cutNote.replyId, null);
+			assert.strictEqual(await notesRepository.findOneBy({ uri: unresolvedParent.id }), null);
+			assert.ok(cutNote.text?.startsWith(`chain ${cutIndex}`));
+			assert.ok(cutNote.text?.includes(unresolvedParent.id));
+		});
+
+		test('Do not cut a reply chain when the parent fails to be fetched', async () => {
+			const actor = createRandomActor();
+			const [parent, reply] = createReplyChain(actor, 2);
+			serveRemoteObjects([actor, reply]);
+
+			await assert.rejects(
+				noteService.createNote(reply.id, undefined, await apResolverService.createResolver(), true),
+				(err: unknown) => err instanceof StatusError && err.statusCode === 500,
+			);
+			assert.strictEqual(await notesRepository.findOneBy({ uri: parent.id }), null);
+			assert.strictEqual(await notesRepository.findOneBy({ uri: reply.id }), null);
+		});
+	});
+
+	describe('Quote lookup', () => {
+		async function quoteFixture() {
+			const actor = createRandomActor();
+			resolver.register(actor.id, actor);
+			const user = await personService.createPerson(actor.id, resolver);
+			const quoted = { ...createRandomNote(actor), '@context': 'https://www.w3.org/ns/activitystreams' };
+			const note = { ...createRandomNote(actor), quoteUrl: quoted.id };
+			const realResolver = await apResolverService.createResolver();
+			return { user, note, quoted, realResolver };
+		}
+
+		test('stores a quote fetched by the supplied Resolver', async () => {
+			const { user, note, quoted, realResolver } = await quoteFixture();
+			const fetch = vi.spyOn(httpRequestService, 'getActivityJson').mockResolvedValue(quoted);
+
+			try {
+				const stored = await noteService.createNote(note, user, realResolver, true);
+				const storedQuote = await notesRepository.findOneByOrFail({ uri: quoted.id });
+
+				assert.strictEqual(stored?.renoteId, storedQuote.id);
+				assert.ok(realResolver.getHistory().includes(quoted.id));
+			} finally {
+				fetch.mockRestore();
+			}
+		});
+
+		test('stores a parent and reply quoting the same deleted note after one lookup', async () => {
+			const { user, note, quoted, realResolver } = await quoteFixture();
+			const parent = { ...note, '@context': quoted['@context'] };
+			const reply = { ...note, id: `${note.id}-reply`, inReplyTo: parent.id };
+			const fetch = vi.spyOn(httpRequestService, 'getActivityJson').mockImplementation(async url => {
+				if (url === parent.id) return parent;
+				assert.strictEqual(url, quoted.id);
+				throw new StatusError('Not Found', 404);
+			});
+
+			const storedReply = await noteService.createNote(reply, user, realResolver, true);
+
+			const storedParent = await notesRepository.findOneByOrFail({ uri: parent.id });
+			assert.ok(storedReply);
+			assert.strictEqual(storedReply.replyId, storedParent.id);
+			assert.strictEqual(storedReply.renoteId, null);
+			assert.strictEqual(storedParent.renoteId, null);
+			assert.deepStrictEqual(fetch.mock.calls.map(([url]) => url), [parent.id, quoted.id]);
+		});
+
+		test('applies the same lookup limit to the parent and its quote', async () => {
+			const { user, note, quoted, realResolver } = await quoteFixture();
+			const parent = { ...note, '@context': quoted['@context'] };
+			const reply = { ...note, id: `${note.id}-reply`, inReplyTo: parent.id, quoteUrl: undefined };
+			const fetch = vi.spyOn(httpRequestService, 'getActivityJson').mockImplementation(async url => ({ ...parent, id: url }));
+
+			const limit = realResolver.getRecursionLimit();
+			for (let i = 0; i < limit; i++) {
+				await realResolver.resolve(`${parent.id}-fixture-${i}`);
+			}
+			fetch.mockClear();
+
+			await assert.rejects(noteService.createNote(reply, user, realResolver, true), /^Error: quote resolve failed$/);
+
+			assert.deepStrictEqual(fetch.mock.calls.map(([url]) => url), [parent.id]);
+			assert.strictEqual(realResolver.getHistory().length, limit + 1);
+			assert.strictEqual(await notesRepository.findOneBy({ uri: reply.id }), null);
+			assert.strictEqual(await notesRepository.findOneBy({ uri: parent.id }), null);
+		});
+	});
+
+	describe('Note attachments', () => {
+		async function attachmentFixture() {
+			const actor = createRandomActor();
+			resolver.register(actor.id, actor);
+			const user = await personService.createPerson(actor.id, resolver);
+			const attachment: IApDocument[] = Array.from({ length: 33 }, (_, index) => ({
+				type: 'Document',
+				mediaType: 'image/png',
+				url: `${actor.id}/files/${index}.png`,
+				sensitive: index === 0 ? false : undefined,
+			}));
+			const note = { ...createRandomNote(actor), sensitive: true, attachment };
+			return { user, note, attachment };
+		}
+
+		test('resolves up to 32 attachments in order when creating a note', async () => {
+			const { user, note, attachment } = await attachmentFixture();
+			const resolveImage = vi.spyOn(imageService, 'resolveImage').mockResolvedValue(null);
+
+			assert.ok(await noteService.createNote(note, user, resolver, true));
+
+			assert.deepStrictEqual(resolveImage.mock.calls.map(([, document]) => document), attachment.slice(0, 32));
+			assert.strictEqual(attachment[0].sensitive, false);
+			assert.strictEqual(attachment[31].sensitive, true);
+			assert.strictEqual(attachment[32].sensitive, undefined);
+		});
+
+		test('resolves up to 32 attachments in order when updating a note', async () => {
+			const { user, note, attachment } = await attachmentFixture();
+			const stored = await noteService.createNote({ ...note, attachment: [] }, user, resolver, true);
+			assert.ok(stored);
+			const resolveImage = vi.spyOn(imageService, 'resolveImage').mockResolvedValue(null);
+
+			const updated = await noteService.updateNote({ ...note, content: 'Updated note' }, stored, resolver, true);
+
+			assert.strictEqual(updated?.text, 'Updated note');
+			assert.deepStrictEqual(resolveImage.mock.calls.map(([, document]) => document), attachment.slice(0, 32));
 		});
 	});
 

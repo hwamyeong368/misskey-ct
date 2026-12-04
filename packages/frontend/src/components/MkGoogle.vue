@@ -5,14 +5,15 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <div :class="$style.root">
-	<input v-model="query" :class="$style.input" type="search" :placeholder="q">
-	<button :class="$style.button" @click="search"><i class="ti ti-search"></i> {{ i18n.ts.searchByGoogle }}</button>
+	<input v-model="query" :class="$style.input" type="search" :placeholder="q" @click.stop>
+	<button :class="$style.button" @click.stop="search"><i class="ti ti-search"></i> {{ i18n.ts.searchByGoogle }}</button>
 </div>
 </template>
 
 <script lang="ts" setup>
 import { ref, watch } from 'vue';
 import { i18n } from '@/i18n.js';
+import { store } from '@/store.js';
 
 const props = defineProps<{
 	q: string;
@@ -26,8 +27,44 @@ watch(() => props.q, (v) => {
 
 const search = () => {
 	const sp = new URLSearchParams();
-	sp.append('q', query.value);
-	window.open(`https://www.google.com/search?${sp.toString()}`, '_blank', 'noopener');
+	let url = '';
+	switch (store.s.searchEngine) {
+		case 'google':
+			sp.append('q', query.value);
+			url = `https://www.google.com/search?${sp.toString()}`;
+			break;
+		case 'bing':
+			sp.append('q', query.value);
+			url = `https://www.bing.com/search?${sp.toString()}`;
+			break;
+		case 'yahoo':
+			sp.append('p', query.value);
+			url = `https://search.yahoo.com/search?${sp.toString()}`;
+			break;
+		case 'baidu':
+			// see detail: https://www.jademond.com/magazine/baidu-search-url-parameters/
+			sp.append('wd', query.value);
+			url = `https://www.baidu.com/s?${sp.toString()}`;
+			break;
+		case 'naver':
+			sp.append('query', query.value);
+			url = `https://search.naver.com/search.naver?${sp.toString()}`;
+			break;
+		case 'daum':
+			sp.append('q', query.value);
+			url = `https://search.daum.net/search?${sp.toString()}`;
+			break;
+		case 'duckduckgo':
+			sp.append('q', query.value);
+			url = `https://duckduckgo.com/?${sp.toString()}`;
+			break;
+		case 'other':
+			sp.append(store.s.searchEngineUrlQuery, query.value);
+			url = `${store.s.searchEngineUrl}${sp.toString()}`;
+			break;
+	}
+
+	window.open(url, '_blank', 'noopener');
 };
 </script>
 

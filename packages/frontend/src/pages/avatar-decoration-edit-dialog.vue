@@ -25,10 +25,20 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<div :class="[$style.previewItem, $style.dark]">
 						<MkAvatar style="width: 60px; height: 60px;" :user="$i" :decorations="url != '' ? [{ url }] : []" forceShowDecoration/>
 					</div>
+					<div v-if="url !== ''" :class="$style.previewItem">
+						<div :class="$style.imgList">
+							<img src="https://misskey-hub.net/img/misc/avatar-decoration-template.png" :class="$style.img" style="opacity: .5;"/>
+							<img :src="url" :class="$style.img"/>
+						</div>
+					</div>
 				</div>
 				<MkInput v-model="name">
 					<template #label>{{ i18n.ts.name }}</template>
 				</MkInput>
+				<div :class="$style.imageSelect">
+					<p>{{ i18n.ts.image }}</p>
+					<MkButton @click="changeImage">{{ i18n.ts.selectFile }}</MkButton>
+				</div>
 				<MkInput v-model="url">
 					<template #label>{{ i18n.ts.imageUrl }}</template>
 				</MkInput>
@@ -64,7 +74,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed, watch, ref, useTemplateRef } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import MkWindow from '@/components/MkWindow.vue';
 import MkButton from '@/components/MkButton.vue';
 import MkInput from '@/components/MkInput.vue';
@@ -78,6 +88,7 @@ import MkSwitch from '@/components/MkSwitch.vue';
 import MkRolePreview from '@/components/MkRolePreview.vue';
 import MkTextarea from '@/components/MkTextarea.vue';
 import { ensureSignin } from '@/i.js';
+import { selectFile } from '@/utility/drive.js';
 
 const $i = ensureSignin();
 
@@ -171,6 +182,16 @@ async function del() {
 		windowEl.value?.close();
 	});
 }
+
+async function changeImage(ev: PointerEvent) {
+	const file = await selectFile({
+		anchorElement: ev.currentTarget ?? ev.target,
+		multiple: false,
+	});
+	if (file != null) {
+		url.value = file.url;
+	}
+}
 </script>
 
 <style lang="scss" module>
@@ -225,5 +246,32 @@ async function del() {
 	background: color(from var(--MI_THEME-bg) srgb r g b / 0.5);
 	-webkit-backdrop-filter: var(--MI-blur, blur(15px));
 	backdrop-filter: var(--MI-blur, blur(15px));
+}
+
+.imgList {
+	position: relative;
+	width: 100%;
+	height: 100%;
+}
+
+.img {
+	display: block;
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+	pointer-events: none;
+}
+
+.imageSelect {
+	display: flex;
+	align-items: center;
+	gap: 1em;
+
+	> p {
+		margin: 0;
+	}
 }
 </style>

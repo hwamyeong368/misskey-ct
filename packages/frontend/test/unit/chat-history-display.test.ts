@@ -5,7 +5,7 @@
 
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/vue';
-import type * as Misskey from 'misskey-js';
+import type * as Misskey from 'cherrypick-js';
 
 const mocks = vi.hoisted(() => ({
 	me: { id: 'me', username: 'me', policies: { chatAvailability: 'available' } },

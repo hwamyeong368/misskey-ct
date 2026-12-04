@@ -54,10 +54,12 @@ export const ROUTE_DEF = [{
 	component: page(() => import('@/pages/clip.vue')),
 }, {
 	path: '/chat',
+	name: 'chat',
 	component: chatPage(() => import('@/pages/chat/home.vue')),
 	loginRequired: true,
 }, {
 	path: '/chat/user/:userId',
+	name: 'chat-room',
 	component: chatPage(() => import('@/pages/chat/room.vue')),
 	loginRequired: true,
 }, {
@@ -67,6 +69,7 @@ export const ROUTE_DEF = [{
 	loginRequired: true,
 }, {
 	path: '/chat/room/:roomId',
+	name: 'chat-room',
 	component: chatPage(() => import('@/pages/chat/room.vue')),
 	loginRequired: true,
 }, {
@@ -158,6 +161,10 @@ export const ROUTE_DEF = [{
 		name: 'navbar',
 		component: page(() => import('@/pages/settings/navbar.vue')),
 	}, {
+		path: '/timeline',
+		name: 'timeline',
+		component: page(() => import('@/pages/settings/timeline.vue')),
+	}, {
 		path: '/statusbar',
 		name: 'statusbar',
 		component: page(() => import('@/pages/settings/statusbar.vue')),
@@ -218,6 +225,14 @@ export const ROUTE_DEF = [{
 		name: 'other',
 		component: page(() => import('@/pages/settings/other.vue')),
 	}, {
+		path: '/account-stats',
+		name: 'other',
+		component: page(() => import('@/pages/settings/account-stats.vue')),
+	}, {
+		path: '/cherrypick',
+		name: 'cherrypick',
+		component: page(() => import('@/pages/settings/cherrypick.vue')),
+	}, {
 		path: '/',
 		component: page(() => import('@/pages/_empty_.vue')),
 	}],
@@ -265,6 +280,7 @@ export const ROUTE_DEF = [{
 	component: page(() => import('@/pages/user-tag.vue')),
 }, {
 	path: '/explore',
+	name: 'explore',
 	component: page(() => import('@/pages/explore.vue')),
 	hash: 'initialTab',
 }, {
@@ -410,6 +426,7 @@ export const ROUTE_DEF = [{
 	component: iAmModerator ? page(() => import('@/pages/admin-file.vue')) : page(() => import('@/pages/not-found.vue')),
 }, {
 	path: '/admin',
+	name: 'admin',
 	component: iAmModerator ? page(() => import('@/pages/admin/index.vue')) : page(() => import('@/pages/not-found.vue')),
 	children: [{
 		path: '/overview',
@@ -508,9 +525,9 @@ export const ROUTE_DEF = [{
 		name: 'security',
 		component: page(() => import('@/pages/admin/security.vue')),
 	}, {
-		path: '/voice-call',
-		name: 'voice-call',
-		component: page(() => import('@/pages/admin/voice-call.vue')),
+		path: '/voice-relay',
+		name: 'voice-relay',
+		component: page(() => import('@/pages/admin/voice-relay.vue')),
 	}, {
 		path: '/relays',
 		name: 'relays',
@@ -519,11 +536,6 @@ export const ROUTE_DEF = [{
 		path: '/external-services',
 		name: 'external-services',
 		component: page(() => import('@/pages/admin/external-services.vue')),
-	}, {
-		// kyunet: fork-only LLM translation admin page
-		path: '/kyunet-translation',
-		name: 'kyunet-translation',
-		component: page(() => import('@/pages/admin/kyunet-translation.vue')),
 	}, {
 		path: '/performance',
 		name: 'performance',
@@ -541,15 +553,25 @@ export const ROUTE_DEF = [{
 		name: 'system-webhook',
 		component: page(() => import('@/pages/admin/system-webhook.vue')),
 	}, {
+		path: '/update',
+		name: 'update',
+		component: page(() => import('@/pages/admin/update.vue')),
+	}, {
+		path: '/approvals',
+		name: 'approvals',
+		component: page(() => import('./pages/admin/approvals.vue')),
+	}, {
 		path: '/',
 		component: page(() => import('@/pages/_empty_.vue')),
 	}],
 }, {
 	path: '/my/notifications',
+	name: 'my-notifications',
 	component: page(() => import('@/pages/notifications.vue')),
 	loginRequired: true,
 }, {
 	path: '/my/favorites',
+	name: 'my-favorites',
 	component: page(() => import('@/pages/favorites.vue')),
 	loginRequired: true,
 }, {
@@ -597,6 +619,14 @@ export const ROUTE_DEF = [{
 	component: page(() => import('@/pages/my-antennas/index.vue')),
 	loginRequired: true,
 }, {
+	path: '/my/groups',
+	component: page(() => import('@/pages/my-groups/index.vue')),
+	loginRequired: true,
+}, {
+	path: '/my/groups/:groupId',
+	component: page(() => import('@/pages/my-groups/group.vue')),
+	loginRequired: true,
+}, {
 	path: '/timeline/list/:listId',
 	component: page(() => import('@/pages/user-list-timeline.vue')),
 	loginRequired: true,
@@ -632,6 +662,12 @@ export const ROUTE_DEF = [{
 	path: '/debug',
 	component: page(() => import('@/pages/debug.vue')),
 	loginRequired: false,
+}, {
+	path: '/mfc-cheat-sheet',
+	component: page(() => import('@/pages/mfc-cheat-sheet.vue')),
+}, {
+	path: '/keyboard-shortcuts',
+	component: page(() => import('@/pages/keyboard-shortcut.vue')),
 }, {
 	// テスト用リダイレクト設定。ログイン中ユーザのプロフィールにリダイレクトする
 	path: '/redirect-test',

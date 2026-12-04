@@ -4,7 +4,7 @@
  */
 
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type * as Misskey from 'misskey-js';
+import type * as Misskey from 'cherrypick-js';
 
 // どの試験も新しいページで始めた状態から見る。モジュールの状態はページに一つなので、試験ごとに作り直す
 async function boot(options: { realtimeMode?: boolean; streamState?: 'initializing' | 'reconnecting' | 'connected' } = {}) {

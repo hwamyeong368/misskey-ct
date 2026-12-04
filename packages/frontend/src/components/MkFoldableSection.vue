@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <div ref="rootEl" :class="$style.root">
-	<header :class="$style.header" class="_button" @click="showBody = !showBody">
+	<header :class="[$style.header, { [$style.reduceAnimation]: !prefer.s.animation, [$style.scrollToTransparent]: showEl , [$style.showEl]: (showEl && ['hideHeaderOnly', 'hideHeaderFloatBtn', 'hide'].includes(<string>prefer.s.displayHeaderNavBarWhenScroll)) && isMobile && mainRouter.currentRoute.value.name === 'explore' }]" class="_button" @click="showBody = !showBody">
 		<div :class="$style.title"><div><slot name="header"></slot></div></div>
 		<div :class="$style.divider"></div>
 		<button class="_button" :class="$style.button">
@@ -31,11 +31,25 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
+import { onBeforeUnmount, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import { miLocalStorage } from '@/local-storage.js';
 import { prefer } from '@/preferences.js';
 import { themeManager } from '@/theme.js';
 import { getBgColor } from '@/utility/get-bg-color.js';
+import { mainRouter } from '@/router.js';
+import { deviceKind } from '@/utility/device-kind.js';
+import { scrollToVisibility } from '@/utility/scroll-to-visibility.js';
+
+const MOBILE_THRESHOLD = 500;
+
+const isMobile = ref(deviceKind === 'smartphone' || window.innerWidth <= MOBILE_THRESHOLD);
+const handleResize = () => {
+	isMobile.value = deviceKind === 'smartphone' || window.innerWidth <= MOBILE_THRESHOLD;
+};
+
+window.addEventListener('resize', handleResize);
+
+const { showEl } = scrollToVisibility();
 
 const miLocalStoragePrefix = 'ui:folder:' as const;
 
@@ -95,6 +109,10 @@ onMounted(() => {
 	themeManager.on('themeChanging', updateBgColor);
 });
 
+onUnmounted(() => {
+	window.removeEventListener('resize', handleResize);
+});
+
 onBeforeUnmount(() => {
 	themeManager.off('themeChanging', updateBgColor);
 });
@@ -123,6 +141,19 @@ onBeforeUnmount(() => {
 	-webkit-backdrop-filter: var(--MI-blur, blur(8px));
 	backdrop-filter: var(--MI-blur, blur(20px));
 	background-color: color(from v-bind("parentBg ?? 'var(--bg)'") srgb r g b / 0.85);
+	transition: opacity 0.5s, transform 0.5s;
+
+	&.reduceAnimation {
+		transition: opacity 0s, transform 0s;
+	}
+
+	&.scrollToTransparent {
+		background-color: transparent;
+	}
+
+	&.showEl {
+		transform: translateY(-50.55px);
+	}
 }
 
 .title {

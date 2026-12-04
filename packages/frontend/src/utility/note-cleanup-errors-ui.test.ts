@@ -14,8 +14,8 @@ const activeLocale = vi.hoisted(() => ({ current: 'en-US' as 'en-US' | 'ko-KR' |
 vi.mock('@/i18n.js', async () => {
 	const { I18n } = await import('@@/js/i18n.js');
 	const { load } = await import('js-yaml');
-	const { loadNoteCleanupLocales } = await import('../../test/fixtures/note-cleanup-locales.js');
-	const locales = loadNoteCleanupLocales();
+	const { readFileSync } = await import('node:fs');
+	const locales = Object.fromEntries(['en-US', 'ko-KR', 'ja-JP'].map(language => [language, load(readFileSync(`../../locales/${language}.yml`, 'utf8')) as Locale]));
 	const instances = { 'en-US': new I18n(locales['en-US'], false), 'ko-KR': new I18n(locales['ko-KR'], false), 'ja-JP': new I18n(locales['ja-JP'], false) };
 	return { i18n: { get ts() { return instances[activeLocale.current].ts; }, get tsx() { return instances[activeLocale.current].tsx; } } };
 });

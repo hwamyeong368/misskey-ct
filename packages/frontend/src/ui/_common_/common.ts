@@ -10,6 +10,8 @@ import * as os from '@/os.js';
 import { instance } from '@/instance.js';
 import { i18n } from '@/i18n.js';
 import { $i } from '@/i.js';
+import { prefer } from '@/preferences.js';
+import { store } from '@/store.js';
 
 function toolsMenuItems(): MenuItem[] {
 	const items: MenuItem[] = [{
@@ -47,6 +49,18 @@ function toolsMenuItems(): MenuItem[] {
 		});
 	}
 
+	if ($i) {
+		items.push({
+			type: 'button',
+			text: i18n.ts.replayUserSetupDialog,
+			icon: 'ti ti-list-numbers',
+			action: () => {
+				store.set('accountSetupWizard', 0);
+				os.popup(defineAsyncComponent(() => import('@/components/MkUserSetupDialog.vue')), {}, {});
+			},
+		});
+	}
+
 	return items;
 }
 
@@ -72,7 +86,7 @@ export function openInstanceMenu(ev: PointerEvent) {
 		menuItems.push({
 			type: 'link',
 			text: i18n.ts.federation,
-			icon: 'ti ti-whirl',
+			icon: 'ti ti-world',
 			to: '/about#federation',
 		});
 	}
@@ -145,11 +159,32 @@ export function openInstanceMenu(ev: PointerEvent) {
 	}
 
 	menuItems.push({
-		type: 'a',
-		text: i18n.ts.document,
+		type: 'parent',
 		icon: 'ti ti-bulb',
-		href: 'https://misskey-hub.net/docs/for-users/',
-		target: '_blank',
+		text: i18n.ts.document,
+		children: async () => {
+			const documentChildMenu = [] as MenuItem[];
+
+			documentChildMenu.push({
+				type: 'a',
+				text: i18n.ts.document,
+				icon: 'ti ti-bulb',
+				href: 'https://misskey-hub.net/docs/for-users/',
+				target: '_blank',
+			}, {
+				type: 'link',
+				text: i18n.ts._mfc.cheatSheet,
+				icon: 'ti ti-help-circle',
+				to: '/mfc-cheat-sheet',
+			}, {
+				type: 'link',
+				text: i18n.ts._keyboardShortCut.list,
+				icon: 'ti ti-keyboard',
+				to: '/keyboard-shortcuts',
+			});
+
+			return documentChildMenu;
+		},
 	});
 
 	if ($i) {

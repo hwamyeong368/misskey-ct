@@ -6,6 +6,15 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+@import url("https://cdn.jsdelivr.net/npm/jetbrains-mono@1.0.6/css/jetbrains-mono.min.css");
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css");
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-jp.min.css");
+
+$default-font: "Pretendard JP", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Hiragino Sans", "Apple SD Gothic Neo", Meiryo, "Noto Sans JP", "Noto Sans KR", "Malgun Gothic", Osaka, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;
+$system-font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", Roboto, "Noto Sans KR", "Segoe UI", "Malgun Gothic", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;
+$monospace-font: "Pretendard JP", Pretendard, "JetBrains Mono", "Fira code", "Fira Mono", Consolas, Menlo, Courier, monospace !important;
+$code-monospace-font: "JetBrains Mono", "Pretendard JP", Pretendard, Consolas, Monaco, "Andale Mono", "Ubuntu Mono", monospace !important;
+
 :root {
 	--MI-radius: 12px;
 	--MI-marginFull: 16px;
@@ -17,6 +26,12 @@
 	--MI-minBottomSpacingMobile: calc(72px + max(12px, env(safe-area-inset-bottom, 0px)));
 	--MI-minBottomSpacing: var(--MI-minBottomSpacingMobile);
 
+	--CP-cherry: light-dark(#be1f45, #eab1b7);
+	--CP-pick: light-dark(#6d4131, #f9f0c7);
+	--CP-misskey: rgb(134, 179, 0);
+	--CP-cast: rgb(181, 151, 246);
+	--CP-ella: rgb(150, 198, 234);
+
 	@media (max-width: 500px) {
 		--MI-margin: var(--MI-marginHalf);
 	}
@@ -25,7 +40,7 @@
 html {
 	overflow: auto;
 	overflow-wrap: break-word;
-	font-family: 'Hiragino Maru Gothic Pro', "BIZ UDGothic", Roboto, HelveticaNeue, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+	font-family: $default-font;
 	font-size: 14px;
 	line-height: 1.35;
 	text-size-adjust: 100%;
@@ -38,19 +53,87 @@ html {
 	accent-color: var(--MI_THEME-accent);
 
 	&.f-1 {
-		font-size: 15px;
+		font-size: 7px;
 	}
 
 	&.f-2 {
-		font-size: 16px;
+		font-size: 8px;
 	}
 
 	&.f-3 {
+		font-size: 9px;
+	}
+
+	&.f-4 {
+		font-size: 10px;
+	}
+
+	&.f-5 {
+		font-size: 11px;
+	}
+
+	&.f-6 {
+		font-size: 12px;
+	}
+
+	&.f-7 {
+		font-size: 13px;
+	}
+
+	&.f-8 {
+		font-size: 14px;
+	}
+
+	&.f-9 {
+		font-size: 15px;
+	}
+
+	&.f-10 {
+		font-size: 16px;
+	}
+
+	&.f-11 {
 		font-size: 17px;
 	}
 
+	&.f-12 {
+		font-size: 18px;
+	}
+
+	&.f-13 {
+		font-size: 19px;
+	}
+
+	&.f-14 {
+		font-size: 20px;
+	}
+
+	&.f-15 {
+		font-size: 21px;
+	}
+
+	&.f-16 {
+		font-size: 22px;
+	}
+
+	&.f-17 {
+		font-size: 23px;
+	}
+
+	&.f-18 {
+		font-size: 24px;
+	}
+
+	&.f-19 {
+		font-size: 25px;
+	}
+
+	&.useBoldFont {
+		font-weight: bold;
+	}
+
 	&.useSystemFont {
-		font-family: system-ui;
+		font-family: $system-font;
 	}
 
 	&:not(.forceSelectableAll) {
@@ -95,7 +178,7 @@ html, body, main, div {
 
 html,
 body,
-#misskey_app {
+#cherrypick_app {
 	margin: 0;
 	padding: 0;
 	width: 100%;
@@ -251,7 +334,7 @@ rt {
 	align-items: center;
 	justify-content: center;
 	border-radius: 99rem;
-	padding: 0.3em 0.5em;
+	padding: 0.1em 0.25em;
 }
 
 ._selectable {
@@ -275,6 +358,16 @@ rt {
 	word-wrap: normal !important; // https://codeday.me/jp/qa/20190424/690106.html
 	overflow: hidden;
 	text-overflow: ellipsis;
+}
+
+// 画面には出さず、読み上げにだけ伝える
+._srOnly {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
 }
 
 ._modalBg {
@@ -387,6 +480,11 @@ rt {
 	display: flex;
 	flex-direction: column;
 	gap: var(--MI-margin);
+
+	// 非表示ノートの空要素の分の gap を打ち消す (display: none だと data-scroll-anchor の位置が取れなくなる)
+	> [data-hidden-note] {
+		margin-bottom: calc(var(--MI-margin) * -1);
+	}
 }
 
 ._buttons {
@@ -403,6 +501,14 @@ rt {
 
 ._popup {
 	background: var(--MI_THEME-popup);
+	border-radius: var(--MI-radius);
+	contain: content;
+}
+
+._popupAcrylic {
+	background: color(from var(--MI_THEME-panel) srgb r g b / 0.5);
+	-webkit-backdrop-filter: var(--MI-blur, blur(15px));
+	backdrop-filter: var(--MI-blur, blur(15px));
 	border-radius: var(--MI-radius);
 	contain: content;
 }
@@ -481,7 +587,12 @@ rt {
 }
 
 ._monospace {
-	font-family: Fira code, Fira Mono, Consolas, Menlo, Courier, monospace !important;
+	font-family: $monospace-font;
+}
+
+code[class*="language-"],
+pre[class*="language-"] {
+	font-family: $code-monospace-font;
 }
 
 ._woodenFrame {
@@ -735,4 +846,10 @@ html[data-color-scheme=dark] ._woodenFrame {
 @keyframes mfm-rainbow {
 	0% { filter: hue-rotate(0deg) contrast(150%) saturate(150%); }
 	100% { filter: hue-rotate(360deg) contrast(150%) saturate(150%); }
+}
+
+@keyframes mfm-fade {
+	0% { opacity: 0; }
+	50% { opacity: 1; }
+	100% { opacity: 0; }
 }

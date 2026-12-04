@@ -6,7 +6,7 @@
 // TODO: なんでもかんでもos.tsに突っ込むのやめたいのでよしなに分割する
 
 import { markRaw, ref, defineAsyncComponent, nextTick } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import type { Component, MaybeRef } from 'vue';
 import type { ComponentEmit, ComponentProps as CP } from 'vue-component-type-helpers';
 import type { Form, GetFormResultType } from '@/utility/form.js';
@@ -262,9 +262,11 @@ export function pageWindow(path: string) {
 	});
 }
 
-export function toast(message: string) {
+export function toast(message: string, icon?: string, welcome?: boolean) {
 	const { dispose } = popup(MkToast, {
 		message,
+		icon,
+		welcome,
 	}, {
 		closed: () => dispose(),
 	});
@@ -274,9 +276,10 @@ export function alert(props: {
 	type?: 'error' | 'info' | 'success' | 'warning' | 'waiting' | 'question';
 	title?: string;
 	text?: string;
+	caption?: string | null;
 }): Promise<void> {
 	return new Promise(resolve => {
-		const { dispose } = popup(MkDialog, props, {
+		const { dispose } = popup(MkDialog, { ...props, caption: props.caption ?? undefined }, {
 			done: () => {
 				resolve();
 			},
@@ -290,12 +293,14 @@ export function confirm(props: {
 	title?: string;
 	room?: Misskey.entities.ChatRoom;
 	text?: string;
+	caption?: string | null;
 	okText?: string;
 	cancelText?: string;
 }): Promise<{ canceled: boolean }> {
 	return new Promise(resolve => {
 		const { dispose } = popup(MkDialog, {
 			...props,
+			caption: props.caption ?? undefined,
 			showCancelButton: true,
 		}, {
 			done: result => {
@@ -317,11 +322,13 @@ export function actions<const T extends ActionsAction[]>(props: {
 	type: 'error' | 'info' | 'success' | 'warning' | 'waiting' | 'question';
 	title?: string;
 	text?: string;
+	caption?: string | null;
 	actions: T;
 }): Promise<MkDialogReturnType<T[number]['value']>> {
 	return new Promise(resolve => {
 		const { dispose } = popup(MkDialog, {
 			...props,
+			caption: props.caption ?? undefined,
 			actions: props.actions.map(a => ({
 				text: a.text,
 				primary: a.primary,
@@ -569,7 +576,7 @@ export function form<F extends Form>(title: string, f: F): Promise<{ canceled: t
 	});
 }
 
-export async function selectUser(opts: { includeSelf?: boolean; localOnly?: boolean; account?: { id: string; token: string; }; } = {}): Promise<Misskey.entities.UserDetailed> {
+export async function selectUser(opts: { includeSelf?: boolean; localOnly?: boolean; account?: { id: string; token: string; }; } = {}): Promise<Misskey.entities.UserLite> {
 	return new Promise(resolve => {
 		const { dispose } = popup(defineAsyncComponent(() => import('@/components/MkUserSelectDialog.vue')), {
 			includeSelf: opts.includeSelf,

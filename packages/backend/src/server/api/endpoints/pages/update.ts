@@ -8,10 +8,10 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { DriveFilesRepository, MiDriveFile } from '@/models/_.js';
 import { Endpoint } from '@/server/api/endpoint-base.js';
 import { DI } from '@/di-symbols.js';
-import { ApiError } from '../../error.js';
 import { pageNameSchema } from '@/models/Page.js';
 import { IdentifiableError } from '@/misc/identifiable-error.js';
 import { PageService } from '@/core/PageService.js';
+import { ApiError } from '../../error.js';
 
 export const meta = {
 	tags: ['pages'],

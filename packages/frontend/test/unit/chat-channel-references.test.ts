@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, test } from 'vitest';
-import * as mfm from 'mfm-js';
+import * as mfm from 'mfc-js';
 import { channelConversationPath, channelListPath, rebaseChannelRefs, channelReferenceNodes } from '@/pages/chat/chat-channel-references.js';
 
 describe('selected channel references', () => {

@@ -5,7 +5,7 @@
 
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, waitFor, within } from '@testing-library/vue';
-import type * as Misskey from 'misskey-js';
+import type * as Misskey from 'cherrypick-js';
 
 vi.mock('@/store.js', async () => ({ store: { s: { realtimeMode: false }, r: { driveSortMode: (await import('vue')).ref('+name') } } }));
 vi.mock('@/preferences.js', async () => ({ prefer: (await import('./fake-prefer.js')).createFakePrefer({ enableInfiniteScroll: false, animation: false }) }));
@@ -168,7 +168,7 @@ test.each(targets)('folder drops on %s still use the folder update endpoint', as
 	const screen = await source(1);
 	const { element, folderId } = await target(screen, kind);
 	const dataTransfer = new DataTransfer();
-	dataTransfer.setData('misskey/drivefolders', JSON.stringify([{ id: 'other', name: 'Other', parentId: null }]));
+	dataTransfer.setData('cherrypick/drivefolders', JSON.stringify([{ id: 'other', name: 'Other', parentId: null }]));
 
 	await fireEvent.drop(element, { dataTransfer });
 	await waitFor(() => expect(requests('drive/folders/update')).toHaveLength(1));

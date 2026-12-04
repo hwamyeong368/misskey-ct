@@ -107,7 +107,7 @@ describe('test', () => {
 
 ## Misskey.jsの型生成
 ```bash
-pnpm build-misskey-js-with-types
+pnpm build-cherrypick-js-with-types
 ```
 
 ## SQL / TypeORM

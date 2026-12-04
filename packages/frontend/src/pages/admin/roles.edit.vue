@@ -20,7 +20,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed, ref } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import XEditor from './roles.editor.vue';
 import { confirmRoleTierFix } from './roles.tier-fix.js';
 import type { RoleTierFix, RoleTierRole } from '@/utility/role-tier.js';

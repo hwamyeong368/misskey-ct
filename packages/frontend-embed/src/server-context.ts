@@ -2,9 +2,9 @@
  * SPDX-FileCopyrightText: syuilo and misskey-project
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 
-const providedContextEl = window.document.getElementById('misskey_embedCtx');
+const providedContextEl = window.document.getElementById('cherrypick_embedCtx');
 
 export type ServerContext = {
 	clip?: Misskey.entities.Clip;

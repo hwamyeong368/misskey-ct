@@ -14,21 +14,37 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<MkImgWithBlurhash
 		v-if="isThumbnailAvailable && prefer.s.enableHighQualityImagePlaceholders"
 		:hash="file.blurhash"
-		:src="forceBlurhash ? null : file.thumbnailUrl"
-		:alt="file.name"
+		:src="forceBlurhash ? null : url"
+		:alt="file.comment"
 		:title="file.name"
 		:class="$style.thumbnail"
 		:cover="fit !== 'contain'"
 		:forceBlurhash="forceBlurhash"
+		@mouseover="prefer.s.showingAnimatedImages === 'interaction' ? playAnimation = true : ''"
+		@mouseout="prefer.s.showingAnimatedImages === 'interaction' ? playAnimation = false : ''"
+		@touchstart="prefer.s.showingAnimatedImages === 'interaction' ? playAnimation = true : ''"
+		@touchend="prefer.s.showingAnimatedImages === 'interaction' ? playAnimation = false : ''"
 	/>
 	<img
 		v-else-if="!forceBlurhash && isThumbnailAvailable && file.thumbnailUrl != null"
-		:src="file.thumbnailUrl"
+		:src="url ?? undefined"
 		:alt="file.name"
 		:title="file.name"
 		:class="$style.thumbnail"
 		:style="{ objectFit: fit }"
 	/>
+	<video
+		v-else-if="isVideoPreviewAvailable"
+		ref="videoEl"
+		:key="file.id"
+		:src="file.url"
+		:title="file.name"
+		:class="$style.thumbnail"
+		:style="{ objectFit: fit }"
+		preload="metadata"
+		muted
+		playsinline
+	></video>
 	<i v-else-if="is === 'image'" class="ti ti-photo" :class="$style.icon"></i>
 	<i v-else-if="is === 'video'" class="ti ti-video" :class="$style.icon"></i>
 	<i v-else-if="is === 'audio' || is === 'midi'" class="ti ti-file-music" :class="$style.icon"></i>
@@ -38,15 +54,17 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<i v-else-if="is === 'archive'" class="ti ti-file-zip" :class="$style.icon"></i>
 	<i v-else class="ti ti-file" :class="$style.icon"></i>
 
-	<i v-if="isThumbnailAvailable && is === 'video'" class="ti ti-video" :class="$style.iconSub"></i>
+	<i v-if="(isThumbnailAvailable || isVideoPreviewAvailable) && is === 'video'" class="ti ti-video" :class="$style.iconSub"></i>
 </div>
 </template>
 
 <script lang="ts" setup>
-import { computed } from 'vue';
-import * as Misskey from 'misskey-js';
+import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
+import * as Misskey from 'cherrypick-js';
 import MkImgWithBlurhash from '@/components/MkImgWithBlurhash.vue';
 import { prefer } from '@/preferences.js';
+import { getStaticImageUrl } from '@/utility/media-proxy.js';
+import { useVideoPreview } from '@/composables/use-video-preview.js';
 
 const props = defineProps<{
 	file: Misskey.entities.DriveFile;
@@ -82,6 +100,48 @@ const isThumbnailAvailable = computed(() => {
 	return props.file.thumbnailUrl
 		? (is.value === 'image' || is.value === 'video')
 		: false;
+});
+
+// Uncached remote videos have no thumbnail; show the original's first frame like MkMediaVideo does.
+const isVideoPreviewAvailable = computed(() => {
+	return is.value === 'video' && !props.file.thumbnailUrl && !props.forceBlurhash && !prefer.s.dataSaver.media;
+});
+const videoEl = useTemplateRef<HTMLVideoElement>('videoEl');
+useVideoPreview(videoEl);
+
+const playAnimation = ref(true);
+if (prefer.s.showingAnimatedImages === 'interaction') playAnimation.value = false;
+let playAnimationTimer = window.setTimeout(() => playAnimation.value = false, 5000);
+// Video originals cannot be decoded as images; image preferences only apply to images.
+const url = computed(() => is.value === 'video'
+	? props.file.thumbnailUrl
+	: (prefer.s.loadRawImages)
+	? props.file.url
+	: (prefer.s.disableShowingAnimatedImages || prefer.s.dataSaver.media) || (['interaction', 'inactive'].includes(<string>prefer.s.showingAnimatedImages) && !playAnimation.value)
+		? getStaticImageUrl(props.file.url)
+		: props.file.thumbnailUrl,
+);
+
+function resetTimer() {
+	playAnimation.value = true;
+	window.clearTimeout(playAnimationTimer);
+	playAnimationTimer = window.setTimeout(() => playAnimation.value = false, 5000);
+}
+
+onMounted(() => {
+	if (prefer.s.showingAnimatedImages === 'inactive') {
+		window.addEventListener('mousemove', resetTimer);
+		window.addEventListener('touchstart', resetTimer);
+		window.addEventListener('touchend', resetTimer);
+	}
+});
+
+onUnmounted(() => {
+	if (prefer.s.showingAnimatedImages === 'inactive') {
+		window.removeEventListener('mousemove', resetTimer);
+		window.removeEventListener('touchstart', resetTimer);
+		window.removeEventListener('touchend', resetTimer);
+	}
 });
 </script>
 

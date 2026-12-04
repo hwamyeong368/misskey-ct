@@ -199,7 +199,8 @@ export class NotificationService implements OnApplicationShutdown {
 		// 2秒経っても(今回作成した)通知が既読にならなかったら「未読の通知がありますよ」イベントを発行する
 		// テスト通知の場合は即時発行
 		const interval = notification.type === 'test' ? 0 : 2000;
-		setTimeout(interval, 'unread notification', { signal: this.#shutdownController.signal }).then(async () => {
+		// Aborting the timer does not stop a callback that has already started.
+		trackPromise(setTimeout(interval, 'unread notification', { signal: this.#shutdownController.signal }).then(async () => {
 			const latestReadNotificationId = await this.redisClient.get(`latestReadNotification:${notifieeId}`);
 			if (latestReadNotificationId && (latestReadNotificationId >= redisId)) return;
 
@@ -208,7 +209,7 @@ export class NotificationService implements OnApplicationShutdown {
 
 			if (type === 'follow') this.emailNotificationFollow(notifieeId, await this.usersRepository.findOneByOrFail({ id: notifierId! }));
 			if (type === 'receiveFollowRequest') this.emailNotificationReceiveFollowRequest(notifieeId, await this.usersRepository.findOneByOrFail({ id: notifierId! }));
-		}, () => { /* aborted, ignore it */ });
+		}, () => { /* aborted, ignore it */ }));
 
 		return notification;
 	}
@@ -276,6 +277,28 @@ export class NotificationService implements OnApplicationShutdown {
 			this.redisClient.del(`latestReadNotification:${userId}`),
 		]);
 		this.globalEventService.publishMainStream(userId, 'notificationFlushed');
+	}
+
+	@bindThis
+	public async deleteUserGroupInvitation(userId: MiUser['id'], invitationId: string) {
+		const streamKey = `notificationTimeline:${userId}`;
+		const entries = await this.redisClient.xrange(streamKey, '-', '+');
+
+		for (const [entryId, fields] of entries) {
+			const dataIndex = fields.indexOf('data');
+			if (dataIndex !== -1) {
+				try {
+					const data = JSON.parse(fields[dataIndex + 1]);
+
+					if (data.userGroupInvitationId === invitationId) {
+						await this.redisClient.xdel(streamKey, entryId);
+						break;
+					}
+				} catch (e) {
+					console.error('(UserGroupInvitationNotification) JSON Parsing Error:', e);
+				}
+			} else console.log('(UserGroupInvitationNotification) Data field not found in fields:', fields);
+		}
 	}
 
 	@bindThis

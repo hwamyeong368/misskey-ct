@@ -43,13 +43,14 @@ export default createMfmRenderer<MfmProps>({
 	getOptions: () => ({
 		advancedMfm: prefer.s.advancedMfm,
 		animatedMfm: prefer.s.animatedMfm,
-		// bscone: hide cat speech setting
-		disableCatSpeech: prefer.s.disableCatSpeech,
 	}),
+	onMentionClick(ev) {
+		ev.stopPropagation();
+		ev.preventDefault();
+	},
 	supports: {
 		navigationBehavior: true,
 		emojiMenu: true,
-		// bscone: links inside a note should not trigger the note click handler
-		stopLinkClickPropagation: true,
+		fade: true,
 	},
 });

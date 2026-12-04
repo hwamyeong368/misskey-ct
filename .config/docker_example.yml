@@ -1,5 +1,5 @@
 #━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# Misskey configuration
+# CherryPick configuration
 #━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 #   ┌─────┐
@@ -16,19 +16,19 @@ url: https://example.tld/
 #───┘ Port and TLS settings └───────────────────────────────────
 
 #
-# Misskey requires a reverse proxy to support HTTPS connections.
+# CherryPick requires a reverse proxy to support HTTPS connections.
 #
-#                 +----- https://example.tld/ ------------+
-#   +------+      |+-------------+      +----------------+|
-#   | User | ---> || Proxy (443) | ---> | Misskey (3000) ||
-#   +------+      |+-------------+      +----------------+|
-#                 +---------------------------------------+
+#                 +-------- https://example.tld/ ------------+
+#   +------+      |+-------------+      +-------------------+|
+#   | User | ---> || Proxy (443) | ---> | CherryPick (3000) ||
+#   +------+      |+-------------+      +-------------------+|
+#                 +------------------------------------------+
 #
 #   You need to set up a reverse proxy. (e.g. nginx)
 #   An encrypted connection with HTTPS is highly recommended
 #   because tokens may be transferred in GET requests.
 
-# The port that your Misskey server should listen on.
+# The port that your CherryPick server should listen on.
 port: 3000
 
 #   ┌──────────────────────────┐
@@ -40,12 +40,12 @@ db:
 
   # Database name
   # You can set db from an environment variable instead.
-  db: misskey
+  db: cherrypick
 
   # Auth
   # You can set user and pass from environment variables instead.
-  user: example-misskey-user
-  pass: example-misskey-pass
+  user: example-cherrypick-user
+  pass: example-cherrypick-pass
 
   # Whether disable Caching queries
   #disableCache: true
@@ -59,17 +59,17 @@ dbReplications: false
 # You can configure any number of replicas here
 #dbSlaves:
 #  -
-#    host:
-#    port:
-#    db:
-#    user:
-#    pass:
+#    host: localhost
+#    port: 5433
+#    db: cherrypick
+#    user: example-cherrypick-user
+#    pass: example-cherrypick-pass
 #  -
-#    host:
-#    port:
-#    db:
-#    user:
-#    pass:
+#    host: localhost
+#    port: 5434
+#    db: cherrypick
+#    user: example-cherrypick-user
+#    pass: example-cherrypick-pass
 
 #   ┌─────────────────────┐
 #───┘ Redis configuration └─────────────────────────────────────
@@ -151,16 +151,16 @@ fulltextSearch:
 
 # Voice calls and screen sharing in chat rooms use LiveKit.
 # Leave this commented out to disable the feature entirely.
-# apiKey and apiSecret must match the keys in the LiveKit container's
-# LIVEKIT_CONFIG (see compose_example.yml).
+# apiKey and apiSecret must match the keys in the LiveKit
+# container's LIVEKIT_CONFIG (see compose_example.yml).
 # apiSecret must be a random string of at least 32 characters.
-# Open 7881/tcp and 7882/udp on your firewall for media
-# (behind NAT, forward both ports to this server).
+# Open 7881/tcp and 7882/udp on your firewall for media.
+# Behind NAT, either forward 7881/tcp and 7882/udp or set Cloudflare TURN in the admin settings (LiveKit keeps use_external_ip: true).
 
 #voiceCall:
 #  livekit:
 #    internalUrl: http://livekit:7880
-#    apiKey: misskey
+#    apiKey: cherrypick
 #    apiSecret: ''
 
 #   ┌───────────────┐
@@ -260,6 +260,15 @@ id: 'aidx'
 
 # IP address family used for outgoing request (ipv4, ipv6 or dual)
 #outgoingAddressFamily: ipv4
+
+# Cloud Logging
+#cloudLogging:
+#  projectId: example-project-id
+#  saKeyPath: /path/to/service-account-key.json
+#  logName: cherrypick
+
+# Override the file URL rendering in ActivityPub (Object Storage file only)
+#apFileBaseUrl: https://example.tld/
 
 # Proxy for HTTP/HTTPS
 #

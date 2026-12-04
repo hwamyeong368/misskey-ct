@@ -25,6 +25,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 	</Transition>
 </div>
 </template>
+
 <script lang="ts" setup>
 import { ref, useTemplateRef, computed, nextTick, watch } from 'vue';
 import type { Tab } from '@/components/global/MkPageHeader.tabs.vue';
@@ -91,6 +92,9 @@ function touchMove(event: TouchEvent) {
 	if (startScreenX == null || startScreenY == null) return;
 
 	if (swipeAborted) return;
+
+	// 表示中の画面がタブに無い (メニューから開いた画面など) ときは、隣のタブが決まらないのでスワイプさせない
+	if (currentTabIndex.value === -1) return;
 
 	if (hasSomethingToDoWithXSwipe(event.target as HTMLElement)) return;
 

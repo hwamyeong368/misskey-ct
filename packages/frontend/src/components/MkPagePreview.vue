@@ -29,8 +29,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { } from 'vue';
-import * as Misskey from 'misskey-js';
-import { userName } from '@@/js/user.js';
+import * as Misskey from 'cherrypick-js';
+import { userName } from '@/filters/user.js';
 import MediaImage from '@/components/MkMediaImage.vue';
 
 const props = defineProps<{
@@ -38,7 +38,7 @@ const props = defineProps<{
 }>();
 </script>
 
-<style module>
+<style lang="scss" module>
 .eyeCatchingImageRoot {
 	width: 100%;
 	height: 200px;

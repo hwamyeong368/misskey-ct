@@ -20,8 +20,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 				<div><MkCondensedLine :minScale="2 / 3">{{ acct }}</MkCondensedLine></div>
 			</div>
 		</div>
-		<img v-if="deviceMotionPermissionNeeded" v-flip :class="$style.logo" :src="misskeysvg" alt="Misskey Logo" @click="requestDeviceMotion"/>
-		<img v-else v-flip :class="$style.logo" :src="misskeysvg" alt="Misskey Logo"/>
+		<img v-if="deviceMotionPermissionNeeded" v-flip :class="$style.logo" :src="cherrypicksvg" alt="CherryPick Logo" @click="requestDeviceMotion"/>
+		<img v-else v-flip :class="$style.logo" :src="cherrypicksvg" alt="CherryPick Logo"/>
 	</div>
 </div>
 </template>
@@ -34,7 +34,8 @@ import { url, host } from '@@/js/config.js';
 import type { Directive } from 'vue';
 import { instance } from '@/instance.js';
 import { ensureSignin } from '@/i.js';
-import { userPage, userName } from '@@/js/user.js';
+import { userPage, userName } from '@/filters/user.js';
+import cherrypicksvg from '/client-assets/cherrypick.svg';
 import misskeysvg from '/client-assets/misskey.svg';
 import { getStaticImageUrl } from '@/utility/media-proxy.js';
 import { i18n } from '@/i18n.js';
@@ -51,7 +52,7 @@ const shareData = computed(() => ({
 }));
 const canShare = computed(() => navigator.canShare && navigator.canShare(shareData.value));
 
-const qrColor = computed(() => tinycolor(instance.themeColor ?? '#86b300'));
+const qrColor = computed(() => tinycolor(instance.themeColor ?? 'rgb(255, 188, 220)'));
 const qrHsl = computed(() => qrColor.value.toHsl());
 
 function share() {

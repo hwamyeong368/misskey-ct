@@ -65,7 +65,7 @@ export class MiChannel {
 
 	@Column('varchar', {
 		length: 16,
-		default: '#86b300',
+		default: '#eab1b7',
 	})
 	public color: string;
 

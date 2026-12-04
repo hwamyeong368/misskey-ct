@@ -5,8 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <div class="_gaps_m">
-	<MkSelect v-model="type" :items="typeDef">
-	</MkSelect>
+	<MkSelect v-model="type" :items="typeDef"></MkSelect>
 
 	<MkSelect v-if="type === 'list'" v-model="userListId" :items="userListIdDef">
 		<template #label>{{ i18n.ts.userList }}</template>
@@ -26,7 +25,7 @@ const notificationConfigTypes = [
 	'mutualFollow',
 	'followingOrFollower',
 	'list',
-	'never'
+	'never',
 ] as const;
 
 export type NotificationConfig = {
@@ -38,8 +37,8 @@ export type NotificationConfig = {
 </script>
 
 <script lang="ts" setup>
-import * as Misskey from 'misskey-js';
 import { ref, computed } from 'vue';
+import * as Misskey from 'cherrypick-js';
 import MkSelect from '@/components/MkSelect.vue';
 import MkButton from '@/components/MkButton.vue';
 import { useMkSelect } from '@/composables/use-mkselect.js';

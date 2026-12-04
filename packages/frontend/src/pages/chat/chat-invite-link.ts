@@ -4,7 +4,7 @@
  */
 
 import { reactive } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import type { SummalyResult } from '@misskey-dev/summaly';
 import { $i } from '@/i.js';
 import { misskeyApi } from '@/utility/misskey-api.js';

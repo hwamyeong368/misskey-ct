@@ -24,6 +24,8 @@ function generateDummyUser(override?: Partial<MiUser>): MiUser {
 		lastFetchedAt: new Date(Date.now() - oneDayMillis * 5),
 		lastActiveDate: new Date(Date.now() - oneDayMillis * 3),
 		hideOnlineStatus: false,
+		approved: true,
+		signupReason: null,
 		username: 'dummy1',
 		usernameLower: 'dummy1',
 		name: 'DummyUser1',
@@ -48,9 +50,6 @@ function generateDummyUser(override?: Partial<MiUser>): MiUser {
 		isBot: false,
 		isCat: true,
 		isExplorable: true,
-		autoDeleteNotesAfterDays: null,
-		autoDeleteKeepFavorites: true,
-		autoDeleteKeepDriveFiles: false,
 		isHibernated: false,
 		isDeleted: false,
 		requireSigninToViewContents: false,
@@ -66,6 +65,11 @@ function generateDummyUser(override?: Partial<MiUser>): MiUser {
 		uri: null,
 		followersUri: null,
 		token: null,
+		setFederationAvatarShape: null,
+		isSquareAvatars: null,
+		autoDeleteNotesAfterDays: null,
+		autoDeleteKeepFavorites: true,
+		canChat: null,
 		...override,
 	};
 }
@@ -85,8 +89,6 @@ function generateDummyNote(override?: Partial<MiNote>): MiNote {
 		user: null,
 		localOnly: true,
 		reactionAcceptance: 'likeOnly',
-		replyPolicy: null,
-		quotePolicy: null,
 		renoteCount: 10,
 		repliesCount: 5,
 		clippedCount: 0,
@@ -113,7 +115,11 @@ function generateDummyNote(override?: Partial<MiNote>): MiNote {
 		renoteUserHost: null,
 		renoteChannelId: null,
 		updatedAt: null,
+		updatedAtHistory: null,
+		hasEvent: false,
+		disableRightClick: false,
 		deleteAt: null,
+		deliveryTargets: null,
 		...override,
 	};
 }
@@ -333,6 +339,10 @@ export class WebhookTestService {
 				send('inactiveModeratorsInvitationOnlyChanged', {});
 				break;
 			}
+			case 'inactiveModeratorsDisablePublicNoteChanged': {
+				send('inactiveModeratorsDisablePublicNoteChanged', {});
+				break;
+			}
 			default: {
 				const _exhaustiveAssertion: never = params.type;
 				return;
@@ -393,19 +403,15 @@ export class WebhookTestService {
 			channel: note.channel,
 			localOnly: note.localOnly,
 			reactionAcceptance: note.reactionAcceptance,
-			replyPolicy: note.replyPolicy,
-			quotePolicy: note.quotePolicy,
 			reactionEmojis: {},
 			reactions: {},
 			reactionCount: 0,
 			renoteCount: note.renoteCount,
 			repliesCount: note.repliesCount,
-			isEdited: false,
-			editCount: 0,
-			latestEditedAt: null,
 			uri: note.uri ?? undefined,
 			url: note.url ?? undefined,
 			reactionAndUserPairCache: note.reactionAndUserPairCache,
+			hasDeliveryTargets: note.deliveryTargets != null,
 			...(detail ? {
 				clippedCount: note.clippedCount,
 				reply: note.reply ? await this.toPackedNote(note.reply, false) : null,
@@ -432,12 +438,18 @@ export class WebhookTestService {
 				url: 'https://example.com/dummy-image001.png',
 				offsetX: it.offsetX,
 				offsetY: it.offsetY,
+				scale: it.scale,
+				opacity: it.opacity,
 			})),
+			isLocked: user.isLocked,
 			isBot: user.isBot,
 			isCat: user.isCat,
 			emojis: await this.customEmojiService.populateEmojis(user.emojis, user.host),
 			onlineStatus: 'active',
 			badgeRoles: [],
+			approved: user.approved,
+			setFederationAvatarShape: user.setFederationAvatarShape,
+			isSquareAvatars: user.isSquareAvatars,
 			...override,
 		};
 	}
@@ -455,7 +467,6 @@ export class WebhookTestService {
 			lastFetchedAt: user.lastFetchedAt?.toISOString() ?? null,
 			bannerUrl: user.bannerId == null ? null : user.bannerUrl,
 			bannerBlurhash: user.bannerId == null ? null : user.bannerBlurhash,
-			isLocked: user.isLocked,
 			isSilenced: false,
 			isSuspended: user.isSuspended,
 			description: null,
@@ -474,7 +485,6 @@ export class WebhookTestService {
 			publicReactions: true,
 			followersVisibility: 'public',
 			followingVisibility: 'public',
-			bridgeHomeVisibility: false,
 			chatScope: 'mutual',
 			canChat: true,
 			twoFactorEnabled: false,

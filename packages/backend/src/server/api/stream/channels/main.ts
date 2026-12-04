@@ -4,8 +4,14 @@
  */
 
 import { Inject, Injectable, Scope } from '@nestjs/common';
+import { DI } from '@/di-symbols.js';
+import type { ChatRoomsRepository, ChatRoomMembershipsRepository } from '@/models/_.js';
+import { ChatVoiceService } from '@/core/ChatVoiceService.js';
+import { ChatService } from '@/core/ChatService.js';
+import type { GlobalEvents } from '@/core/GlobalEventService.js';
 import { isInstanceMuted, isUserFromMutedInstance } from '@/misc/is-instance-muted.js';
 import { NoteEntityService } from '@/core/entities/NoteEntityService.js';
+import { omitLoginIp } from '@/misc/omit-notification-ip.js';
 import { bindThis } from '@/decorators.js';
 import type { JsonObject } from '@/misc/json-value.js';
 import type { MainEventTypes, EventTypesToEventPayload } from '@/core/GlobalEventService.js';
@@ -18,12 +24,20 @@ export class MainChannel extends Channel {
 	public static shouldShare = true;
 	public static requireCredential = true as const;
 	public static kind = 'read:account';
+	private disposed = false;
+	private voiceRooms = new Map<string, { version: number; listener: (event: GlobalEvents['chatRoom']['payload']) => void }>();
 
 	constructor(
 		@Inject(REQUEST)
 		request: ChannelRequest,
 
 		private noteEntityService: NoteEntityService,
+		@Inject(DI.chatRoomsRepository)
+		private chatRoomsRepository: ChatRoomsRepository,
+		@Inject(DI.chatRoomMembershipsRepository)
+		private chatRoomMembershipsRepository: ChatRoomMembershipsRepository,
+		private chatVoiceService: ChatVoiceService,
+		private chatService: ChatService,
 	) {
 		super(request);
 	}
@@ -38,6 +52,7 @@ export class MainChannel extends Channel {
 
 	@bindThis
 	private async onData(data: EventTypesToEventPayload<MainEventTypes>) {
+		if (this.disposed) return;
 		switch (data.type) {
 			case 'signin': {
 				if (this.connection.token != null) return;
@@ -49,6 +64,35 @@ export class MainChannel extends Channel {
 			}
 			case 'chatRoomVoiceState': {
 				if (this.connection.token && !this.connection.token.permission.includes('read:chat')) return;
+				const roomId = data.body.roomId;
+				let guard = this.voiceRooms.get(roomId);
+				if (guard == null) {
+					guard = { version: 0, listener: event => {
+						if (event.type === 'roomDeleted' || (event.type === 'membershipEnded' && event.body.userId === this.user!.id)) guard!.version++;
+					} };
+					this.voiceRooms.set(roomId, guard);
+					this.subscriber.on(`chatRoomStream:${roomId}`, guard.listener);
+				}
+				const version = guard.version;
+				try {
+					// モデレーターのタイムライン閲覧権限とは別に、毎回いまの所有・参加を確かめる。
+					const [room, member] = await Promise.all([
+						this.chatRoomsRepository.findOne({ where: { id: roomId }, relations: { owner: true } }),
+						this.chatRoomMembershipsRepository.exists({ where: { roomId, userId: this.user!.id } }),
+					]);
+					if (room == null || (room.ownerId !== this.user!.id && !member)) return;
+					if (!(await this.chatService.getChatAvailability(this.user!.id)).read) return;
+					// 空の通知には参加者がいないので、持ち主を許すかは読まない (読んでも送るものは変わらない)
+					if (data.body.participants.length > 0) {
+						const visibility = await this.chatVoiceService.voiceVisibilityOf(room, data.body.updatedAt);
+						// 新しい現況が保存されていれば、その通知 (待たされたものは後でまとめて送られる) が続くので、この通知を空にして送らない
+						if (visibility === 'superseded') return;
+						if (visibility === 'hidden') data = { ...data, body: { ...data.body, participants: [] } };
+					}
+					if (this.disposed || version !== guard.version) return;
+				} catch {
+					return;
+				}
 				break;
 			}
 			case 'notification': {
@@ -61,6 +105,20 @@ export class MainChannel extends Channel {
 						detail: true,
 					});
 					data.body.note = note;
+				}
+
+				// アプリのトークンには、ログイン通知の接続元IPを渡さない
+				if (this.connection.token != null) {
+					this.send(data.type, omitLoginIp(data.body));
+					return;
+				}
+				break;
+			}
+			case 'unreadNotification': {
+				// アプリのトークンには、ログイン通知の接続元IPを渡さない
+				if (this.connection.token != null) {
+					this.send(data.type, omitLoginIp(data.body));
+					return;
 				}
 				break;
 			}
@@ -83,6 +141,9 @@ export class MainChannel extends Channel {
 
 	@bindThis
 	public dispose() {
+		this.disposed = true;
+		for (const [roomId, guard] of this.voiceRooms) this.subscriber.off(`chatRoomStream:${roomId}`, guard.listener);
+		this.voiceRooms.clear();
 		this.subscriber.off(`mainStream:${this.user?.id}`, this.onData);
 	}
 }

@@ -7,7 +7,7 @@ import { forwardRef, Inject, Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import * as Redis from 'ioredis';
 import { DI } from '@/di-symbols.js';
-import type { NotesRepository, PollsRepository, EmojisRepository, MiMeta } from '@/models/_.js';
+import type { PollsRepository, EmojisRepository, MiMeta, NotesRepository } from '@/models/_.js';
 import type { Config } from '@/config.js';
 import type { MiRemoteUser } from '@/models/User.js';
 import type { MiNote } from '@/models/Note.js';
@@ -16,8 +16,6 @@ import { toArray, toSingle, unique } from '@/misc/prelude/array.js';
 import type { MiEmoji } from '@/models/Emoji.js';
 import type { MiDriveFile } from '@/models/DriveFile.js';
 import { NoteCreateService } from '@/core/NoteCreateService.js';
-import { NoteInteractionPolicyService } from '@/core/NoteInteractionPolicyService.js';
-import { NoteUpdateService } from '@/core/NoteUpdateService.js';
 import { NoteEntityService } from '@/core/entities/NoteEntityService.js';
 import type Logger from '@/logger.js';
 import { IdService } from '@/core/IdService.js';
@@ -26,6 +24,7 @@ import { StatusError } from '@/misc/status-error.js';
 import { UtilityService } from '@/core/UtilityService.js';
 import { bindThis } from '@/decorators.js';
 import { checkHttps } from '@/misc/check-https.js';
+import { NoteUpdateService } from '@/core/NoteUpdateService.js';
 import { IdentifiableError } from '@/misc/identifiable-error.js';
 import { getOneApId, getApId, getOneApHrefNullable, validPost, isEmoji, getApType } from '../type.js';
 import { ApLoggerService } from '../ApLoggerService.js';
@@ -37,6 +36,7 @@ import { ApPersonService } from './ApPersonService.js';
 import { extractApHashtags } from './tag.js';
 import { ApMentionService } from './ApMentionService.js';
 import { ApQuestionService } from './ApQuestionService.js';
+import { ApEventService } from './ApEventService.js';
 import { ApImageService } from './ApImageService.js';
 import type { Resolver } from '../ApResolverService.js';
 import type { IObject, IPost } from '../type.js';
@@ -79,9 +79,9 @@ export class ApNoteService {
 		private apMentionService: ApMentionService,
 		private apImageService: ApImageService,
 		private apQuestionService: ApQuestionService,
+		private apEventService: ApEventService,
 		private pollService: PollService,
 		private noteCreateService: NoteCreateService,
-		private noteInteractionPolicyService: NoteInteractionPolicyService,
 		private noteUpdateService: NoteUpdateService,
 		private noteEntityService: NoteEntityService,
 		private apDbResolverService: ApDbResolverService,
@@ -272,6 +272,15 @@ export class ApNoteService {
 					return x;
 				})
 				.catch(async err => {
+					// リプライチェーンが長すぎて遡りきれない場合は、ここでちぎってリプライ先のないノートとして登録する
+					// ちぎられたことが分かるように、解決できなかったリプライ先のURLを本文に残す
+					if (err instanceof IdentifiableError && err.id === 'd592da9f-822f-4d91-83d7-4ceefabcf3d2') { // hit recursion limit
+						const replyUri = getApId(note.inReplyTo);
+						this.logger.warn(`Reply chain is too deep, cutting it at ${note.id} (inReplyTo ${replyUri})`);
+						text = text ? `${text}\n\nRE: ${replyUri}` : `RE: ${replyUri}`;
+						return null;
+					}
+
 					this.logger.warn(`Error in inReplyTo ${note.inReplyTo} - ${err.statusCode ?? err}`);
 					throw err;
 				})
@@ -280,7 +289,7 @@ export class ApNoteService {
 		// 引用
 		let quote: MiNote | undefined | null = null;
 
-		if (note._misskey_quote ?? note.quoteUrl ?? note.quote ?? note.quoteUri) {
+		if (note._misskey_quote ?? note.quoteUrl) {
 			const tryResolveNote = async (uri: string): Promise<
 				| { status: 'ok'; res: MiNote }
 				| { status: 'permerror' | 'temperror' }
@@ -298,7 +307,7 @@ export class ApNoteService {
 				}
 			};
 
-			const uris = unique([note._misskey_quote, note.quoteUrl, note.quote, note.quoteUri].filter(x => typeof x === 'string'));
+			const uris = unique([note._misskey_quote, note.quoteUrl].filter(x => x != null));
 			const results = await Promise.all(uris.map(tryResolveNote));
 
 			quote = results.filter((x): x is { status: 'ok', res: MiNote } => x.status === 'ok').map(x => x.res).at(0);
@@ -307,16 +316,6 @@ export class ApNoteService {
 					throw new Error('quote resolve failed');
 				}
 			}
-		}
-
-		// arti: reply / quote policies of local notes
-		if (reply != null && reply.userHost == null && !(await this.noteInteractionPolicyService.isAllowed(reply, 'reply', actor.id))) {
-			this.logger.info(`reply rejected by the note's reply policy: actor=${actor.username}@${actor.host}, note=${reply.id}`);
-			return null;
-		}
-		if (quote != null && quote.userHost == null && !(await this.noteInteractionPolicyService.isAllowed(quote, 'quote', actor.id))) {
-			this.logger.info(`quote dropped by the note's quote policy: actor=${actor.username}@${actor.host}, note=${quote.id}`);
-			quote = null;
 		}
 
 		// vote
@@ -348,9 +347,12 @@ export class ApNoteService {
 
 		const apEmojis = emojis.map(emoji => emoji.name);
 
+		const event = await this.apEventService.extractEventFromNote(note, resolver).catch(() => undefined);
+
 		try {
 			return await this.noteCreateService.create(actor, {
 				createdAt: note.published ? new Date(note.published) : null,
+				updatedAt: note.updated ? new Date(note.updated) : null,
 				files,
 				reply,
 				renote: quote,
@@ -358,6 +360,7 @@ export class ApNoteService {
 				cw,
 				text,
 				localOnly: false,
+				disableRightClick: note.disableRightClick,
 				visibility,
 				visibleUsers,
 				apMentions,
@@ -365,9 +368,10 @@ export class ApNoteService {
 				apHashtags,
 				apEmojis,
 				poll,
+				event,
 				uri: note.id,
 				url: url,
-				deleteAt: note.deleteAt && !Number.isNaN(new Date(note.deleteAt).getTime()) ? new Date(note.deleteAt) : null,
+				deleteAt: note.deleteAt ? new Date(note.deleteAt) : null,
 			}, silent);
 		} catch (err: any) {
 			if (err.name !== 'duplicated') {
@@ -383,34 +387,13 @@ export class ApNoteService {
 	}
 
 	@bindThis
-	public async updateNote(value: string | IObject, actor: MiRemoteUser, resolver?: Resolver, silent = false): Promise<boolean> {
-		const uri = typeof value === 'string' ? value : value.id;
-		if (uri == null) throw new Error('uri is null');
-
-		// URIがこのサーバーを指しているならスキップ
-		if (uri.startsWith(this.config.url + '/')) throw new Error('uri points local');
-
-		// bscone: only the signer's own instance may update its notes (same rule as ApInboxService.createNote)
-		if (this.utilityService.extractDbHost(uri) !== this.utilityService.extractDbHost(actor.uri)) {
-			throw new Error('host in actor.uri !== note.id');
-		}
-
-		//#region このサーバーに既に登録されているか
-		const oldNote = await this.notesRepository.findOneBy({ uri });
-		if (oldNote == null) {
-			this.logger.warn(`Note update failed: note not found for URI ${uri}`);
-			throw new Error('Note is not registed');
-		}
-		//#endregion
-
-		// eslint-disable-next-line no-param-reassign
+	public async updateNote(value: string | IObject, target: MiNote, resolver?: Resolver, silent = false): Promise<MiNote | null> {
 		if (resolver == null) resolver = await this.apResolverService.createResolver();
 
 		const object = await resolver.resolve(value);
-
 		const entryUri = getApId(value);
-		// bscone: pass the signer so that attributedTo must match it
-		const err = this.validateNote(object, entryUri, actor);
+
+		const err = this.validateNote(object, entryUri);
 		if (err) {
 			this.logger.error(err.message, {
 				resolver: { history: resolver.getHistory() },
@@ -422,36 +405,26 @@ export class ApNoteService {
 
 		const note = object as IPost;
 
-		this.logger.debug(`Note fetched: ${JSON.stringify(note, null, 2)}`);
-
-		if (note.id && !checkHttps(note.id)) {
-			throw new Error('unexpected schema of note.id: ' + note.id);
-		}
-
-		const url = getOneApHrefNullable(object.url);
-
-		if (url && !checkHttps(url)) {
-			throw new Error('unexpected schema of note url: ' + url);
-		}
-
-		this.logger.info(`Updating the Note: ${note.id}`);
-
 		// 投稿者をフェッチ
 		if (note.attributedTo == null) {
 			throw new Error('invalid note.attributedTo: ' + note.attributedTo);
 		}
 
+		const actor = await this.apPersonService.resolvePerson(getOneApId(note.attributedTo), resolver) as MiRemoteUser;
+
+		if (actor.id !== target.userId) {
+			throw new Error('cannot update another actor’s note');
+		}
+		const audience = note.to !== undefined || note.cc !== undefined
+			? await this.apAudienceService.parseAudience(actor, note.to, note.cc, resolver)
+			: null;
+
 		// 投稿者が凍結されていたらスキップ
 		if (actor.isSuspended) {
-			this.logger.warn(`Note update failed: actor ${actor.uri} is suspended`);
 			throw new Error('actor has been suspended');
 		}
 
-		// Validate that the actor is the note author
-		if (oldNote.userId !== actor.id) {
-			this.logger.warn(`Note update failed: actor ${actor.uri} is not the author of note ${oldNote.id}`);
-			throw new Error('actor is not the note author');
-		}
+		const files = await this.resolveAttachments(note, actor);
 
 		const cw = note.summary === '' ? null : note.summary;
 
@@ -462,39 +435,42 @@ export class ApNoteService {
 		} else if (typeof note._misskey_content !== 'undefined') {
 			text = note._misskey_content;
 		} else if (typeof note.content === 'string') {
-			text = this.apMfmService.htmlToMfm(note.content, note.tag);
+			text = this.apMfmService.htmlToMfm(note.content, { tag: note.tag, hasQuote: !!(note._misskey_quote ?? note.quoteUrl) });
 		}
 
-		// Parse attachments
-		const files = await this.resolveAttachments(note, actor);
+		const apHashtags = extractApHashtags(note.tag);
 
-		// Parse poll
+		const emojis = await this.extractEmojis(note.tag ?? [], actor.host).catch(e => {
+			this.logger.info(`extractEmojis: ${e}`);
+			return [];
+		});
+
+		const apEmojis = emojis.map(emoji => emoji.name);
+
 		const poll = await this.apQuestionService.extractPollFromQuestion(note, resolver).catch(() => undefined);
 
-		// Guard against malicious attribute changes
-		// Don't allow changing certain immutable fields
-		const updateData: any = {
-			cw,
-			text,
-			// bscone: ignore malformed or future timestamps from remote
-			updatedAt: (note.updated && this.idService.isSafeT(new Date(note.updated).valueOf())) ? new Date(note.updated) : new Date(),
-			deleteAt: note.deleteAt && !Number.isNaN(new Date(note.deleteAt).getTime()) ? new Date(note.deleteAt) : null,
-		};
+		const event = await this.apEventService.extractEventFromNote(note, resolver).catch(() => undefined);
 
-		// Only update fileIds if attachments are present in the update
-		if (note.attachment !== undefined) {
-			updateData.fileIds = files.map(f => f.id);
+		try {
+			return await this.noteUpdateService.update(actor, {
+				visibility: audience?.visibility,
+				visibleUserIds: audience?.visibleUsers.map(user => user.id),
+				updatedAt: note.updated ? new Date(note.updated) : null,
+				files,
+				name: note.name,
+				cw,
+				text,
+				disableRightClick: note.disableRightClick,
+				apHashtags,
+				apEmojis,
+				poll,
+				event,
+				deleteAt: note.deleteAt ? new Date(note.deleteAt) : null,
+			}, target, silent);
+		} catch (err: any) {
+			this.logger.warn(`note update failed: ${err}`);
+			return err;
 		}
-
-		// Only update poll if present in the update (check if note is a Question)
-		const noteAsQuestion = note as any;
-		if (noteAsQuestion.oneOf !== undefined || noteAsQuestion.anyOf !== undefined) {
-			updateData.poll = poll;
-		}
-
-		await this.noteUpdateService.update(actor, oldNote, updateData, silent);
-
-		return true;
 	}
 
 	/**
@@ -551,6 +527,7 @@ export class ApNoteService {
 		return await Promise.all(eomjiTags.map(async tag => {
 			const name = tag.name.replaceAll(':', '');
 			tag.icon = toSingle(tag.icon);
+			const isSensitive = tag.sensitive === true;
 
 			const exists = existingEmojis.find(x => x.name === name);
 
@@ -559,6 +536,7 @@ export class ApNoteService {
 					|| (tag.id != null && exists.uri == null)
 					|| (new Date(tag.updated) > exists.updatedAt)
 					|| (tag.icon.url !== exists.originalUrl)
+					|| (isSensitive !== exists.isSensitive)
 				) {
 					await this.emojisRepository.update({
 						host,
@@ -568,7 +546,7 @@ export class ApNoteService {
 						originalUrl: tag.icon.url,
 						publicUrl: tag.icon.url,
 						updatedAt: new Date(),
-						isSensitive: tag.sensitive,
+						isSensitive,
 						// _misskey_license が存在しなければ `null`
 						license: (tag._misskey_license?.freeText ?? null),
 					});
@@ -591,7 +569,7 @@ export class ApNoteService {
 				originalUrl: tag.icon.url,
 				publicUrl: tag.icon.url,
 				updatedAt: new Date(),
-				isSensitive: tag.sensitive,
+				isSensitive,
 				aliases: [],
 				// _misskey_license が存在しなければ `null`
 				license: (tag._misskey_license?.freeText ?? null),

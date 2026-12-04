@@ -71,7 +71,7 @@ export type EmojiSearchQuery = {
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, ref, nextTick } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import type { RequestLogItem } from '@/pages/admin/custom-emojis-manager.impl.js';
 import type { GridCellValidationEvent, GridCellValueChangeEvent, GridEvent } from '@/components/grid/grid-event.js';
 import type { GridSetting } from '@/components/grid/grid.js';
@@ -598,7 +598,7 @@ const headerActions = computed<PageHeaderItem[]>(() => [{
 }]);
 </script>
 
-<style module lang="scss">
+<style lang="scss" module>
 .changedRow {
 	background-color: var(--MI_THEME-infoBg) !important;
 }

@@ -8,13 +8,13 @@ import { INestApplicationContext } from '@nestjs/common';
 process.env.NODE_ENV = 'test';
 
 import * as assert from 'assert';
+import { api, castAsError, initTestDb, signup, successfulApiCall, uploadFile } from '../utils.js';
+import type * as misskey from 'cherrypick-js';
 import { afterAll, beforeAll, afterEach, describe, test, vi } from 'vitest';
 import { loadConfig } from '@/config.js';
 import { MiRepository, MiUser, UsersRepository, miRepository } from '@/models/_.js';
 import { secureRndstr } from '@/misc/secure-rndstr.js';
 import { jobQueue } from '@/boot/common.js';
-import { api, castAsError, initTestDb, signup, successfulApiCall, uploadFile } from '../utils.js';
-import type * as misskey from 'misskey-js';
 
 // i/move 呼び出しで大部分が同期的に完了する後続ジョブ (フォロー解除/ブロック・ミュート引き継ぎ/リスト更新等) を待つ
 const waitForMoveJobOptions = { timeout: 5000, interval: 50 };

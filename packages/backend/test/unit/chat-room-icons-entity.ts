@@ -11,7 +11,6 @@ function fixture(baseUrl: string, owner: { id: string; host: string | null; uri?
 	const config = { url: baseUrl, host: new URL(baseUrl).host };
 	const users = { findOneBy: async () => owner };
 	const avatar = Object.assign(Object.create(AvatarDecorationService.prototype), {
-		config: { mediaProxy: `${baseUrl}/proxy` },
 		avatarDecorationsRepository: { findBy: async () => [{ id: 'decoration', url: `${baseUrl}/proxy/frame.png` }] },
 	}) as AvatarDecorationService;
 	return new ChatRoomIconEntityService(config as never, users as never, { existsBy: async () => present } as never, avatar);
@@ -71,7 +70,6 @@ describe('그룹 아이콘 응답', () => {
 		expect(packed.room.owner.host).toBe('source.example');
 		expect(packed.room.iconId).toBeNull();
 		expect(packed.room.iconUrl).toContain('/identicon/');
-		// CT: 다른 서버 장식은 원본 주소를 항목에 담아 두므로, 그 주소를 미디어 프록시로 감싸 보낸다.
-		expect(packed.room.iconDecorations).toMatchObject([{ id: 'decoration', url: `https://mirror.example/proxy/avatar.webp?url=${encodeURIComponent('https://untrusted.example/frame.png')}&avatar=1` }]);
+		expect(packed.room.iconDecorations).toMatchObject([{ id: 'decoration', url: 'https://mirror.example/proxy/frame.png' }]);
 	});
 });

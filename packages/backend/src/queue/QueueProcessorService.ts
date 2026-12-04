@@ -5,6 +5,7 @@
 
 import { Inject, Injectable, OnApplicationShutdown } from '@nestjs/common';
 import * as Bull from 'bullmq';
+import * as Redis from 'ioredis';
 import type { Config } from '@/config.js';
 import { DI } from '@/di-symbols.js';
 import type Logger from '@/logger.js';
@@ -33,17 +34,18 @@ import { ImportBlockingProcessorService } from './processors/ImportBlockingProce
 import { ImportUserListsProcessorService } from './processors/ImportUserListsProcessorService.js';
 import { ImportCustomEmojisProcessorService } from './processors/ImportCustomEmojisProcessorService.js';
 import { ImportAntennasProcessorService } from './processors/ImportAntennasProcessorService.js';
+import { ImportClipsProcessorService } from './processors/ImportClipsProcessorService.js';
 import { ChatRoomRosterSyncProcessorService } from './processors/ChatRoomRosterSyncProcessorService.js';
 import { ChatChannelDeliverProcessorService } from './processors/ChatChannelDeliverProcessorService.js';
 import { ChatRoomIconDeletedProcessorService } from './processors/ChatRoomIconDeletedProcessorService.js';
 import { ChatRoomHistorySyncProcessorService } from './processors/ChatRoomHistorySyncProcessorService.js';
 import { DeleteAccountProcessorService } from './processors/DeleteAccountProcessorService.js';
 import { TruncateAccountProcessorService } from './processors/TruncateAccountProcessorService.js';
-import { TruncateAccountKeepDriveProcessorService } from './processors/TruncateAccountKeepDriveProcessorService.js';
 import { ExportFavoritesProcessorService } from './processors/ExportFavoritesProcessorService.js';
 import { CleanRemoteFilesProcessorService } from './processors/CleanRemoteFilesProcessorService.js';
 import { DeleteFileProcessorService } from './processors/DeleteFileProcessorService.js';
 import { RelationshipProcessorService } from './processors/RelationshipProcessorService.js';
+import { ReportAbuseProcessorService } from './processors/ReportAbuseProcessorService.js';
 import { TickChartsProcessorService } from './processors/TickChartsProcessorService.js';
 import { ResyncChartsProcessorService } from './processors/ResyncChartsProcessorService.js';
 import { CleanChartsProcessorService } from './processors/CleanChartsProcessorService.js';
@@ -57,7 +59,6 @@ import { CleanRemoteNotesProcessorService } from './processors/CleanRemoteNotesP
 import { ScheduledNoteDeleteProcessorService } from './processors/ScheduledNoteDeleteProcessorService.js';
 import { QueueLoggerService } from './QueueLoggerService.js';
 import { AutoDeleteNotesProcessorService } from './processors/AutoDeleteNotesProcessorService.js';
-import { runAsBulkDelivery } from '@/misc/bulk-delivery-context.js';
 import { QUEUE, baseWorkerOptions } from './const.js';
 
 // ref. https://github.com/misskey-dev/misskey/pull/7635#issue-971097019
@@ -105,6 +106,9 @@ export class QueueProcessorService implements OnApplicationShutdown {
 		@Inject(DI.config)
 		private config: Config,
 
+		@Inject(DI.redisForJobQueue)
+		private redisForJobQueue: Redis.Redis,
+
 		private queueLoggerService: QueueLoggerService,
 		private telemetryService: TelemetryService,
 		private userWebhookDeliverProcessorService: UserWebhookDeliverProcessorService,
@@ -129,16 +133,17 @@ export class QueueProcessorService implements OnApplicationShutdown {
 		private importUserListsProcessorService: ImportUserListsProcessorService,
 		private importCustomEmojisProcessorService: ImportCustomEmojisProcessorService,
 		private importAntennasProcessorService: ImportAntennasProcessorService,
+		private importClipsProcessorService: ImportClipsProcessorService,
 		private chatRoomRosterSyncProcessorService: ChatRoomRosterSyncProcessorService,
 		private chatChannelDeliverProcessorService: ChatChannelDeliverProcessorService,
 		private chatRoomIconDeletedProcessorService: ChatRoomIconDeletedProcessorService,
 		private chatRoomHistorySyncProcessorService: ChatRoomHistorySyncProcessorService,
 		private deleteAccountProcessorService: DeleteAccountProcessorService,
 		private truncateAccountProcessorService: TruncateAccountProcessorService,
-		private truncateAccountKeepDriveProcessorService: TruncateAccountKeepDriveProcessorService,
 		private deleteFileProcessorService: DeleteFileProcessorService,
 		private cleanRemoteFilesProcessorService: CleanRemoteFilesProcessorService,
 		private relationshipProcessorService: RelationshipProcessorService,
+		private reportAbuseProcessorService: ReportAbuseProcessorService,
 		private tickChartsProcessorService: TickChartsProcessorService,
 		private resyncChartsProcessorService: ResyncChartsProcessorService,
 		private cleanChartsProcessorService: CleanChartsProcessorService,
@@ -195,8 +200,8 @@ export class QueueProcessorService implements OnApplicationShutdown {
 					case 'checkModeratorsActivity': return this.checkModeratorsActivityProcessorService.process();
 					case 'clean': return this.cleanProcessorService.process();
 					case 'cleanRemoteNotes': return this.cleanRemoteNotesProcessorService.process(job);
-					case 'autoDeleteNotes': return runAsBulkDelivery(() => this.autoDeleteNotesProcessorService.process(job)); // bscone: low delivery priority
-					case 'autoDeleteNotesManual': return runAsBulkDelivery(() => this.autoDeleteNotesProcessorService.processManualRound());
+					case 'autoDeleteNotes': return this.autoDeleteNotesProcessorService.process(job);
+					case 'autoDeleteNotesManual': return this.autoDeleteNotesProcessorService.processManualRound();
 					default: throw new Error(`unrecognized job type ${job.name} for system`);
 				}
 			};
@@ -216,7 +221,7 @@ export class QueueProcessorService implements OnApplicationShutdown {
 					},
 				);
 			}, {
-				...baseWorkerOptions(this.config, QUEUE.SYSTEM),
+				...baseWorkerOptions(this.config, QUEUE.SYSTEM, this.redisForJobQueue),
 				autorun: false,
 			});
 
@@ -250,9 +255,10 @@ export class QueueProcessorService implements OnApplicationShutdown {
 					case 'importUserLists': return this.importUserListsProcessorService.process(job);
 					case 'importCustomEmojis': return this.importCustomEmojisProcessorService.process(job);
 					case 'importAntennas': return this.importAntennasProcessorService.process(job);
+					case 'importClips': return this.importClipsProcessorService.process(job);
 					case 'deleteAccount': return this.deleteAccountProcessorService.process(job);
-					case 'truncateAccount': return runAsBulkDelivery(() => this.truncateAccountProcessorService.process(job)); // bscone: low delivery priority
-					case 'truncateAccountKeepDrive': return runAsBulkDelivery(() => this.truncateAccountKeepDriveProcessorService.process(job)); // bscone: low delivery priority
+					case 'truncateAccount': return this.truncateAccountProcessorService.process(job);
+					case 'reportAbuse': return this.reportAbuseProcessorService.process(job);
 					case 'chatChannelDeliver': return this.chatChannelDeliverProcessorService.process(job);
 					case 'chatRoomRosterSync': return this.chatRoomRosterSyncProcessorService.process(job);
 					case 'chatRoomIconDeleted': return this.chatRoomIconDeletedProcessorService.process(job);
@@ -276,7 +282,7 @@ export class QueueProcessorService implements OnApplicationShutdown {
 					},
 				);
 			}, {
-				...baseWorkerOptions(this.config, QUEUE.DB),
+				...baseWorkerOptions(this.config, QUEUE.DB, this.redisForJobQueue),
 				autorun: false,
 			});
 
@@ -306,7 +312,7 @@ export class QueueProcessorService implements OnApplicationShutdown {
 					},
 				);
 			}, {
-				...baseWorkerOptions(this.config, QUEUE.DELIVER),
+				...baseWorkerOptions(this.config, QUEUE.DELIVER, this.redisForJobQueue),
 				autorun: false,
 				concurrency: this.config.deliverJobConcurrency ?? 128,
 				limiter: {
@@ -345,7 +351,7 @@ export class QueueProcessorService implements OnApplicationShutdown {
 					},
 				);
 			}, {
-				...baseWorkerOptions(this.config, QUEUE.INBOX),
+				...baseWorkerOptions(this.config, QUEUE.INBOX, this.redisForJobQueue),
 				autorun: false,
 				concurrency: this.config.inboxJobConcurrency ?? 16,
 				limiter: {
@@ -383,7 +389,7 @@ export class QueueProcessorService implements OnApplicationShutdown {
 					},
 				);
 			}, {
-				...baseWorkerOptions(this.config, QUEUE.USER_WEBHOOK_DELIVER),
+				...baseWorkerOptions(this.config, QUEUE.USER_WEBHOOK_DELIVER, this.redisForJobQueue),
 				autorun: false,
 				concurrency: 64,
 				limiter: {
@@ -421,7 +427,7 @@ export class QueueProcessorService implements OnApplicationShutdown {
 					},
 				);
 			}, {
-				...baseWorkerOptions(this.config, QUEUE.SYSTEM_WEBHOOK_DELIVER),
+				...baseWorkerOptions(this.config, QUEUE.SYSTEM_WEBHOOK_DELIVER, this.redisForJobQueue),
 				autorun: false,
 				concurrency: 16,
 				limiter: {
@@ -468,7 +474,7 @@ export class QueueProcessorService implements OnApplicationShutdown {
 					},
 				);
 			}, {
-				...baseWorkerOptions(this.config, QUEUE.RELATIONSHIP),
+				...baseWorkerOptions(this.config, QUEUE.RELATIONSHIP, this.redisForJobQueue),
 				autorun: false,
 				concurrency: this.config.relationshipJobConcurrency ?? 16,
 				limiter: {
@@ -491,7 +497,7 @@ export class QueueProcessorService implements OnApplicationShutdown {
 				switch (job.name) {
 					case 'deleteFile': return this.deleteFileProcessorService.process(job);
 					case 'cleanRemoteFiles': return this.cleanRemoteFilesProcessorService.process(job);
-					case 'autoDeleteNotes': return runAsBulkDelivery(() => this.autoDeleteNotesProcessorService.process(job)); // bscone: low delivery priority
+					case 'autoDeleteNotes': return this.autoDeleteNotesProcessorService.process(job);
 					default: throw new Error(`unrecognized job type ${job.name} for objectStorage`);
 				}
 			};
@@ -511,7 +517,7 @@ export class QueueProcessorService implements OnApplicationShutdown {
 					},
 				);
 			}, {
-				...baseWorkerOptions(this.config, QUEUE.OBJECT_STORAGE),
+				...baseWorkerOptions(this.config, QUEUE.OBJECT_STORAGE, this.redisForJobQueue),
 				autorun: false,
 				concurrency: 16,
 			});
@@ -542,7 +548,7 @@ export class QueueProcessorService implements OnApplicationShutdown {
 					},
 				);
 			}, {
-				...baseWorkerOptions(this.config, QUEUE.ENDED_POLL_NOTIFICATION),
+				...baseWorkerOptions(this.config, QUEUE.ENDED_POLL_NOTIFICATION, this.redisForJobQueue),
 				autorun: false,
 			});
 		}
@@ -566,7 +572,7 @@ export class QueueProcessorService implements OnApplicationShutdown {
 					},
 				);
 			}, {
-				...baseWorkerOptions(this.config, QUEUE.POST_SCHEDULED_NOTE),
+				...baseWorkerOptions(this.config, QUEUE.POST_SCHEDULED_NOTE, this.redisForJobQueue),
 				autorun: false,
 			});
 		}
@@ -583,7 +589,7 @@ export class QueueProcessorService implements OnApplicationShutdown {
 					err => logger.error(`failed(${err.name}: ${err.message}) id=${job.id}`, { job: renderJob(job), e: renderError(err) }),
 				);
 			}, {
-				...baseWorkerOptions(this.config, QUEUE.SCHEDULED_NOTE_DELETE),
+				...baseWorkerOptions(this.config, QUEUE.SCHEDULED_NOTE_DELETE, this.redisForJobQueue),
 				autorun: false,
 			});
 		}

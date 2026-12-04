@@ -138,7 +138,7 @@ const texts = computed(() => {
 });
 
 const majorGraduationColor = ref<string>();
-//let minorGraduationColor = $ref<string>();
+// const minorGraduationColor = ref<string>();
 const sHandColor = ref<string>();
 const mHandColor = ref<string>();
 const hHandColor = ref<string>();

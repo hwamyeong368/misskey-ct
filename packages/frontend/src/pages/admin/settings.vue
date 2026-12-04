@@ -286,7 +286,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 							<SearchMarker :keywords="['suspended', 'software']">
 								<MkFolder>
-									<template #icon><i class="ti ti-list"></i></template>
+									<template #icon><SearchIcon><i class="ti ti-list"></i></SearchIcon></template>
 									<template #label><SearchLabel>{{ i18n.ts._serverSettings.deliverSuspendedSoftware }}</SearchLabel></template>
 									<template #footer>
 										<div class="_buttons">
@@ -335,24 +335,16 @@ SPDX-License-Identifier: AGPL-3.0-only
 								</MkSwitch>
 							</SearchMarker>
 
-							<SearchMarker :keywords="['voice', 'call', 'remote']">
+							<SearchMarker :keywords="['remote', 'voice', 'call']">
 								<MkSwitch v-model="federationForm.state.enableRemoteVoiceCall">
 									<template #label><SearchLabel>{{ i18n.ts._serverSettings.enableRemoteVoiceCall }}</SearchLabel><span v-if="federationForm.modifiedStates.enableRemoteVoiceCall" class="_modified">{{ i18n.ts.modified }}</span></template>
-									<template #caption><SearchText>{{ i18n.ts._serverSettings.enableRemoteVoiceCall_description }}</SearchText></template>
 								</MkSwitch>
-							</SearchMarker>
-
-							<SearchMarker :keywords="['voice', 'call', 'recording', 'ffmpeg']">
-								<MkInput v-model="federationForm.state.voiceCallMaxRecordingConversions" type="number" :min="1" :max="16" :step="1">
-									<template #label><SearchLabel>{{ i18n.ts._voiceCall.recordingConversionsTitle }}</SearchLabel><span v-if="federationForm.modifiedStates.voiceCallMaxRecordingConversions" class="_modified">{{ i18n.ts.modified }}</span></template>
-									<template #caption><SearchText>{{ i18n.ts._voiceCall.recordingConversionsDescription }}</SearchText></template>
-								</MkInput>
 							</SearchMarker>
 
 							<SearchMarker :keywords="['cache', 'remote', 'files']">
 								<MkSwitch v-model="federationForm.state.cacheRemoteFiles">
 									<template #label><SearchLabel>{{ i18n.ts.cacheRemoteFiles }}</SearchLabel><span v-if="federationForm.modifiedStates.cacheRemoteFiles" class="_modified">{{ i18n.ts.modified }}</span></template>
-									<template #caption><SearchText>{{ i18n.ts.cacheRemoteFilesDescription }}</SearchText>{{ i18n.ts.youCanCleanRemoteFilesCache }}</template>
+									<template #caption><SearchText>{{ i18n.ts.cacheRemoteFilesDescription }}</SearchText> {{ i18n.ts.youCanCleanRemoteFilesCache }}</template>
 								</MkSwitch>
 							</SearchMarker>
 
@@ -383,6 +375,44 @@ SPDX-License-Identifier: AGPL-3.0-only
 								<MkTextarea v-model="proxyAccountForm.state.description" :max="500" tall mfmAutocomplete :mfmPreview="true">
 									<template #label><SearchLabel>{{ i18n.ts._profile.description }}</SearchLabel></template>
 									<template #caption>{{ i18n.ts._profile.youCanIncludeHashtags }}</template>
+								</MkTextarea>
+							</SearchMarker>
+						</div>
+					</MkFolder>
+				</SearchMarker>
+
+				<SearchMarker :keywords="['abuse', 'report']">
+					<MkFolder>
+						<template #icon><i class="ti ti-exclamation-circle"></i></template>
+						<template #label>{{ i18n.ts.abuseReports }}</template>
+						<template v-if="emailToReceiveAbuseReportForm.modified.value" #footer>
+							<MkFormFooter :form="emailToReceiveAbuseReportForm"/>
+						</template>
+
+						<div class="_gaps_m">
+							<SearchMarker :keywords="['email']">
+								<MkInput v-model="emailToReceiveAbuseReportForm.state.emailToReceiveAbuseReport" type="email">
+									<template #prefix><i class="ti ti-mail"></i></template>
+									<template #label>{{ i18n.ts.emailToReceiveAbuseReport }} <span v-if="emailToReceiveAbuseReportForm.modifiedStates.emailToReceiveAbuseReport" class="_modified">{{ i18n.ts.modified }}</span></template>
+									<template #caption>{{ i18n.ts.emailToReceiveAbuseReportCaption }}</template>
+								</MkInput>
+							</SearchMarker>
+						</div>
+					</MkFolder>
+				</SearchMarker>
+
+				<SearchMarker :keywords="['other', 'setting']">
+					<MkFolder>
+						<template #icon><i class="ti ti-adjustments"></i></template>
+						<template #label>{{ i18n.ts.otherSettings }}</template>
+						<template v-if="otherSettingsForm.modified.value" #footer>
+							<MkFormFooter :form="otherSettingsForm"/>
+						</template>
+						<div class="_gaps_m">
+							<SearchMarker :keywords="['robots']">
+								<MkTextarea v-model="otherSettingsForm.state.customRobotsTxt">
+									<template #label>{{ i18n.ts.overrideRobotsTxt }}<span v-if="otherSettingsForm.modifiedStates.customRobotsTxt" class="_modified">{{ i18n.ts.modified }}</span></template>
+									<template #caption>{{ i18n.ts.overrideRobotsTxtDescription }}</template>
 								</MkTextarea>
 							</SearchMarker>
 						</div>
@@ -509,7 +539,6 @@ const federationForm = useForm({
 	proxyRemoteFiles: meta.proxyRemoteFiles,
 	allowExternalApRedirect: meta.allowExternalApRedirect,
 	enableRemoteVoiceCall: meta.enableRemoteVoiceCall,
-	voiceCallMaxRecordingConversions: meta.voiceCallMaxRecordingConversions,
 	cacheRemoteFiles: meta.cacheRemoteFiles,
 	cacheRemoteSensitiveFiles: meta.cacheRemoteSensitiveFiles,
 }, async (state) => {
@@ -521,9 +550,26 @@ const federationForm = useForm({
 		proxyRemoteFiles: state.proxyRemoteFiles,
 		allowExternalApRedirect: state.allowExternalApRedirect,
 		enableRemoteVoiceCall: state.enableRemoteVoiceCall,
-		voiceCallMaxRecordingConversions: state.voiceCallMaxRecordingConversions,
 		cacheRemoteFiles: state.cacheRemoteFiles,
 		cacheRemoteSensitiveFiles: state.cacheRemoteSensitiveFiles,
+	});
+	fetchInstance(true);
+});
+
+const emailToReceiveAbuseReportForm = useForm({
+	emailToReceiveAbuseReport: meta.emailToReceiveAbuseReport,
+}, async (state) => {
+	await os.apiWithDialog('admin/update-meta', {
+		emailToReceiveAbuseReport: state.emailToReceiveAbuseReport,
+	});
+	fetchInstance(true);
+});
+
+const otherSettingsForm = useForm({
+	customRobotsTxt: meta.customRobotsTxt,
+}, async (state) => {
+	await os.apiWithDialog('admin/update-meta', {
+		customRobotsTxt: state.customRobotsTxt,
 	});
 	fetchInstance(true);
 });

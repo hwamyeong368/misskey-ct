@@ -7,7 +7,7 @@
 You can run non-backend tests by executing following commands:
 ```sh
 pnpm --filter frontend test
-pnpm --filter misskey-js test
+pnpm --filter cherrypick-js test
 ```
 
 Backend tests require manual preparation of servers. See the next section for more on this.
@@ -21,7 +21,7 @@ There are three types of test codes for the backend:
 ### Running Unit Tests or Single-server E2E Tests
 1. Create a config file:
 ```sh
-cp .github/misskey/test.yml .config/
+cp .github/cherrypick/test.yml .config/
 ```
 
 2. Start DB and Redis servers for testing:

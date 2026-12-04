@@ -118,6 +118,7 @@ export class NoteDraftEntityService implements OnModuleInit {
 			replyPolicy: noteDraft.replyPolicy ?? null,
 			quotePolicy: noteDraft.quotePolicy ?? null,
 			visibleUserIds: noteDraft.visibleUserIds,
+			disableRightClick: noteDraft.disableRightClick || undefined,
 			hashtag: noteDraft.hashtag,
 			fileIds: noteDraft.fileIds,
 			files: packedFiles != null ? this.packAttachedFiles(noteDraft.fileIds, packedFiles) : this.driveFileEntityService.packManyByIds(noteDraft.fileIds),
@@ -138,6 +139,13 @@ export class NoteDraftEntityService implements OnModuleInit {
 				expiresAt: noteDraft.pollExpiresAt?.toISOString(),
 				expiredAfter: noteDraft.pollExpiredAfter,
 			} : null,
+			event: noteDraft.hasEvent ? {
+				title: noteDraft.eventTitle,
+				start: noteDraft.eventStart?.getTime(),
+				end: noteDraft.eventEnd?.getTime(),
+				metadata: noteDraft.eventMetadata,
+			} : undefined,
+			deliveryTargets: noteDraft.deliveryTargets ?? undefined,
 
 			...(opts.detail ? {
 				reply: noteDraft.replyId ? nullIfEntityNotFound(this.noteEntityService.pack(noteDraft.replyId, me, {

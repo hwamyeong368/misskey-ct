@@ -45,6 +45,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 								</div>
 							</MkFolder>
 						</SearchMarker>
+
+						<FormLink to="/settings/account-stats">
+							<template #icon><i class="ti ti-info-circle"></i></template>{{ i18n.ts.statistics }}
+						</FormLink>
 					</div>
 				</MkFolder>
 			</SearchMarker>
@@ -103,6 +107,20 @@ SPDX-License-Identifier: AGPL-3.0-only
 						<FormInfo>{{ i18n.ts._accountDelete.sendEmail }}</FormInfo>
 						<MkButton v-if="!$i.isDeleted" danger @click="deleteAccount"><SearchText>{{ i18n.ts._accountDelete.requestAccountDelete }}</SearchText></MkButton>
 						<MkButton v-else disabled>{{ i18n.ts._accountDelete.inProgress }}</MkButton>
+					</div>
+				</MkFolder>
+			</SearchMarker>
+
+			<SearchMarker :keywords="['account', 'truncate', 'delete']">
+				<MkFolder>
+					<template #icon><i class="ti ti-recycle"></i></template>
+					<template #label><SearchLabel>{{ i18n.ts.truncateAccount }}</SearchLabel></template>
+
+					<div class="_gaps_m">
+						<FormInfo warn>{{ i18n.ts._accountTruncate.mayTakeTime }}</FormInfo>
+						<FormInfo>{{ i18n.ts._accountTruncate.sendEmail }}</FormInfo>
+						<MkButton v-if="!$i.isDeleted" danger @click="truncateAccount">{{ i18n.ts._accountTruncate.requestAccountTruncate }}</MkButton>
+						<MkButton v-else disabled>{{ i18n.ts._accountTruncate.inProgress }}</MkButton>
 					</div>
 				</MkFolder>
 			</SearchMarker>
@@ -180,6 +198,7 @@ import FormInfo from '@/components/MkInfo.vue';
 import MkKeyValue from '@/components/MkKeyValue.vue';
 import MkButton from '@/components/MkButton.vue';
 import FormSlot from '@/components/form/slot.vue';
+import FormSection from '@/components/form/section.vue';
 import * as os from '@/os.js';
 import { enableStoragePersistence, getStoragePersistenceStatusRef, storagePersistenceSupported } from '@/utility/storage.js';
 import { ensureSignin } from '@/i.js';
@@ -187,7 +206,6 @@ import { refreshCurrentAccount } from '@/accounts.js';
 import { chatUnreadEventsActive, chatUnreadSubscriptionGap, beginChatUnreadRecheck, restoreChatUnreadGapIfUnchanged, waitChatUnreadGapResolved } from '@/chat-unread-subscription.js';
 import { i18n } from '@/i18n.js';
 import { definePage } from '@/page.js';
-import FormSection from '@/components/form/section.vue';
 import { prefer } from '@/preferences.js';
 import MkRolePreview from '@/components/MkRolePreview.vue';
 import { signout } from '@/signout.js';
@@ -310,6 +328,28 @@ async function recheckAfterReadAll() {
 async function forceCloudBackup() {
 	await cloudBackup();
 	os.success();
+}
+
+async function truncateAccount() {
+	{
+		const { canceled } = await os.confirm({
+			type: 'warning',
+			text: i18n.ts.truncateAccountConfirm,
+		});
+		if (canceled) return;
+	}
+
+	const auth = await os.authenticateDialog();
+	if (auth.canceled) return;
+
+	await os.apiWithDialog('i/truncate-account', {
+		password: auth.result.password,
+		token: auth.result.token,
+	});
+
+	await os.alert({
+		title: i18n.ts._accountTruncate.started,
+	});
 }
 
 const headerActions = computed(() => []);

@@ -23,7 +23,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<path d="M80,108L80,108" :class="[$style.line, $style.animFade]"/>
 	<path d="M92,28L144,116C148.709,124.65 144.083,135.82 136,136L24,136C15.917,135.82 11.291,124.65 16,116L68,28C73.498,19.945 86.771,19.945 92,28Z" pathLength="1" :class="[$style.line, $style.animLine]"/>
 </svg>
-<svg v-else-if="type === 'error'" :class="[$style.icon, $style.error]" viewBox="0 0 160 160">
+<svg v-else-if="type === 'error' || type === 'blocked'" :class="[$style.icon, $style.error]" viewBox="0 0 160 160">
 	<path d="M63,63L96,96" pathLength="1" style="--duration:0.3s;" :class="[$style.line, $style.animLine]"/>
 	<path d="M96,63L63,96" pathLength="1" style="--duration:0.3s;--delay:0.2s;" :class="[$style.line, $style.animLine]"/>
 	<circle cx="80" cy="80" r="56" pathLength="1" :class="[$style.line, $style.animCircle]"/>
@@ -38,7 +38,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 import {} from 'vue';
 
 const props = defineProps<{
-	type: 'info' | 'question' | 'success' | 'warn' | 'error' | 'waiting';
+	type: 'info' | 'question' | 'success' | 'warn' | 'error' | 'waiting' | 'blocked';
 }>();
 </script>
 

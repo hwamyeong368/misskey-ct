@@ -58,5 +58,4 @@ function showMenu(ev: PointerEvent) {
 		color: var(--MI_THEME-infoWarnFg);
 	}
 }
-
 </style>

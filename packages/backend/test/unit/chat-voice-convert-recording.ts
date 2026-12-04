@@ -138,7 +138,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 	test('converts a single audio recording to mp3 in the requested folder and deletes the original', async () => {
 		const f = fixture();
 
-		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false, folderId: 'folder1' }, me, null, undefined)).resolves.toEqual({ file: { id: 'converted' }, download: null });
+		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false, folderId: 'folder1' }, me, null, null)).resolves.toEqual({ file: { id: 'converted' }, download: null });
 
 		const args = childProcess.spawn.mock.calls[0][1] as string[];
 		expect(args).toContain('-vn');
@@ -150,7 +150,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 	test('concatenates several parts in order into one file and deletes every part', async () => {
 		const f = fixture({ types: ['audio/webm', 'audio/webm', 'audio/webm'] });
 
-		await f.endpoint.exec({ fileIds: ['original0', 'original1', 'original2'], requestId, video: false, folderId: 'folder1' }, me, null, undefined);
+		await f.endpoint.exec({ fileIds: ['original0', 'original1', 'original2'], requestId, video: false, folderId: 'folder1' }, me, null, null);
 
 		const args = childProcess.spawn.mock.calls[0][1] as string[];
 		expect(args).toContain('concat');
@@ -172,7 +172,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 			callback(null, JSON.stringify({ format: { duration: '10' }, streams: [{ codec_type: 'audio' }] }), '');
 		});
 
-		await expect(f.endpoint.exec({ fileIds: ['original0', 'original1'], requestId, video: false }, me, null, undefined)).resolves.toEqual({ file: { id: 'converted' }, download: null });
+		await expect(f.endpoint.exec({ fileIds: ['original0', 'original1'], requestId, video: false }, me, null, null)).resolves.toEqual({ file: { id: 'converted' }, download: null });
 
 		expect(f.downloadService.downloadUrl.mock.calls.map(c => c[0])).toEqual(['https://storage.example/part0.webm', 'https://storage.example/part1.webm']);
 		expect(f.downloaded).toHaveLength(2);
@@ -186,7 +186,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 	test('keeps the originals and removes downloaded files when a part of object storage cannot be downloaded', async () => {
 		const f = fixture({ types: ['audio/webm', 'audio/webm'], objectStorage: true, downloadFailsAt: 1 });
 
-		await expect(f.endpoint.exec({ fileIds: ['original0', 'original1'], requestId }, me, null, undefined)).rejects.toMatchObject({ code: 'CONVERSION_FAILED' });
+		await expect(f.endpoint.exec({ fileIds: ['original0', 'original1'], requestId }, me, null, null)).rejects.toMatchObject({ code: 'CONVERSION_FAILED' });
 		expect(f.downloaded).toHaveLength(1);
 		expect(fs.existsSync(f.downloaded[0])).toBe(false);
 		expect(fs.existsSync(path.dirname(f.downloaded[0]))).toBe(false);
@@ -198,14 +198,14 @@ describe('chat/rooms/voice/convert-recording', () => {
 		// 서버 한도 이하이면서 역할 한도보다 큰 조각
 		const f = fixture({ objectStorage: true, remoteSize: 20 * 1024 * 1024, serverMaxBytes: 1024 * 1024 * 1024, roleMaxFileSizeMb: 10 });
 
-		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false }, me, null, undefined)).resolves.toEqual({ file: { id: 'converted' }, download: null });
+		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false }, me, null, null)).resolves.toEqual({ file: { id: 'converted' }, download: null });
 		expect(f.downloadService.downloadUrl).toHaveBeenCalledTimes(1);
 	});
 
 	test('converts a part of object storage together with a temporarily kept part', async () => {
 		const f = fixture({ types: ['audio/webm'], objectStorage: true, tempParts: [{ id: 'temp1' }] });
 
-		await expect(f.endpoint.exec({ fileIds: ['original0', 'temp1'], requestId, video: false }, me, null, undefined)).resolves.toEqual({ file: { id: 'converted' }, download: null });
+		await expect(f.endpoint.exec({ fileIds: ['original0', 'temp1'], requestId, video: false }, me, null, null)).resolves.toEqual({ file: { id: 'converted' }, download: null });
 		expect(f.downloadService.downloadUrl).toHaveBeenCalledTimes(1);
 		expect(childProcess.spawn.mock.calls[0][1] as string[]).toContain('concat');
 		expect(f.driveService.deleteFile).toHaveBeenCalledWith(expect.objectContaining({ id: 'original0' }), false, me);
@@ -215,7 +215,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 	test('keeps the video of a video recording by default', async () => {
 		const f = fixture({ types: ['video/webm'] });
 
-		await f.endpoint.exec({ fileIds: ['original0'], requestId }, me, null, undefined);
+		await f.endpoint.exec({ fileIds: ['original0'], requestId }, me, null, null);
 
 		const args = childProcess.spawn.mock.calls[0][1] as string[];
 		expect(args).toContain('libx264');
@@ -225,7 +225,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 	test('discards the black video lead-in when the caller asks for audio only', async () => {
 		const f = fixture({ types: ['video/webm'] });
 
-		await f.endpoint.exec({ fileIds: ['original0'], requestId, video: false }, me, null, undefined);
+		await f.endpoint.exec({ fileIds: ['original0'], requestId, video: false }, me, null, null);
 
 		const args = childProcess.spawn.mock.calls[0][1] as string[];
 		expect(args).toContain('-vn');
@@ -237,15 +237,15 @@ describe('chat/rooms/voice/convert-recording', () => {
 	])('accepts %s recordings from browsers that cannot record webm', async (type, name) => {
 		const f = fixture({ types: [type], names: ['room 1-20261115-090807.mp4'] });
 
-		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId }, me, null, undefined)).resolves.toEqual({ file: { id: 'converted' }, download: null });
+		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId }, me, null, null)).resolves.toEqual({ file: { id: 'converted' }, download: null });
 
 		expect(f.driveService.addFile).toHaveBeenCalledWith(expect.objectContaining({ name }));
 	});
 
 	test('reports a missing folder instead of a generic conversion failure', async () => {
-		const f = fixture({ addFileError: new Error('folder-not-found') });
+		const f = fixture({ addFileError: new IdentifiableError('b9adda75-abe9-4c6d-bf12-b5575833960d', 'No such folder.') });
 
-		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, folderId: 'gone' }, me, null, undefined)).rejects.toMatchObject({ code: 'NO_SUCH_FOLDER' });
+		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, folderId: 'gone' }, me, null, null)).rejects.toMatchObject({ code: 'NO_SUCH_FOLDER' });
 		expect(meta.errors).toHaveProperty('noSuchFolder');
 	});
 
@@ -253,7 +253,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 		const f = fixture();
 		mockProbe({ format: { duration: String(5 * 60 * 60) }, streams: [{ codec_type: 'audio' }] });
 
-		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId }, me, null, undefined)).rejects.toMatchObject({ code: 'INPUT_TOO_LARGE' });
+		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId }, me, null, null)).rejects.toMatchObject({ code: 'INPUT_TOO_LARGE' });
 		expect(childProcess.spawn).not.toHaveBeenCalled();
 		expect(f.driveService.deleteFile).not.toHaveBeenCalled();
 	});
@@ -262,14 +262,14 @@ describe('chat/rooms/voice/convert-recording', () => {
 		const f = fixture({ types: ['video/webm'] });
 		mockProbe({ format: { duration: '10' }, streams: [{ codec_type: 'audio' }, { codec_type: 'video', width: 3840, height: 2160 }] });
 
-		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId }, me, null, undefined)).rejects.toMatchObject({ code: 'INPUT_TOO_LARGE' });
+		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId }, me, null, null)).rejects.toMatchObject({ code: 'INPUT_TOO_LARGE' });
 		expect(childProcess.spawn).not.toHaveBeenCalled();
 	});
 
 	test('rejects duplicate part ids instead of probing the same file again and again', async () => {
 		const f = fixture();
 
-		await expect(f.endpoint.exec({ fileIds: ['original0', 'original0'], requestId }, me, null, undefined)).rejects.toMatchObject({ code: 'DUPLICATE_FILE' });
+		await expect(f.endpoint.exec({ fileIds: ['original0', 'original0'], requestId }, me, null, null)).rejects.toMatchObject({ code: 'DUPLICATE_FILE' });
 		expect(childProcess.execFile).not.toHaveBeenCalled();
 		expect(childProcess.spawn).not.toHaveBeenCalled();
 	});
@@ -288,7 +288,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 			}, 5);
 		});
 
-		await f.endpoint.exec({ fileIds: types.map((_, i) => `original${i}`), requestId, video: false }, me, null, undefined);
+		await f.endpoint.exec({ fileIds: types.map((_, i) => `original${i}`), requestId, video: false }, me, null, null);
 
 		expect(max).toBeLessThanOrEqual(4);
 		expect(max).toBeGreaterThan(1);
@@ -308,7 +308,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 			}, 10);
 		});
 
-		await expect(f.endpoint.exec({ fileIds: types.map((_, i) => `original${i}`), requestId, video: false }, me, null, undefined)).rejects.toMatchObject({ code: 'CONVERSION_FAILED' });
+		await expect(f.endpoint.exec({ fileIds: types.map((_, i) => `original${i}`), requestId, video: false }, me, null, null)).rejects.toMatchObject({ code: 'CONVERSION_FAILED' });
 		// 실패 뒤에 남은 probe를 시작하지 않고, 실행 중이던 것은 끝까지 기다린다
 		expect(started).toBeLessThanOrEqual(4);
 		expect(finished).toBe(started);
@@ -319,7 +319,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 		const f = fixture({ remembered: { fileId: 'converted', folderId: 'folder1', remainingParts: ['original0'] } });
 		f.driveFilesRepository.findOneBy.mockResolvedValue({ id: 'converted', userId: 'me' });
 
-		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false }, me, null, undefined)).resolves.toEqual({ file: { id: 'converted' }, download: null });
+		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false }, me, null, null)).resolves.toEqual({ file: { id: 'converted' }, download: null });
 
 		expect(childProcess.spawn).not.toHaveBeenCalled();
 		expect(f.driveService.addFile).not.toHaveBeenCalled();
@@ -334,7 +334,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 		f.recordingStorage.getDownload.mockResolvedValue({ id: 'dl-1', userId: 'me', requestId, path: kept, name: 'room.mp3', size: 1 });
 
 		try {
-			await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false }, me, null, undefined))
+			await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false }, me, null, null))
 				.resolves.toEqual({ file: null, download: { id: 'dl-1', name: 'room.mp3', size: 1, reason: 'tooLarge' } });
 			expect(f.recordingStorage.removeDownload).not.toHaveBeenCalled();
 			expect(f.recordingStorage.clearResult).not.toHaveBeenCalled();
@@ -352,7 +352,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 		f.recordingStorage.getDownload.mockResolvedValue({ id: 'dl-1', userId: 'me', requestId, path: kept, name: 'room.mp3', size: 1 });
 
 		try {
-			await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false, folderId: 'folder1' }, me, null, undefined))
+			await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false, folderId: 'folder1' }, me, null, null))
 				.resolves.toEqual({ file: { id: 'converted' }, download: null });
 			expect(f.driveService.addFile).toHaveBeenCalledWith(expect.objectContaining({ path: kept, name: 'room.mp3', folderId: 'folder1' }));
 			expect(f.recordingStorage.removeDownload).toHaveBeenCalledWith('dl-1');
@@ -371,7 +371,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 		f.recordingStorage.getDownload.mockResolvedValue({ id: 'dl-1', userId: 'me', requestId, path: kept, name: 'room.mp3', size: 1024 });
 
 		try {
-			await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false }, me, null, undefined))
+			await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false }, me, null, null))
 				.resolves.toEqual({ file: null, download: { id: 'dl-1', name: 'room.mp3', size: 1024, reason: 'tooLarge' } });
 			expect(f.driveService.addFile).not.toHaveBeenCalled();
 			expect(f.recordingStorage.removeDownload).not.toHaveBeenCalled();
@@ -384,11 +384,11 @@ describe('chat/rooms/voice/convert-recording', () => {
 		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'convert-recording-test-'));
 		const kept = path.join(dir, 'kept.mp3');
 		fs.writeFileSync(kept, 'x');
-		const f = fixture({ addFileError: new Error('folder-not-found'), remembered: { download: { id: 'dl-1', name: 'room.mp3', size: 1, reason: 'tooLarge' }, remainingParts: [] } });
+		const f = fixture({ addFileError: new IdentifiableError('b9adda75-abe9-4c6d-bf12-b5575833960d', 'No such folder.'), remembered: { download: { id: 'dl-1', name: 'room.mp3', size: 1, reason: 'tooLarge' }, remainingParts: [] } });
 		f.recordingStorage.getDownload.mockResolvedValue({ id: 'dl-1', userId: 'me', requestId, path: kept, name: 'room.mp3', size: 1 });
 
 		try {
-			await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false, folderId: 'gone' }, me, null, undefined)).rejects.toMatchObject({ code: 'NO_SUCH_FOLDER' });
+			await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false, folderId: 'gone' }, me, null, null)).rejects.toMatchObject({ code: 'NO_SUCH_FOLDER' });
 			expect(f.recordingStorage.removeDownload).not.toHaveBeenCalled();
 		} finally {
 			fs.rmSync(dir, { recursive: true, force: true });
@@ -403,7 +403,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 		f.recordingStorage.getDownload.mockResolvedValue({ id: 'dl-1', userId: 'me', requestId, path: kept, name: 'room.mp3', size: 1 });
 
 		try {
-			await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false }, me, null, undefined)).rejects.toMatchObject({ code: 'CONVERSION_FAILED' });
+			await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false }, me, null, null)).rejects.toMatchObject({ code: 'CONVERSION_FAILED' });
 			expect(f.apiLoggerService.logger.warn).toHaveBeenCalledWith(expect.stringContaining('storage unavailable'));
 			expect(f.recordingStorage.removeDownload).not.toHaveBeenCalled();
 		} finally {
@@ -420,7 +420,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 		f.recordingStorage.setResult.mockRejectedValueOnce(new Error('redis down'));
 
 		try {
-			await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false }, me, null, undefined)).rejects.toThrow('redis down');
+			await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false }, me, null, null)).rejects.toThrow('redis down');
 		} finally {
 			fs.rmSync(dir, { recursive: true, force: true });
 		}
@@ -431,7 +431,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 		const f = fixture({ remembered: { download: { id: 'dl-1', name: 'room.mp3', size: 2048, reason: 'tooLarge' }, remainingParts: ['original1'] } });
 		f.driveFilesRepository.findBy.mockResolvedValue([]);
 
-		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false }, me, null, undefined)).rejects.toMatchObject({ code: 'NO_SUCH_FILE' });
+		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false }, me, null, null)).rejects.toMatchObject({ code: 'NO_SUCH_FILE' });
 
 		expect(f.results.get(requestId)).toMatchObject({ remainingParts: ['original1'] });
 		expect(f.recordingStorage.retryPartCleanup).toHaveBeenCalledWith('me', requestId, expect.objectContaining({ remainingParts: ['original1'] }));
@@ -441,7 +441,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 		const f = fixture({ serverMaxBytes: 100 });
 		mockFfmpeg(1024); // > 100 byte server cap
 
-		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false }, me, null, undefined))
+		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false }, me, null, null))
 			.resolves.toEqual({ file: null, download: { id: 'dl-1', name: 'room 1-20261115-090807.mp3', size: 2048, reason: 'tooLarge' } });
 
 		expect(f.driveService.addFile).not.toHaveBeenCalled();
@@ -453,7 +453,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 	test('offers the kept download when the drive has no free space for the final file', async () => {
 		const f = fixture({ addFileError: new IdentifiableError('c6244ed2-a39a-4e1c-bf93-f0fbd7764fa6', 'No free space.') });
 
-		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false }, me, null, undefined))
+		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false }, me, null, null))
 			.resolves.toMatchObject({ file: null, download: { id: 'dl-1', reason: 'noFreeSpace' } });
 	});
 
@@ -461,14 +461,14 @@ describe('chat/rooms/voice/convert-recording', () => {
 		const f = fixture({ serverMaxBytes: 100, storeError: new RecordingStorageFullError() });
 		mockFfmpeg(1024);
 
-		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false }, me, null, undefined)).rejects.toMatchObject({ code: 'OUTPUT_TOO_LARGE' });
+		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId, video: false }, me, null, null)).rejects.toMatchObject({ code: 'OUTPUT_TOO_LARGE' });
 		expect(f.driveService.deleteFile).not.toHaveBeenCalled();
 	});
 
 	test('records leftover parts when a deletion fails and still reports the saved file', async () => {
 		const f = fixture({ types: ['audio/webm', 'audio/webm'], deleteFails: ['original1'] });
 
-		await expect(f.endpoint.exec({ fileIds: ['original0', 'original1'], requestId, video: false }, me, null, undefined))
+		await expect(f.endpoint.exec({ fileIds: ['original0', 'original1'], requestId, video: false }, me, null, null))
 			.resolves.toEqual({ file: { id: 'converted' }, download: null });
 
 		expect(f.results.get(requestId)).toMatchObject({ fileId: 'converted', remainingParts: ['original1'] });
@@ -477,7 +477,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 	test('leaves files that are not recordings alone', async () => {
 		const f = fixture({ types: ['image/png'] });
 
-		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId }, me, null, undefined)).resolves.toBeNull();
+		await expect(f.endpoint.exec({ fileIds: ['original0'], requestId }, me, null, null)).resolves.toBeNull();
 
 		expect(childProcess.spawn).not.toHaveBeenCalled();
 		expect(f.driveService.addFile).not.toHaveBeenCalled();
@@ -486,7 +486,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 	test('still produces one final file when the stored conversion limit is zero', async () => {
 		const f = fixture({ types: ['audio/webm', 'audio/webm'], conversions: 0 });
 
-		await expect(f.endpoint.exec({ fileIds: ['original0', 'original1'], requestId, video: false }, me, null, undefined))
+		await expect(f.endpoint.exec({ fileIds: ['original0', 'original1'], requestId, video: false }, me, null, null))
 			.resolves.toEqual({ file: { id: 'converted' }, download: null });
 
 		expect(childProcess.spawn).toHaveBeenCalledTimes(1);
@@ -504,7 +504,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 			if (listPath.endsWith('parts.txt')) listWrites.push(fs.readFileSync(listPath, 'utf8'));
 		});
 
-		await expect(f.endpoint.exec({ fileIds: ['original0', 'temp1'], requestId, video: false }, me, null, undefined))
+		await expect(f.endpoint.exec({ fileIds: ['original0', 'temp1'], requestId, video: false }, me, null, null))
 			.resolves.toEqual({ file: { id: 'converted' }, download: null });
 
 		expect(listWrites).toHaveLength(1);
@@ -521,7 +521,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 		f.driveFilesRepository.findBy.mockResolvedValue([f.files[0]]);
 		mockFfmpeg(1024);
 
-		await expect(f.endpoint.exec({ fileIds: ['original0', 'temp1'], requestId, video: false }, me, null, undefined))
+		await expect(f.endpoint.exec({ fileIds: ['original0', 'temp1'], requestId, video: false }, me, null, null))
 			.resolves.toMatchObject({ file: null, download: { id: 'dl-1', reason: 'tooLarge' } });
 
 		expect(f.driveService.deleteFile).toHaveBeenCalledWith(expect.objectContaining({ id: 'original0' }), false, me);
@@ -532,7 +532,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 		const f = fixture();
 		f.driveFilesRepository.findBy.mockResolvedValue([]);
 
-		await expect(f.endpoint.exec({ fileIds: ['gone'], requestId }, me, null, undefined)).rejects.toMatchObject({ code: 'NO_SUCH_FILE' });
+		await expect(f.endpoint.exec({ fileIds: ['gone'], requestId }, me, null, null)).rejects.toMatchObject({ code: 'NO_SUCH_FILE' });
 		expect(childProcess.spawn).not.toHaveBeenCalled();
 	});
 
@@ -540,7 +540,7 @@ describe('chat/rooms/voice/convert-recording', () => {
 		const f = fixture({ tempParts: [{ id: 'temp1', userId: 'other' }] });
 		f.driveFilesRepository.findBy.mockResolvedValue([]);
 
-		await expect(f.endpoint.exec({ fileIds: ['temp1'], requestId }, me, null, undefined)).rejects.toMatchObject({ code: 'NO_SUCH_FILE' });
+		await expect(f.endpoint.exec({ fileIds: ['temp1'], requestId }, me, null, null)).rejects.toMatchObject({ code: 'NO_SUCH_FILE' });
 		expect(childProcess.spawn).not.toHaveBeenCalled();
 	});
 });

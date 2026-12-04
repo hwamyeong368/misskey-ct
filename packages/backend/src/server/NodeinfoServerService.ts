@@ -47,7 +47,7 @@ export class NodeinfoServerService {
 
 	@bindThis
 	public createServer(fastify: FastifyInstance, options: FastifyPluginOptions, done: (err?: Error) => void) {
-		const nodeinfo2 = async (version: number) => {
+		const nodeinfo2 = async (version: number, userAgent?: string) => {
 			const notesChart = await this.notesChart.getChart('hour', 1, null);
 			const localPosts = notesChart.local.total[0];
 
@@ -72,11 +72,23 @@ export class NodeinfoServerService {
 
 			const basePolicies = { ...DEFAULT_POLICIES, ...meta.policies };
 
+			// JoinMisskey APIからのリクエストかどうかを判定
+			const isJoinMisskey = userAgent?.includes('JoinMisskey') ?? false;
+
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
 			const document: any = {
 				software: {
-					name: 'misskey',
+					/*
+					 * ソフトウェアの名前を変更すると、一部の独自機能が使用できなくなったり、CherryPickとして認識されないなどの不利益が発生する場合があります。
+					 * フォーク開発者はこの点に注意して修正を行ってください。
+					 *
+					 * CherryPickはMisskey互換性のため、JoinMisskey APIからのリクエストには"misskey"として応答します。
+					 * これにより、Misskey Hubのインスタンスリストに掲載されます。
+					 * それ以外のリクエストには"cherrypick"として応答します。
+					 */
+					name: isJoinMisskey ? 'misskey' : 'cherrypick',
 					version: this.config.version,
+					basedMisskeyVersion: this.config.basedMisskeyVersion,
 					homepage: nodeinfo_homepage,
 					repository: meta.repositoryUrl,
 				},
@@ -113,6 +125,7 @@ export class NodeinfoServerService {
 					disableRegistration: meta.disableRegistration,
 					disableLocalTimeline: !basePolicies.ltlAvailable,
 					disableGlobalTimeline: !basePolicies.gtlAvailable,
+					disableBubbleTimeline: !basePolicies.btlAvailable,
 					emailRequiredForSignup: meta.emailRequiredForSignup,
 					enableHcaptcha: meta.enableHcaptcha,
 					enableRecaptcha: meta.enableRecaptcha,
@@ -122,11 +135,14 @@ export class NodeinfoServerService {
 					enableEmail: meta.enableEmail,
 					enableServiceWorker: meta.enableServiceWorker,
 					proxyAccountName: proxyAccount.username,
-					themeColor: meta.themeColor ?? '#86b300',
+					themeColor: meta.themeColor ?? '#eab1b7',
 					features: [
 						'chat_room_channels',
+						'enable_wide_emoji',
+						'enable_wide_emoji_reaction',
 						'emoji_reaction',
 						'quote',
+						'emoji_keyword',
 					],
 				},
 			};
@@ -137,16 +153,29 @@ export class NodeinfoServerService {
 			return document;
 		};
 
-		const cache = new MemorySingleCache<Awaited<ReturnType<typeof nodeinfo2>>>(1000 * 60 * 10); // 10m
+		// User-Agentによって応答が変わるため、変形(バージョン × JoinMisskey判定)ごとにキャッシュする
+		const cache = new Map<string, MemorySingleCache<Awaited<ReturnType<typeof nodeinfo2>>>>();
+		const fetchCached = (version: number, userAgent?: string) => {
+			const isJoinMisskey = userAgent?.includes('JoinMisskey') ?? false;
+			const key = `${version}:${isJoinMisskey}`;
+			let entry = cache.get(key);
+			if (entry == null) {
+				entry = new MemorySingleCache<Awaited<ReturnType<typeof nodeinfo2>>>(1000 * 60 * 10); // 10m
+				cache.set(key, entry);
+			}
+			return entry.fetch(() => nodeinfo2(version, userAgent));
+		};
 
 		fastify.get(nodeinfo2_1path, async (request, reply) => {
-			const base = await cache.fetch(() => nodeinfo2(21));
+			const userAgent = request.headers['user-agent'];
+			const base = await fetchCached(21, userAgent);
 
 			reply
 				.type(
 					'application/json; profile="http://nodeinfo.diaspora.software/ns/schema/2.1#"',
 				)
 				.header('Cache-Control', 'public, max-age=600')
+				.header('Vary', 'User-Agent')
 				.header('Access-Control-Allow-Headers', 'Accept')
 				.header('Access-Control-Allow-Methods', 'GET, OPTIONS')
 				.header('Access-Control-Allow-Origin', '*')
@@ -155,7 +184,9 @@ export class NodeinfoServerService {
 		});
 
 		fastify.get(nodeinfo2_0path, async (request, reply) => {
-			const base = await cache.fetch(() => nodeinfo2(20));
+			const userAgent = request.headers['user-agent'];
+			const cached = await fetchCached(20, userAgent);
+			const base = { ...cached, software: { ...cached.software } };
 
 			delete (base as any).software.repository;
 
@@ -164,6 +195,7 @@ export class NodeinfoServerService {
 					'application/json; profile="http://nodeinfo.diaspora.software/ns/schema/2.0#"',
 				)
 				.header('Cache-Control', 'public, max-age=600')
+				.header('Vary', 'User-Agent')
 				.header('Access-Control-Allow-Headers', 'Accept')
 				.header('Access-Control-Allow-Methods', 'GET, OPTIONS')
 				.header('Access-Control-Allow-Origin', '*')

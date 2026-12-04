@@ -11,6 +11,7 @@ import { Config } from '@/config.js';
 import MisskeyLogger from '@/logger.js';
 import { bindThis } from '@/decorators.js';
 
+import { MiAbuseReportResolver } from '@/models/AbuseReportResolver.js';
 import { MiAbuseUserReport } from '@/models/AbuseUserReport.js';
 import { MiAbuseReportNotificationRecipient } from '@/models/AbuseReportNotificationRecipient.js';
 import { MiAccessToken } from '@/models/AccessToken.js';
@@ -32,6 +33,7 @@ import { MiClipFavorite } from '@/models/ClipFavorite.js';
 import { MiDriveFile } from '@/models/DriveFile.js';
 import { MiDriveFolder } from '@/models/DriveFolder.js';
 import { MiEmoji } from '@/models/Emoji.js';
+import { MiEvent } from '@/models/Event.js';
 import { MiFollowing } from '@/models/Following.js';
 import { MiFollowRequest } from '@/models/FollowRequest.js';
 import { MiGalleryLike } from '@/models/GalleryLike.js';
@@ -63,6 +65,9 @@ import { MiSignin } from '@/models/Signin.js';
 import { MiSwSubscription } from '@/models/SwSubscription.js';
 import { MiUsedUsername } from '@/models/UsedUsername.js';
 import { MiUser } from '@/models/User.js';
+import { MiUserGroup } from '@/models/UserGroup.js';
+import { MiUserGroupInvitation } from '@/models/UserGroupInvitation.js';
+import { MiUserGroupJoining } from '@/models/UserGroupJoining.js';
 import { MiUserIp } from '@/models/UserIp.js';
 import { MiUserKeypair } from '@/models/UserKeypair.js';
 import { MiUserList } from '@/models/UserList.js';
@@ -100,6 +105,7 @@ import { MiBubbleGameRecord } from '@/models/BubbleGameRecord.js';
 import { MiReversiGame } from '@/models/ReversiGame.js';
 import { MiChatApproval } from '@/models/ChatApproval.js';
 import { MiSystemAccount } from '@/models/SystemAccount.js';
+import { NoteHistory } from '@/models/NoteHistory.js';
 
 pg.types.setTypeParser(20, Number);
 
@@ -194,6 +200,7 @@ class MyCustomLogger implements Logger {
 }
 
 export const entities = [
+	MiAbuseReportResolver,
 	MiAnnouncement,
 	MiAnnouncementRead,
 	MiMeta,
@@ -209,6 +216,9 @@ export const entities = [
 	MiUserList,
 	MiUserListFavorite,
 	MiUserListMembership,
+	MiUserGroup,
+	MiUserGroupJoining,
+	MiUserGroupInvitation,
 	MiUserNotePining,
 	MiUserSecurityKey,
 	// kyunet: fork-only LLM translation tables
@@ -236,6 +246,7 @@ export const entities = [
 	MiPoll,
 	MiPollVote,
 	MiEmoji,
+	MiEvent,
 	MiHashtag,
 	MiSwSubscription,
 	MiSystemAccount,
@@ -284,6 +295,7 @@ export const entities = [
 	MiChatApproval,
 	MiBubbleGameRecord,
 	MiReversiGame,
+	NoteHistory,
 	...charts,
 ];
 

@@ -15,7 +15,7 @@ import { MiChatApproval } from '@/models/ChatApproval.js';
 import { MiUser } from '@/models/User.js';
 import { api, connectStream, createAppToken, failedApiCall, initTestDb, port, role, signup } from '../utils.js';
 import { waitForChatNotificationTurn } from '../misc/chat-notification-drain.js';
-import type * as misskey from 'misskey-js';
+import type * as misskey from 'cherrypick-js';
 
 describe('chat/messages/update', () => {
 	let alice: misskey.entities.SignupResponse;

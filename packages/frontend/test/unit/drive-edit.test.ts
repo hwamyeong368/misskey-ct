@@ -23,7 +23,7 @@ vi.mock('@/components/MkButton.vue', () => ({ default: { props: ['disabled'], te
 import MkDrive from '@/components/MkDrive.vue';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import { selectDriveFolder } from '@/utility/drive.js';
-import type * as Misskey from 'misskey-js';
+import type * as Misskey from 'cherrypick-js';
 
 const original = ['one', 'two'].map(id => ({ id, name: id, folderId: null, createdAt: '2026-11-11T00:00:00Z', type: 'text/plain', size: 1 } as Misskey.entities.DriveFile));
 let files = [...original];

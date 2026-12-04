@@ -86,6 +86,7 @@ function build(): Record<Language, Locale> {
 				a[key] = merge<Locale>(
 					locales['ja-JP'] as Locale,
 					locales['en-US'],
+					locales['ko-KR'],
 					primaryKey ? locales[primaryKey] : {},
 					v,
 				);

@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: syuilo and other misskey contributors
+ * SPDX-FileCopyrightText: syuilo and misskey-project
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
@@ -23,11 +23,10 @@ export class TruncateAccountService {
 	public async truncateAccount(user: {
 		id: string;
 		host: string | null;
-	}, keepFavorites: boolean = false): Promise<void> {
+	}): Promise<void> {
 		const _user = await this.usersRepository.findOneByOrFail({ id: user.id });
 
-		this.queueService.createTruncateAccountJob(user, {
-			keepFavorites,
-		});
+		this.queueService.createTruncateAccountJob(user);
 	}
 }
+

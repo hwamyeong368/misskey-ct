@@ -12,25 +12,31 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<div v-if="meta" data-testid="mkw-serverMetric" class="mkw-serverMetric">
 		<XCpuMemory v-if="widgetProps.view === 0" :connection="connection" :meta="meta"/>
 		<XNet v-else-if="widgetProps.view === 1" :connection="connection" :meta="meta"/>
-		<XCpu v-else-if="widgetProps.view === 2" :connection="connection" :meta="meta"/>
-		<XMemory v-else-if="widgetProps.view === 3" :connection="connection" :meta="meta"/>
-		<XDisk v-else-if="widgetProps.view === 4" :meta="meta"/>
+		<XCpuMemoryNetCompact v-else-if="widgetProps.view === 2" :connection="connection" :meta="meta"/>
+		<XCpuMemoryCompact v-else-if="widgetProps.view === 3" :connection="connection" :meta="meta"/>
+		<XNetCompact v-else-if="widgetProps.view === 4" :connection="connection" :meta="meta"/>
+		<XCpu v-else-if="widgetProps.view === 5" :connection="connection" :meta="meta"/>
+		<XMemory v-else-if="widgetProps.view === 6" :connection="connection" :meta="meta"/>
+		<XDisk v-else-if="widgetProps.view === 7" :meta="meta"/>
 	</div>
 </MkContainer>
 </template>
 
 <script lang="ts" setup>
 import { onUnmounted, ref } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { useWidgetPropsManager } from '../widget.js';
-import type { WidgetComponentProps, WidgetComponentEmits, WidgetComponentExpose } from '../widget.js';
 import XCpuMemory from './cpu-mem.vue';
+import XCpuMemoryCompact from './cpu-mem-pie.vue';
 import XNet from './net.vue';
+import XNetCompact from './net-pie.vue';
+import XCpuMemoryNetCompact from './cpu-mem-net-pie.vue';
 import XCpu from './cpu.vue';
 import XMemory from './mem.vue';
 import XDisk from './disk.vue';
-import MkContainer from '@/components/MkContainer.vue';
 import type { FormWithDefault, GetFormResultType } from '@/utility/form.js';
+import type { WidgetComponentProps, WidgetComponentEmits, WidgetComponentExpose } from '../widget.js';
+import MkContainer from '@/components/MkContainer.vue';
 import { misskeyApiGet } from '@/utility/misskey-api.js';
 import { useStream } from '@/stream.js';
 import { i18n } from '@/i18n.js';
@@ -73,7 +79,7 @@ misskeyApiGet('server-info', {}).then(res => {
 });
 
 const toggleView = () => {
-	if (widgetProps.view === 4) {
+	if (widgetProps.view === 7) {
 		widgetProps.view = 0;
 	} else {
 		widgetProps.view++;

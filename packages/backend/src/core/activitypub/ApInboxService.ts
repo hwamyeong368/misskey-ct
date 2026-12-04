@@ -28,7 +28,7 @@ import { isDuplicateKeyValueError } from '@/misc/is-duplicate-key-value-error.js
 import { isTemporaryFetchFailure } from '@/misc/is-temporary-fetch-failure.js';
 import { truncate } from '@/misc/truncate.js';
 import { ChatVoiceService } from '@/core/ChatVoiceService.js';
-import { LiveKitService } from '@/core/LiveKitService.js';
+import { VoiceBackendService as LiveKitService } from '@/core/VoiceBackendService.js';
 import { RoleService } from '@/core/RoleService.js';
 import { acquireApObjectLock } from '@/misc/distributed-lock.js';
 import { concat, toArray, toSingle, unique } from '@/misc/prelude/array.js';
@@ -49,10 +49,9 @@ import type { MiDriveFile } from '@/models/DriveFile.js';
 import { GlobalEventService } from '@/core/GlobalEventService.js';
 import { AbuseReportService } from '@/core/AbuseReportService.js';
 import { IdentifiableError } from '@/misc/identifiable-error.js';
-import { ApQuoteRequestService } from './ApQuoteRequestService.js';
 import { parseRemoteChatDate } from './misc/chat-remote-date.js';
 import { chatNoteText } from './misc/chat-payloads.js';
-import { getApHrefNullable, getApId, getApIds, getApType, getOneApId, isAccept, isActor, isAdd, isAnnounce, isBlock, isCollection, isCollectionOrOrderedCollection, isCreate, isDelete, isEmoji, isFlag, isFollow, isInvite, isJoin, isQuoteRequest, isLike, isMove, isPost, isReject, isRemove, isTombstone, isUndo, isUpdate, validActor, validPost } from './type.js';
+import { getApHrefNullable, getApId, getApIds, getApType, getOneApId, isAccept, isActor, isAdd, isAnnounce, isBlock, isCollection, isCollectionOrOrderedCollection, isCreate, isDelete, isEmoji, isFlag, isFollow, isInvite, isJoin, isLike, isMove, isPost, isReject, isRemove, isTombstone, isUndo, isUpdate, validActor, validPost } from './type.js';
 import { ApNoteService } from './models/ApNoteService.js';
 import { ApLoggerService } from './ApLoggerService.js';
 import { ApDbResolverService } from './ApDbResolverService.js';
@@ -77,6 +76,17 @@ const ROOM_BANNED = 'skip: banned from the room';
 const ROOM_BLOCKED = 'skip: blocked by the room owner';
 const CHAT_ROOM_URI = /\/chat\/rooms\/([a-zA-Z0-9]+)$/;
 const MAX_DEFERRED_CHAT_DELETES_PER_ACTOR = 1000;
+// A server can make as many actors as it likes, so the stores are bounded per host as well.
+// A room that is not known yet holds a handful of activities, so 1000 per host leaves ordinary use untouched.
+const MAX_PENDING_ROOM_ACTIVITIES_PER_HOST = 1000;
+const MAX_DEFERRED_CHAT_DELETES_PER_HOST = 5000;
+// The most a deferred activity may take when serialized.
+const MAX_PENDING_ROOM_ACTIVITY_LENGTH = 16384;
+
+/** The message URI column holds at most 512 characters. */
+function isChatMessageIdLength(uri: string): boolean {
+	return uri.length <= 1024 && Array.from(uri).length <= 512;
+}
 
 /** Whether the inbox queue will try this activity again if it fails now. */
 export type ActivityAttempt = { isLastAttempt?: boolean };
@@ -88,9 +98,6 @@ export class ApInboxService {
 	constructor(
 		@Inject(DI.config)
 		private config: Config,
-
-		@Inject(DI.db)
-		private db: DataSource,
 
 		@Inject(DI.redis)
 		private redisClient: Redis.Redis,
@@ -118,6 +125,9 @@ export class ApInboxService {
 
 		@Inject(DI.chatRoomMembershipsRepository)
 		private chatRoomMembershipsRepository: ChatRoomMembershipsRepository,
+
+		@Inject(DI.db)
+		private db: DataSource,
 
 		private userEntityService: UserEntityService,
 		private noteEntityService: NoteEntityService,
@@ -155,7 +165,6 @@ export class ApInboxService {
 		private apMfmService: ApMfmService,
 		private queueService: QueueService,
 		private globalEventService: GlobalEventService,
-		private apQuoteRequestService: ApQuoteRequestService,
 	) {
 		this.logger = this.apLoggerService.logger;
 	}
@@ -225,9 +234,6 @@ export class ApInboxService {
 			return await this.follow(actor, activity);
 		} else if (isAccept(activity)) {
 			return await this.accept(actor, activity, resolver);
-		} else if (isQuoteRequest(activity)) {
-			// arti: FEP-044f
-			return await this.apQuoteRequestService.handle(actor, activity);
 		} else if (isReject(activity)) {
 			return await this.reject(actor, activity, resolver);
 		} else if (isAdd(activity)) {
@@ -881,7 +887,7 @@ export class ApInboxService {
 
 		try {
 			// 既に同じURIを持つものが登録されていないかチェック
-			const exist = await this.apNoteService.fetchNote(uri);
+			const exist = await this.apNoteService.fetchNote(fromRelay ? target : uri);
 			if (exist) {
 				return;
 			}
@@ -916,6 +922,12 @@ export class ApInboxService {
 
 			if (!await this.noteEntityService.isVisibleForMe(renote, actor.id)) {
 				return 'skip: invalid actor for this activity';
+			}
+
+			if (fromRelay) {
+				const noteObj = await this.noteEntityService.pack(renote);
+				this.globalEventService.publishNotesStream(noteObj);
+				return;
 			}
 
 			this.logger.info(`Creating the (Re)Note: ${uri}`);
@@ -1028,7 +1040,6 @@ export class ApInboxService {
 					await this.createNote(resolver, actor, object, false, activity);
 				}
 			}
-			await this.createNote(resolver, actor, object, false, activity);
 		} else {
 			return `Unknown type: ${getApType(object)}`;
 		}
@@ -1072,7 +1083,7 @@ export class ApInboxService {
 	}
 
 	private chatMessageText(object: IPost): string | null {
-		return chatNoteText(object, (html, tag) => this.apMfmService.htmlToMfm(html, tag));
+		return chatNoteText(object, (html, tag) => this.apMfmService.htmlToMfm(html, { tag }));
 	}
 
 	private chatRoomUriOf(object: IPost): string | null {
@@ -1232,7 +1243,7 @@ export class ApInboxService {
 		if (typeof object !== 'object') return 'skip: object is not an object';
 		if (typeof object.id !== 'string') return 'skip: object has no id';
 		// The message URI column holds at most 512 characters; reject before resolving recipients or files.
-		if (object.id.length > 1024 || Array.from(object.id).length > 512) return 'skip: chat message id is too long';
+		if (!isChatMessageIdLength(object.id)) return 'skip: chat message id is too long';
 		if (object.attributedTo == null || getOneApId(object.attributedTo) !== actor.uri) return 'skip: actor.uri !== object.attributedTo';
 		if (!this.isOnActorHost(object.id, actor)) return 'skip: host in actor.uri !== object.id';
 
@@ -1637,7 +1648,7 @@ export class ApInboxService {
 		});
 
 		if (isFollow(object)) return await this.rejectFollow(actor, object);
-		if (isInvite(object)) return await this.rejectInvite(actor, object as unknown as IReject);
+		if (isInvite(object)) return await this.rejectInvite(actor, activity);
 
 		return `skip: Unknown Reject type: ${getApType(object)}`;
 	}
@@ -1824,7 +1835,7 @@ export class ApInboxService {
 			// 外せなくてもジョブは失敗させない。メンバーでない参加者は通話の定期的な読み直し (ChatVoiceService.sweep) が外す
 			if (removed) {
 				if (owner != null && owner.host == null) {
-					await this.liveKitService.removeParticipant(room.id, this.liveKitService.identityOf(member)).catch((err: unknown) => {
+					await this.liveKitService.removeParticipant(room.id, this.liveKitService.identityOf(member)).catch(err => {
 						this.logger.warn(`[ApInboxService.remove] Failed to remove ${member.uri} from the voice call in ${room.id}`, { error: err });
 					});
 
@@ -2070,7 +2081,12 @@ export class ApInboxService {
 			return 'skip: invalid actor';
 		}
 
-		this.logger.debug('Update');
+		// 通話の参加者の現況はルームの持ち主から中身ごと届く。URL だけのものは受け付けないので、ここでは何も取りに行かない
+		if (typeof activity.object !== 'string' && getApType(activity.object) === 'ChatRoomVoiceState') {
+			return await this.chatVoiceService.receiveRemoteSnapshot(actor, activity.object);
+		}
+
+		this.logger.debug(`Update: ${getApId(activity.object)}`);
 
 		// eslint-disable-next-line no-param-reassign
 		resolver ??= await this.apResolverService.createResolver();
@@ -2130,19 +2146,29 @@ export class ApInboxService {
 			await this.apPersonService.updatePerson(actor.uri, resolver, object);
 			return 'ok: Person updated';
 		} else if (getApType(object) === 'Question') {
+			const question = object as IPost;
+			// The note editor replaces omitted fields. Partial tally-only Questions must retain
+			// the existing poll path, which also validates missing attribution against its owner.
+			const hasContent = typeof question.content === 'string' || question.content === null ||
+				typeof question._misskey_content === 'string' ||
+				(question.source?.mediaType === 'text/x.misskeymarkdown' && typeof question.source.content === 'string');
+			if (question.attributedTo != null && question.attachment !== undefined && hasContent &&
+				(question.to !== undefined || question.cc !== undefined)) {
+				const normalizedQuestion = { ...question, attributedTo: getOneApId(question.attributedTo) };
+				const result = await this.updateNote(resolver, actor, normalizedQuestion, false, activity);
+				if (result !== 'ok') return result;
+			}
 			await this.apQuestionService.updateQuestion(object, actor, resolver).catch(err => console.error(err));
 			return 'ok: Question updated';
 		} else if (getApType(object) === 'Note') {
-			await this.apNoteService.updateNote(object, actor, resolver).catch(err => console.error(err));
+			await this.updateNote(resolver, actor, object, false, activity);
 			return 'ok: Note updated';
-		} else if (getApType(object) === 'ChatRoomVoiceState') {
-			// arti: the owner of a mirror room reports who is in its call
-			return await this.chatVoiceService.receiveRemoteSnapshot(actor, object);
 		} else {
 			return `skip: Unknown type: ${getApType(object)}`;
 		}
 	}
 
+	@bindThis
 	private async updateNote(resolver: Resolver, actor: MiRemoteUser, note: IObject, silent = false, activity?: IUpdate): Promise<string> {
 		const uri = getApId(note);
 
@@ -2163,7 +2189,7 @@ export class ApInboxService {
 		try {
 			const target = await this.notesRepository.findOneBy({ uri: uri });
 			if (!target) return `skip: target note not located: ${uri}`;
-			await this.apNoteService.updateNote(note, actor, resolver, silent);
+			await this.apNoteService.updateNote(note, target, resolver, silent);
 			return 'ok';
 		} catch (err) {
 			if (err instanceof StatusError && err.isClientError) {
@@ -2177,15 +2203,6 @@ export class ApInboxService {
 	}
 
 	@bindThis
-	private isOnActorHost(uri: string, actor: MiRemoteUser): boolean {
-		try {
-			return this.utilityService.punyHost(uri) === this.utilityService.punyHost(actor.uri);
-		} catch {
-			return false;
-		}
-	}
-
-	@bindThis
 	private async move(actor: MiRemoteUser, activity: IMove, resolver?: Resolver): Promise<string> {
 		// fetch the new and old accounts
 		const targetUri = getApHrefNullable(activity.target);
@@ -2194,44 +2211,13 @@ export class ApInboxService {
 		return await this.apPersonService.updatePerson(actor.uri, resolver) ?? 'skip: nothing to do';
 	}
 
-	//#region arti: chat federation (ported from CherryPick, with extra checks)
-
-	/**
-	 * `https://host/chat/rooms/{id}` -> room id and host
-	 */
 	@bindThis
-	private parseChatRoomUri(uri: string): { roomId: MiChatRoom['id']; host: string } | null {
-		const match = uri.match(/^https?:\/\/[^/]+\/chat\/rooms\/([a-zA-Z0-9]+)$/);
-		if (!match) return null;
-		return { roomId: match[1], host: this.utilityService.extractDbHost(uri) };
-	}
-
-	/**
-	 * Find a room by its federated URI. The room must really belong to the server in the URI:
-	 * a room of this server must have a local owner, a copied remote room must have an owner from that host.
-	 * This stops a remote server from naming one of our room ids to get into it.
-	 */
-	@bindThis
-	private async findFederatedChatRoom(target: { roomId: MiChatRoom['id']; host: string }, options?: { allowLocalRoomWithForeignHost?: boolean }): Promise<MiChatRoom | null> {
-		const room = await this.chatRoomsRepository.findOne({ where: { id: target.roomId }, relations: { owner: true } });
-		if (room == null || room.owner == null) return null;
-
-		const roomIsLocal = this.utilityService.isSelfHost(target.host);
-		if (roomIsLocal) return room.owner.host == null ? room : null;
-
-		// arti: another server names its own copy of a room (same id, its own host) in chat
-		// messages, Accepts and Removes. A room that is local to us can still be the target;
-		// membership and invitation checks decide whether the actor may act on it.
-		if (options?.allowLocalRoomWithForeignHost && room.owner.host == null) return room;
-		if (room.owner.host !== target.host) return null;
-
-		return room;
-	}
-
-	@bindThis
-	private getChatRoomUriFromInvite(invite: IInvite): { roomId: MiChatRoom['id']; host: string } | null {
-		if (invite.object == null) return null;
-		return this.parseChatRoomUri(getApId(invite.object));
+	private isOnActorHost(uri: string, actor: MiRemoteUser): boolean {
+		try {
+			return this.utilityService.punyHost(uri) === this.utilityService.punyHost(actor.uri);
+		} catch {
+			return false;
+		}
 	}
 
 	/**
@@ -2272,13 +2258,21 @@ export class ApInboxService {
 	}
 
 	private async storeDeferredChatDelete(actor: MiRemoteUser, uri: string, roomId?: string): Promise<boolean> {
+		// A target longer than a message id allows could never name a stored message.
+		if (!isChatMessageIdLength(uri)) return false;
 		// Relays share one bounded budget across rooms, separate from the author's own deletes.
-		const indexKey = `chat_delete_upon_arrival_index:${actor.id}:${roomId == null ? 'direct' : 'relay'}`;
+		const kind = roomId == null ? 'direct' : 'relay';
+		const indexKey = `chat_delete_upon_arrival_index:${actor.id}:${kind}`;
+		const hostIndexKey = `chat_delete_upon_arrival_host_index:${actor.host}:${kind}`;
+		const member = roomId == null ? uri : `${uri}:room:${roomId}`;
 		const count = await this.redisClient.scard(indexKey);
 		if (count >= MAX_DEFERRED_CHAT_DELETES_PER_ACTOR) return false;
-		await this.redisClient.sadd(indexKey, roomId == null ? uri : `${uri}:room:${roomId}`);
+		if (await this.redisClient.scard(hostIndexKey) >= MAX_DEFERRED_CHAT_DELETES_PER_HOST) return false;
+		await this.redisClient.sadd(indexKey, member);
+		await this.redisClient.sadd(hostIndexKey, member);
 		// NX keeps this a fixed window: extended on every call, the set of an actor that stays active never empties until it reaches the cap.
 		await this.redisClient.expire(indexKey, DEFERRED_CHAT_DELETE_TTL, 'NX');
+		await this.redisClient.expire(hostIndexKey, DEFERRED_CHAT_DELETE_TTL, 'NX');
 		await this.redisClient.setex(`chat_delete_upon_arrival:${uri}:${encodeURIComponent(actor.uri)}${roomId == null ? '' : `:room:${roomId}`}`, DEFERRED_CHAT_DELETE_TTL, actor.uri);
 		return true;
 	}
@@ -2290,6 +2284,10 @@ export class ApInboxService {
 		// Only the owner sends these, and the room lives on the owner's server.
 		// Without this another server could fill the room's slots before the owner's activities arrive.
 		if (!this.isOnActorHost(roomUri, actor)) return false;
+		if (!isChatMessageIdLength(roomUri)) return false;
+
+		const entry = JSON.stringify({ actorId: actor.id, activity, attempts: 0 });
+		if (entry.length > MAX_PENDING_ROOM_ACTIVITY_LENGTH) return false;
 
 		const indexKey = `chat_pending_room_activities_index:${actor.id}`;
 		if (await this.redisClient.scard(indexKey) >= MAX_PENDING_ROOMS_PER_ACTOR) return false;
@@ -2297,14 +2295,40 @@ export class ApInboxService {
 		const key = this.pendingRoomActivitiesKey(roomUri);
 		const count = await this.redisClient.llen(key);
 		if (count >= MAX_PENDING_ROOM_ACTIVITIES) return false;
+
+		// Counted last so that a refusal above does not hold a slot. The count falls when the room's activities are applied.
+		const hostKey = this.pendingRoomActivitiesHostKey(roomUri);
+		if (hostKey != null) {
+			const hostCount = await this.redisClient.incr(hostKey);
+			await this.redisClient.expire(hostKey, PENDING_ROOM_ACTIVITY_TTL, 'NX');
+			if (hostCount > MAX_PENDING_ROOM_ACTIVITIES_PER_HOST) {
+				await this.redisClient.decr(hostKey);
+				return false;
+			}
+		}
 		await this.redisClient.sadd(indexKey, roomUri);
 		// NX keeps this a fixed window: extended on every call, the set of an actor that stays active never empties until it reaches the cap.
 		await this.redisClient.expire(indexKey, PENDING_ROOM_ACTIVITY_TTL, 'NX');
 		await this.redisClient.multi()
-			.rpush(key, JSON.stringify({ actorId: actor.id, activity, attempts: 0 }))
+			.rpush(key, entry)
 			.expire(key, PENDING_ROOM_ACTIVITY_TTL)
 			.exec();
 		return true;
+	}
+
+	/** The room lives on the host of the actor that stores its activities, so the room URI names the host. */
+	private pendingRoomActivitiesHostKey(roomUri: string): string | null {
+		try {
+			return `chat_pending_room_activities_host:${this.utilityService.punyHost(roomUri)}`;
+		} catch {
+			return null;
+		}
+	}
+
+	private async releasePendingRoomActivities(roomUri: string, count: number): Promise<void> {
+		const hostKey = this.pendingRoomActivitiesHostKey(roomUri);
+		if (hostKey == null || count <= 0) return;
+		if (await this.redisClient.decrby(hostKey, count) <= 0) await this.redisClient.del(hostKey);
 	}
 
 	private pendingRoomActivitiesKey(roomUri: string): string {
@@ -2319,6 +2343,7 @@ export class ApInboxService {
 		if (results[0][0] != null) throw results[0][0];
 		const entries = results[0][1] as string[];
 		if (entries.length === 0) return false;
+		await this.releasePendingRoomActivities(roomUri, entries.length);
 
 		const pending: { actorId: string; activity: IAdd | IUpdate | IDelete | IUndo; attempts: number; }[] = [];
 		for (const entry of entries) {
@@ -2364,6 +2389,12 @@ export class ApInboxService {
 
 		// Retrying the Invite replays these. The attempt limit stops one bad activity from losing the invitation.
 		if (!deleted && failed.length > 0) {
+			const hostKey = this.pendingRoomActivitiesHostKey(roomUri);
+			if (hostKey != null) {
+				await this.redisClient.incrby(hostKey, failed.length);
+				// The key may have been deleted when the count reached zero above, so it needs its expiry again.
+				await this.redisClient.expire(hostKey, PENDING_ROOM_ACTIVITY_TTL, 'NX');
+			}
 			await this.redisClient.multi()
 				.rpush(key, ...failed.map(entry => JSON.stringify(entry)))
 				.expire(key, PENDING_ROOM_ACTIVITY_TTL)
@@ -2501,5 +2532,4 @@ export class ApInboxService {
 		this.logger.info(`Created chat room invitation for local user ${invitee.id} to remote room ${room.id}`);
 		return 'ok';
 	}
-	//#endregion
 }

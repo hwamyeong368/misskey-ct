@@ -10,7 +10,7 @@ import httpLinkHeader from 'http-link-header';
 import ipaddr from 'ipaddr.js';
 import fastifyCors from '@fastify/cors';
 import { verifyChallenge } from 'pkce-challenge';
-import { permissions as kinds } from 'misskey-js';
+import { permissions as kinds } from 'cherrypick-js';
 import {
 	AccessDeniedError,
 	InvalidGrantError,
@@ -36,6 +36,7 @@ import { StatusError } from '@/misc/status-error.js';
 import { parseUntrustedHtml, UNTRUSTED_HTML_MAX_LENGTH } from '@/misc/parse-untrusted-html.js';
 import { HtmlTemplateService } from '@/server/web/HtmlTemplateService.js';
 import { OAuthPage } from '@/server/web/views/oauth.js';
+import { MastodonOAuthService } from '@/server/api/mastodon/MastodonOAuthService.js';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 
 // TODO: Consider migrating to @node-oauth/oauth2-server once
@@ -415,6 +416,7 @@ export class OAuth2ProviderService implements OnApplicationShutdown {
 		private httpRequestService: HttpRequestService,
 		private cacheService: CacheService,
 		private htmlTemplateService: HtmlTemplateService,
+		private mastodonOAuthService: MastodonOAuthService,
 		loggerService: LoggerService,
 	) {
 		this.#authorizationTransactionCache = new MemoryKVCache<AuthorizationTransaction>(1000 * 60 * 5);
@@ -547,6 +549,13 @@ export class OAuth2ProviderService implements OnApplicationShutdown {
 		});
 
 		fastify.get('/authorize', async (request, reply) => {
+			// Mastodon clients use app IDs instead of URLs as client_id.
+			const query = request.query as OAuthRequestParameters;
+			if (this.mastodonOAuthService.isMastodonRequest(query)) {
+				applyNoStore(reply);
+				return await this.mastodonOAuthService.authorize(query, reply);
+			}
+
 			let validatedRedirectUri: string | undefined;
 			let state: string | undefined;
 
@@ -652,6 +661,20 @@ export class OAuth2ProviderService implements OnApplicationShutdown {
 		});
 	}
 
+	/**
+	 * POST /oauth/revoke, which Mastodon clients call on logout.
+	 * Browser-based clients call it from other origins like the token endpoint, so it answers CORS preflights too.
+	 */
+	@bindThis
+	public async createRevokeServer(fastify: FastifyInstance): Promise<void> {
+		registerFormBodyParser(fastify);
+		fastify.register(fastifyCors);
+
+		fastify.post('', async (request, reply) => {
+			await this.mastodonOAuthService.revoke(toRequestParameters(request.body), reply);
+		});
+	}
+
 	@bindThis
 	public async createTokenServer(fastify: FastifyInstance): Promise<void> {
 		registerFormBodyParser(fastify);
@@ -659,6 +682,11 @@ export class OAuth2ProviderService implements OnApplicationShutdown {
 
 		fastify.post('', async (request, reply) => {
 			applyNoStore(reply);
+
+			const mastodonParams = toRequestParameters(request.body);
+			if (this.mastodonOAuthService.isMastodonRequest(mastodonParams)) {
+				return await this.mastodonOAuthService.token(mastodonParams, reply);
+			}
 
 			try {
 				const body = toRequestParameters(request.body);

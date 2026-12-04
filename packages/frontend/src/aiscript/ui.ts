@@ -5,7 +5,7 @@
 
 import { errors, utils, values } from '@syuilo/aiscript';
 import { reactive } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { assertStringAndIsIn } from './common.js';
 import { genId } from '@/utility/id.js';
 

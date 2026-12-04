@@ -4,9 +4,10 @@
  */
 
 import { defineAsyncComponent, ref } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { apiUrl, host } from '@@/js/config.js';
 import type { MenuItem } from '@/types/menu.js';
+import * as os from '@/os.js';
 import { showSuspendedDialog } from '@/utility/show-suspended-dialog.js';
 import { i18n } from '@/i18n.js';
 import { miLocalStorage } from '@/local-storage.js';
@@ -19,33 +20,25 @@ import { signout } from '@/signout.js';
 
 type AccountWithToken = Misskey.entities.MeDetailed & { token: string };
 
-export function getAccountsSync(): {
+export function getAccounts({ includeOtherServers = false }: { includeOtherServers?: boolean } = {}): {
 	host: string;
 	id: Misskey.entities.User['id'];
 	username: Misskey.entities.User['username'];
 	user?: Misskey.entities.MeDetailed | null;
 	token: string | null;
 }[] {
-	const tokens = store.s.accountTokens;
-	const accountInfos = store.s.accountInfos;
-	const accounts = prefer.s.accounts;
-	return accounts.map(([host, user]) => ({
+	const tokens = store.r.accountTokens.value;
+	const accountInfos = store.r.accountInfos.value;
+	const accounts = prefer.r.accounts.value;
+	// Imported profiles may retain identities from other servers, whose IDs and
+	// tokens cannot be used with this server's API. Only account management needs them.
+	return accounts.filter(([accountHost]) => includeOtherServers || accountHost === host).map(([host, user]) => ({
 		host,
 		id: user.id,
 		username: user.username,
 		user: accountInfos[host + '/' + user.id],
 		token: tokens[host + '/' + user.id] ?? null,
 	}));
-}
-
-export async function getAccounts(): Promise<{
-	host: string;
-	id: Misskey.entities.User['id'];
-	username: Misskey.entities.User['username'];
-	user?: Misskey.entities.MeDetailed | null;
-	token: string | null;
-}[]> {
-	return getAccountsSync();
 }
 
 async function addAccount(host: string, user: Misskey.entities.MeDetailed, token: AccountWithToken['token']) {
@@ -161,6 +154,7 @@ export function updateCurrentAccount(accountData: Partial<Misskey.entities.MeDet
 	miLocalStorage.setItem('account', JSON.stringify($i));
 }
 
+/** 최신 계정 정보로 바꿨을 때만 true를 돌려준다 */
 export async function refreshCurrentAccount(options?: { protectChatUnread?: boolean; rejectOnFailure?: boolean }) {
 	if (!$i) return;
 	const me = $i;
@@ -174,6 +168,7 @@ export async function refreshCurrentAccount(options?: { protectChatUnread?: bool
 			account.hasUnreadChatNotifications = me.hasUnreadChatNotifications;
 		}
 		replaceCurrentAccountData(account);
+		return true;
 	}).catch(reason => {
 		if (reason === isAccountDeleted) {
 			removeAccount(host, me.id);
@@ -309,8 +304,7 @@ export async function getAccountMenu(opts: {
 
 	const menuItems: MenuItem[] = [];
 
-	// TODO: $iのホストも比較したいけど通常null
-	const accountItems = (await getAccounts().then(accounts => accounts.filter(x => x.id !== me.id))).map(a => createItem(a.host, a.id, a.username, a.user, a.token));
+	const accountItems = getAccounts().filter(x => x.id !== me.id).map(a => createItem(a.host, a.id, a.username, a.user, a.token));
 
 	if (opts.withExtraOperation) {
 		menuItems.push({
@@ -356,6 +350,21 @@ export async function getAccountMenu(opts: {
 			icon: 'ti ti-users',
 			text: i18n.ts.manageAccounts,
 			to: '/settings/accounts',
+		});
+
+		menuItems.push({
+			type: 'button',
+			icon: 'ti ti-logout',
+			text: i18n.ts.logout,
+			action: async () => {
+				const { canceled } = await os.confirm({
+					type: 'warning',
+					text: i18n.ts.logoutConfirm,
+				});
+				if (canceled) return;
+				signout();
+			},
+			danger: true,
 		});
 	} else {
 		if (opts.includeCurrentAccount) {

@@ -32,14 +32,13 @@ import { FanoutTimelineService } from '@/core/FanoutTimelineService.js';
 import { NotificationService } from '@/core/NotificationService.js';
 import type { OnApplicationShutdown, OnModuleInit } from '@nestjs/common';
 
-// misskey-js の rolePolicies と同期すべし
+// cherrypick-js の rolePolicies と同期すべし
 export type RolePolicies = {
 	gtlAvailable: boolean;
 	ltlAvailable: boolean;
-	ignoreServerSilence: boolean;
+	btlAvailable: boolean;
 	canPublicNote: boolean;
 	canEditNote: boolean;
-	// arti: voice calls in chat rooms (from choco)
 	canVoiceCall: boolean;
 	canScreenShare: boolean;
 	mentionLimit: number;
@@ -52,6 +51,7 @@ export type RolePolicies = {
 	canSearchNotes: boolean;
 	canSearchUsers: boolean;
 	canUseTranslator: boolean;
+	canUseAutoTranslate: boolean;
 	canHideAds: boolean;
 	canCreateChannel: boolean;
 	driveCapacityMb: number;
@@ -70,6 +70,7 @@ export type RolePolicies = {
 	avatarDecorationLimit: number;
 	canImportAntennas: boolean;
 	canImportBlocking: boolean;
+	canImportClips: boolean;
 	canImportFollowing: boolean;
 	canImportMuting: boolean;
 	canImportUserLists: boolean;
@@ -78,12 +79,13 @@ export type RolePolicies = {
 	noteDraftLimit: number;
 	scheduledNoteLimit: number;
 	watermarkAvailable: boolean;
+	canSetFederationAvatarShape: boolean;
 };
 
 export const DEFAULT_POLICIES: RolePolicies = {
 	gtlAvailable: true,
 	ltlAvailable: true,
-	ignoreServerSilence: false,
+	btlAvailable: true,
 	canPublicNote: true,
 	canEditNote: true,
 	canVoiceCall: true,
@@ -98,6 +100,7 @@ export const DEFAULT_POLICIES: RolePolicies = {
 	canSearchNotes: false,
 	canSearchUsers: true,
 	canUseTranslator: true,
+	canUseAutoTranslate: false,
 	canHideAds: false,
 	canCreateChannel: true,
 	driveCapacityMb: 100,
@@ -116,6 +119,7 @@ export const DEFAULT_POLICIES: RolePolicies = {
 	avatarDecorationLimit: 1,
 	canImportAntennas: false,
 	canImportBlocking: false,
+	canImportClips: false,
 	canImportFollowing: false,
 	canImportMuting: false,
 	canImportUserLists: false,
@@ -128,8 +132,9 @@ export const DEFAULT_POLICIES: RolePolicies = {
 		'audio/*',
 	],
 	noteDraftLimit: 10,
-	scheduledNoteLimit: 1,
+	scheduledNoteLimit: 3,
 	watermarkAvailable: true,
+	canSetFederationAvatarShape: true,
 };
 
 @Injectable()
@@ -172,6 +177,8 @@ export class RoleService implements OnApplicationShutdown, OnModuleInit {
 		private moderationLogService: ModerationLogService,
 		private fanoutTimelineService: FanoutTimelineService,
 	) {
+		//this.onMessage = this.onMessage.bind(this);
+
 		this.rolesCache = new MemorySingleCache<MiRole[]>(1000 * 60 * 60); // 1h
 		this.roleAssignmentByUserIdCache = new MemoryKVCache<MiRoleAssignment[]>(1000 * 60 * 5); // 5m
 
@@ -415,7 +422,7 @@ export class RoleService implements OnApplicationShutdown, OnModuleInit {
 		return {
 			gtlAvailable: calc('gtlAvailable', vs => vs.some(v => v === true)),
 			ltlAvailable: calc('ltlAvailable', vs => vs.some(v => v === true)),
-			ignoreServerSilence: calc('ignoreServerSilence', vs => vs.some(v => v === true)),
+			btlAvailable: calc('btlAvailable', vs => vs.some(v => v === true)),
 			canPublicNote: calc('canPublicNote', vs => vs.some(v => v === true)),
 			canEditNote: calc('canEditNote', vs => vs.some(v => v === true)),
 			canVoiceCall: calc('canVoiceCall', vs => vs.some(v => v === true)),
@@ -430,6 +437,7 @@ export class RoleService implements OnApplicationShutdown, OnModuleInit {
 			canSearchNotes: calc('canSearchNotes', vs => vs.some(v => v === true)),
 			canSearchUsers: calc('canSearchUsers', vs => vs.some(v => v === true)),
 			canUseTranslator: calc('canUseTranslator', vs => vs.some(v => v === true)),
+			canUseAutoTranslate: calc('canUseAutoTranslate', vs => vs.some(v => v === true)),
 			canHideAds: calc('canHideAds', vs => vs.some(v => v === true)),
 			canCreateChannel: calc('canCreateChannel', vs => vs.some(v => v === true)),
 			driveCapacityMb: calc('driveCapacityMb', vs => Math.max(...vs)),
@@ -448,6 +456,7 @@ export class RoleService implements OnApplicationShutdown, OnModuleInit {
 			avatarDecorationLimit: calc('avatarDecorationLimit', vs => Math.max(...vs)),
 			canImportAntennas: calc('canImportAntennas', vs => vs.some(v => v === true)),
 			canImportBlocking: calc('canImportBlocking', vs => vs.some(v => v === true)),
+			canImportClips: calc('canImportClips', vs => vs.some(v => v === true)),
 			canImportFollowing: calc('canImportFollowing', vs => vs.some(v => v === true)),
 			canImportMuting: calc('canImportMuting', vs => vs.some(v => v === true)),
 			canImportUserLists: calc('canImportUserLists', vs => vs.some(v => v === true)),
@@ -465,6 +474,7 @@ export class RoleService implements OnApplicationShutdown, OnModuleInit {
 			noteDraftLimit: calc('noteDraftLimit', vs => Math.max(...vs)),
 			scheduledNoteLimit: calc('scheduledNoteLimit', vs => Math.max(...vs)),
 			watermarkAvailable: calc('watermarkAvailable', vs => vs.some(v => v === true)),
+			canSetFederationAvatarShape: calc('canSetFederationAvatarShape', vs => vs.some(v => v === true)),
 		};
 	}
 

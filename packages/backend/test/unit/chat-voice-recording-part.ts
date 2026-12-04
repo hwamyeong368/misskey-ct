@@ -62,7 +62,7 @@ describe('chat/rooms/voice/recording-part', () => {
 		const f = fixture();
 		const file = partFile();
 
-		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, file)).resolves.toEqual({ id: 'part-1', size: 8 });
+		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, null, file)).resolves.toEqual({ id: 'part-1', size: 8 });
 
 		expect(f.recordingStorage.storePart).toHaveBeenCalledWith('me', file.path, file.name, 'audio/webm');
 	});
@@ -70,7 +70,7 @@ describe('chat/rooms/voice/recording-part', () => {
 	test('accepts video recording parts', async () => {
 		const f = fixture({ mime: 'video/webm' });
 
-		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, partFile())).resolves.toEqual({ id: 'part-1', size: 8 });
+		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, null, partFile())).resolves.toEqual({ id: 'part-1', size: 8 });
 
 		expect(f.recordingStorage.storePart).toHaveBeenCalledWith('me', expect.any(String), expect.any(String), 'video/webm');
 	});
@@ -78,7 +78,7 @@ describe('chat/rooms/voice/recording-part', () => {
 	test('accepts a part from a room member after the call session ended', async () => {
 		const f = fixture({ room: { id: 'room1', ownerId: 'owner', isArchived: false, allowRecording: true }, member: true });
 
-		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, partFile())).resolves.toEqual({ id: 'part-1', size: 8 });
+		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, null, partFile())).resolves.toEqual({ id: 'part-1', size: 8 });
 
 		expect(f.chatService.checkChatAvailability).toHaveBeenCalledWith('me', 'write');
 		expect(f.recordingStorage.storePart).toHaveBeenCalled();
@@ -87,69 +87,69 @@ describe('chat/rooms/voice/recording-part', () => {
 	test('rejects a user who is not a member of the room', async () => {
 		const f = fixture({ room: { id: 'room1', ownerId: 'owner', isArchived: false, allowRecording: true }, member: false });
 
-		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, partFile())).rejects.toMatchObject({ code: 'ACCESS_DENIED' });
+		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, null, partFile())).rejects.toMatchObject({ code: 'ACCESS_DENIED' });
 		expect(f.recordingStorage.storePart).not.toHaveBeenCalled();
 	});
 
 	test('accepts a part from a room that does not allow recording', async () => {
 		const f = fixture({ room: { id: 'room1', ownerId: 'me', isArchived: false, allowRecording: false } });
 
-		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, partFile())).resolves.toEqual({ id: 'part-1', size: 8 });
+		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, null, partFile())).resolves.toEqual({ id: 'part-1', size: 8 });
 		expect(f.recordingStorage.storePart).toHaveBeenCalled();
 	});
 
 	test('accepts a part from an archived room', async () => {
 		const f = fixture({ room: { id: 'room1', ownerId: 'me', isArchived: true, allowRecording: true } });
 
-		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, partFile())).resolves.toEqual({ id: 'part-1', size: 8 });
+		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, null, partFile())).resolves.toEqual({ id: 'part-1', size: 8 });
 		expect(f.recordingStorage.storePart).toHaveBeenCalled();
 	});
 
 	test('accepts a part after the owner withdraws recording permission', async () => {
 		const f = fixture({ room: { id: 'room1', ownerId: 'owner', isArchived: false, allowRecording: false }, member: true });
 
-		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, partFile())).resolves.toEqual({ id: 'part-1', size: 8 });
+		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, null, partFile())).resolves.toEqual({ id: 'part-1', size: 8 });
 		expect(f.recordingStorage.storePart).toHaveBeenCalled();
 	});
 
 	test('rejects a room that does not exist', async () => {
 		const f = fixture({ room: null });
 
-		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, partFile())).rejects.toMatchObject({ code: 'ACCESS_DENIED' });
+		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, null, partFile())).rejects.toMatchObject({ code: 'ACCESS_DENIED' });
 		expect(f.recordingStorage.storePart).not.toHaveBeenCalled();
 	});
 
 	test('rejects a suspended user', async () => {
 		const f = fixture();
 
-		await expect(f.endpoint.exec({ roomId: 'room1' }, { ...me, isSuspended: true }, null, partFile())).rejects.toMatchObject({ code: 'ACCESS_DENIED' });
+		await expect(f.endpoint.exec({ roomId: 'room1' }, { ...me, isSuspended: true }, null, null, partFile())).rejects.toMatchObject({ code: 'ACCESS_DENIED' });
 		expect(f.recordingStorage.storePart).not.toHaveBeenCalled();
 	});
 
 	test('rejects a user whose role cannot write chat', async () => {
 		const f = fixture({ chatWriteDenied: true });
 
-		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, partFile())).rejects.toMatchObject({ code: 'ROLE_PERMISSION_DENIED' });
+		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, null, partFile())).rejects.toMatchObject({ code: 'ROLE_PERMISSION_DENIED' });
 		expect(f.recordingStorage.storePart).not.toHaveBeenCalled();
 	});
 
 	test('rejects content that is not a recording', async () => {
 		const f = fixture({ mime: 'image/png' });
 
-		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, partFile())).rejects.toMatchObject({ code: 'INVALID_FILE_TYPE' });
+		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, null, partFile())).rejects.toMatchObject({ code: 'INVALID_FILE_TYPE' });
 		expect(f.recordingStorage.storePart).not.toHaveBeenCalled();
 	});
 
 	test('rejects a part larger than the role file size limit', async () => {
 		const f = fixture({ maxFileSizeMb: 1 / 1024 });
 
-		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, partFile(2048))).rejects.toMatchObject({ code: 'TOO_LARGE' });
+		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, null, partFile(2048))).rejects.toMatchObject({ code: 'TOO_LARGE' });
 		expect(f.recordingStorage.storePart).not.toHaveBeenCalled();
 	});
 
 	test('reports a full temporary recording storage', async () => {
 		const f = fixture({ storeError: new RecordingStorageFullError() });
 
-		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, partFile())).rejects.toMatchObject({ code: 'STORAGE_FULL' });
+		await expect(f.endpoint.exec({ roomId: 'room1' }, me, null, null, partFile())).rejects.toMatchObject({ code: 'STORAGE_FULL' });
 	});
 });

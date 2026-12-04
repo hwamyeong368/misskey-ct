@@ -4,14 +4,16 @@
  */
 
 import { Injectable, Inject } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import { DI } from '@/di-symbols.js';
 import type { MiMeta } from '@/models/Meta.js';
 import { ModerationLogService } from '@/core/ModerationLogService.js';
 import { Endpoint } from '@/server/api/endpoint-base.js';
 import { ApiError } from '@/server/api/error.js';
 import { MetaService } from '@/core/MetaService.js';
+import { ServerStatsService } from '@/daemons/ServerStatsService.js';
 import { MAX_ROOM_MEMBERS } from '@/core/ChatService.js';
-import { isValidCustomLiveKitUrl } from '@/core/LiveKitService.js';
+import { VoiceBackendService } from '@/core/VoiceBackendService.js';
 
 export const meta = {
 	tags: ['admin'],
@@ -21,6 +23,16 @@ export const meta = {
 	kind: 'write:admin:meta',
 
 	errors: {
+		cloudflareTurnKeyIdTooLong: {
+			message: 'The Cloudflare TURN key ID is too long.',
+			code: 'INVALID_PARAM',
+			id: 'e1ec1437-72be-4731-b170-3cd269b8e538',
+		},
+		cloudflareTurnApiTokenTooLong: {
+			message: 'The Cloudflare TURN API token is too long.',
+			code: 'INVALID_PARAM',
+			id: '31197e6a-2380-4bc6-8bb7-0d16a30244b7',
+		},
 		invalidLivekitSettings: {
 			message: 'The LiveKit connection settings are invalid.',
 			code: 'INVALID_PARAM',
@@ -28,6 +40,11 @@ export const meta = {
 		},
 	},
 } as const;
+
+// Cloudflare の TURN キーの ID と API トークンの長さの上限。前後の空白を除いてから確かめる (paramDef の maxLength は、
+// 空白を含めた入力の大きさを抑えるだけのもので、これより十分長い)
+const CLOUDFLARE_TURN_KEY_ID_MAX_LENGTH = 128;
+const CLOUDFLARE_TURN_API_TOKEN_MAX_LENGTH = 512;
 
 export const paramDef = {
 	type: 'object',
@@ -69,6 +86,7 @@ export const paramDef = {
 		serverErrorImageUrl: { type: 'string', nullable: true },
 		infoImageUrl: { type: 'string', nullable: true },
 		notFoundImageUrl: { type: 'string', nullable: true },
+		youBlockedImageUrl: { type: 'string', nullable: true },
 		iconUrl: { type: 'string', nullable: true },
 		app192IconUrl: { type: 'string', nullable: true },
 		app512IconUrl: { type: 'string', nullable: true },
@@ -120,8 +138,16 @@ export const paramDef = {
 				type: 'string',
 			},
 		},
+		translatorType: { type: 'string', nullable: true },
 		deeplAuthKey: { type: 'string', nullable: true },
 		deeplIsPro: { type: 'boolean' },
+		ctav3SaKey: { type: 'string', nullable: true },
+		ctav3ProjectId: { type: 'string', nullable: true },
+		ctav3Location: { type: 'string', nullable: true },
+		ctav3Model: { type: 'string', nullable: true },
+		ctav3Glossary: { type: 'string', nullable: true },
+		libreTranslateEndPoint: { type: 'string', nullable: true },
+		libreTranslateApiKey: { type: 'string', nullable: true },
 		enableEmail: { type: 'boolean' },
 		email: { type: 'string', nullable: true },
 		smtpSecure: { type: 'boolean' },
@@ -151,6 +177,19 @@ export const paramDef = {
 		objectStorageUseProxy: { type: 'boolean' },
 		objectStorageSetPublicRead: { type: 'boolean' },
 		objectStorageS3ForcePathStyle: { type: 'boolean' },
+		useRemoteObjectStorage: { type: 'boolean' },
+		remoteObjectStorageBaseUrl: { type: 'string', nullable: true },
+		remoteObjectStorageBucket: { type: 'string', nullable: true },
+		remoteObjectStoragePrefix: { type: 'string', pattern: /^[a-zA-Z0-9-._]*$/.source, nullable: true },
+		remoteObjectStorageEndpoint: { type: 'string', nullable: true },
+		remoteObjectStorageRegion: { type: 'string', nullable: true },
+		remoteObjectStoragePort: { type: 'integer', nullable: true },
+		remoteObjectStorageAccessKey: { type: 'string', nullable: true },
+		remoteObjectStorageSecretKey: { type: 'string', nullable: true },
+		remoteObjectStorageUseSSL: { type: 'boolean' },
+		remoteObjectStorageUseProxy: { type: 'boolean' },
+		remoteObjectStorageSetPublicRead: { type: 'boolean' },
+		remoteObjectStorageS3ForcePathStyle: { type: 'boolean' },
 		enableIpLogging: { type: 'boolean' },
 		enableActiveEmailValidation: { type: 'boolean' },
 		enableVerifymailApi: { type: 'boolean' },
@@ -206,12 +245,6 @@ export const paramDef = {
 				type: 'string',
 			}
 		},
-		trustedLinkUrlPatterns: {
-			type: 'array', nullable: true,
-			items: {
-				type: 'string',
-			},
-		},
 		federation: {
 			type: 'string',
 			enum: ['all', 'none', 'specified'],
@@ -241,17 +274,43 @@ export const paramDef = {
 		proxyRemoteFiles: { type: 'boolean' },
 		signToActivityPubGet: { type: 'boolean' },
 		allowExternalApRedirect: { type: 'boolean' },
-		enableRemoteNotesCleaning: { type: 'boolean' },
 		enableRemoteVoiceCall: { type: 'boolean' },
-		voiceCallMaxRecordingConversions: { type: 'integer', minimum: 1, maximum: 16 },
 		voiceCallMaxParticipants: { type: 'integer', minimum: 1, maximum: MAX_ROOM_MEMBERS + 1 },
+		voiceCallMaxRecordingConversions: { type: 'integer', minimum: 1, maximum: 16 },
 		voiceCallLivekitSource: { type: 'string', enum: ['yaml', 'custom', 'disabled'] },
 		voiceCallLivekitUrl: { type: 'string', nullable: true, maxLength: 2048 },
 		voiceCallLivekitApiKey: { type: 'string', nullable: true, maxLength: 512 },
 		voiceCallLivekitApiSecret: { type: 'string', nullable: true, maxLength: 512 },
+		voiceCallPreferRelay: { type: 'boolean', nullable: true },
+		// 本当の上限 (CLOUDFLARE_TURN_KEY_ID_MAX_LENGTH、CLOUDFLARE_TURN_API_TOKEN_MAX_LENGTH) は前後の空白を除いてから確かめる。
+		// ここでは空白を含めた入力の大きさだけを抑える
+		voiceCallCloudflareTurnKeyId: { type: 'string', nullable: true, maxLength: 4096 },
+		voiceCallCloudflareTurnApiToken: { type: 'string', nullable: true, maxLength: 4096 },
+		enableRemoteNotesCleaning: { type: 'boolean' },
 		remoteNotesCleaningExpiryDaysForEachNotes: { type: 'number' },
 		remoteNotesCleaningMaxProcessingDurationInMinutes: { type: 'number' },
 		showRoleBadgesOfRemoteUsers: { type: 'boolean' },
+		doNotSendNotificationEmailsForAbuseReport: { type: 'boolean' },
+		emailToReceiveAbuseReport: { type: 'string', nullable: true },
+		enableReceivePrerelease: { type: 'boolean' },
+		skipVersion: { type: 'boolean' },
+		skipCherryPickVersion: { type: 'string', nullable: true },
+		trustedLinkUrlPatterns: {
+			type: 'array', nullable: true, items: {
+				type: 'string',
+			},
+		},
+		customSplashText: {
+			type: 'array', nullable: true, items: {
+				type: 'string',
+			},
+		},
+		disableRegistrationWhenInactive: { type: 'boolean', nullable: true },
+		disablePublicNoteWhenInactive: { type: 'boolean', nullable: true },
+		moderatorInactivityLimitDays: { type: 'integer', nullable: false },
+		bubbleInstances: { type: 'array', items: { type: 'string' } },
+		customRobotsTxt: { type: 'string', nullable: true },
+		approvalRequiredForSignup: { type: 'boolean' },
 	},
 	required: [],
 } as const;
@@ -259,11 +318,13 @@ export const paramDef = {
 @Injectable()
 export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-disable-line import/no-default-export
 	constructor(
+		private moduleRef: ModuleRef,
 		@Inject(DI.meta)
 		private serverSettings: MiMeta,
 
 		private metaService: MetaService,
 		private moderationLogService: ModerationLogService,
+		private voiceBackendService: VoiceBackendService,
 	) {
 		super(meta, paramDef, async (ps, me) => {
 			const set = {} as Partial<MiMeta>;
@@ -343,6 +404,10 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 
 			if (ps.notFoundImageUrl !== undefined) {
 				set.notFoundImageUrl = ps.notFoundImageUrl;
+			}
+
+			if (ps.youBlockedImageUrl !== undefined) {
+				set.youBlockedImageUrl = ps.youBlockedImageUrl;
 			}
 
 			if (ps.backgroundImageUrl !== undefined) {
@@ -614,6 +679,66 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				set.objectStorageS3ForcePathStyle = ps.objectStorageS3ForcePathStyle;
 			}
 
+			if (ps.useRemoteObjectStorage !== undefined) {
+				set.useRemoteObjectStorage = ps.useRemoteObjectStorage;
+			}
+
+			if (ps.remoteObjectStorageBaseUrl !== undefined) {
+				set.remoteObjectStorageBaseUrl = ps.remoteObjectStorageBaseUrl;
+			}
+
+			if (ps.remoteObjectStorageBucket !== undefined) {
+				set.remoteObjectStorageBucket = ps.remoteObjectStorageBucket;
+			}
+
+			if (ps.remoteObjectStoragePrefix !== undefined) {
+				set.remoteObjectStoragePrefix = ps.remoteObjectStoragePrefix;
+			}
+
+			if (ps.remoteObjectStorageEndpoint !== undefined) {
+				set.remoteObjectStorageEndpoint = ps.remoteObjectStorageEndpoint;
+			}
+
+			if (ps.remoteObjectStorageRegion !== undefined) {
+				set.remoteObjectStorageRegion = ps.remoteObjectStorageRegion;
+			}
+
+			if (ps.remoteObjectStoragePort !== undefined) {
+				set.remoteObjectStoragePort = ps.remoteObjectStoragePort;
+			}
+
+			if (ps.remoteObjectStorageAccessKey !== undefined) {
+				set.remoteObjectStorageAccessKey = ps.remoteObjectStorageAccessKey;
+			}
+
+			if (ps.remoteObjectStorageSecretKey !== undefined) {
+				set.remoteObjectStorageSecretKey = ps.remoteObjectStorageSecretKey;
+			}
+
+			if (ps.remoteObjectStorageUseSSL !== undefined) {
+				set.remoteObjectStorageUseSSL = ps.remoteObjectStorageUseSSL;
+			}
+
+			if (ps.remoteObjectStorageUseProxy !== undefined) {
+				set.remoteObjectStorageUseProxy = ps.remoteObjectStorageUseProxy;
+			}
+
+			if (ps.remoteObjectStorageSetPublicRead !== undefined) {
+				set.remoteObjectStorageSetPublicRead = ps.remoteObjectStorageSetPublicRead;
+			}
+
+			if (ps.remoteObjectStorageS3ForcePathStyle !== undefined) {
+				set.remoteObjectStorageS3ForcePathStyle = ps.remoteObjectStorageS3ForcePathStyle;
+			}
+
+			if (ps.translatorType !== undefined) {
+				if (ps.translatorType === '') {
+					set.translatorType = null;
+				} else {
+					set.translatorType = ps.translatorType;
+				}
+			}
+
 			if (ps.deeplAuthKey !== undefined) {
 				if (ps.deeplAuthKey === '') {
 					set.deeplAuthKey = null;
@@ -624,6 +749,34 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 
 			if (ps.deeplIsPro !== undefined) {
 				set.deeplIsPro = ps.deeplIsPro;
+			}
+
+			if (ps.ctav3SaKey !== undefined) {
+				set.ctav3SaKey = ps.ctav3SaKey;
+			}
+
+			if (ps.ctav3ProjectId !== undefined) {
+				set.ctav3ProjectId = ps.ctav3ProjectId;
+			}
+
+			if (ps.ctav3Location !== undefined) {
+				set.ctav3Location = ps.ctav3Location;
+			}
+
+			if (ps.ctav3Model !== undefined) {
+				set.ctav3Model = ps.ctav3Model;
+			}
+
+			if (ps.ctav3Glossary !== undefined) {
+				set.ctav3Glossary = ps.ctav3Glossary;
+			}
+
+			if (ps.libreTranslateEndPoint !== undefined) {
+				set.libreTranslateEndPoint = ps.libreTranslateEndPoint;
+			}
+
+			if (ps.libreTranslateApiKey !== undefined) {
+				set.libreTranslateApiKey = ps.libreTranslateApiKey;
 			}
 
 			if (ps.enableIpLogging !== undefined) {
@@ -768,10 +921,6 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				set.urlPreviewSensitiveList = ps.urlPreviewSensitiveList.filter(Boolean);
 			}
 
-			if (Array.isArray(ps.trustedLinkUrlPatterns)) {
-				set.trustedLinkUrlPatterns = ps.trustedLinkUrlPatterns.filter(Boolean);
-			}
-
 			if (ps.federation !== undefined) {
 				set.federation = ps.federation;
 			}
@@ -804,39 +953,38 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				set.allowExternalApRedirect = ps.allowExternalApRedirect;
 			}
 
-			if (ps.enableRemoteNotesCleaning !== undefined) {
-				set.enableRemoteNotesCleaning = ps.enableRemoteNotesCleaning;
-			}
-
 			if (ps.enableRemoteVoiceCall !== undefined) {
 				set.enableRemoteVoiceCall = ps.enableRemoteVoiceCall;
-			}
-
-			if (ps.voiceCallMaxRecordingConversions !== undefined) {
-				set.voiceCallMaxRecordingConversions = ps.voiceCallMaxRecordingConversions;
 			}
 
 			if (ps.voiceCallMaxParticipants !== undefined) {
 				set.voiceCallMaxParticipants = ps.voiceCallMaxParticipants;
 			}
 
-			if (ps.voiceCallLivekitSource !== undefined) {
-				set.voiceCallLivekitSource = ps.voiceCallLivekitSource;
+			if (ps.voiceCallMaxRecordingConversions !== undefined) {
+				set.voiceCallMaxRecordingConversions = ps.voiceCallMaxRecordingConversions;
 			}
 
-			if (ps.voiceCallLivekitUrl !== undefined) {
-				const value = (ps.voiceCallLivekitUrl ?? '').trim();
-				set.voiceCallLivekitUrl = value === '' ? null : value;
+			if (ps.voiceCallLivekitSource !== undefined) set.voiceCallLivekitSource = ps.voiceCallLivekitSource;
+			if (ps.voiceCallLivekitUrl !== undefined) set.voiceCallLivekitUrl = ps.voiceCallLivekitUrl?.trim() || null;
+			if (ps.voiceCallLivekitApiKey !== undefined) set.voiceCallLivekitApiKey = ps.voiceCallLivekitApiKey?.trim() || null;
+			if (ps.voiceCallLivekitApiSecret !== undefined) set.voiceCallLivekitApiSecret = ps.voiceCallLivekitApiSecret?.trim() || null;
+			if (ps.voiceCallPreferRelay !== undefined) set.voiceCallPreferRelay = ps.voiceCallPreferRelay;
+
+			if (ps.voiceCallCloudflareTurnKeyId !== undefined) {
+				const value = (ps.voiceCallCloudflareTurnKeyId ?? '').trim();
+				if (value.length > CLOUDFLARE_TURN_KEY_ID_MAX_LENGTH) throw new ApiError(meta.errors.cloudflareTurnKeyIdTooLong);
+				set.voiceCallCloudflareTurnKeyId = value === '' ? null : value;
 			}
 
-			if (ps.voiceCallLivekitApiKey !== undefined) {
-				const value = (ps.voiceCallLivekitApiKey ?? '').trim();
-				set.voiceCallLivekitApiKey = value === '' ? null : value;
+			if (ps.voiceCallCloudflareTurnApiToken !== undefined) {
+				const value = (ps.voiceCallCloudflareTurnApiToken ?? '').trim();
+				if (value.length > CLOUDFLARE_TURN_API_TOKEN_MAX_LENGTH) throw new ApiError(meta.errors.cloudflareTurnApiTokenTooLong);
+				set.voiceCallCloudflareTurnApiToken = value === '' ? null : value;
 			}
 
-			if (ps.voiceCallLivekitApiSecret !== undefined) {
-				const value = (ps.voiceCallLivekitApiSecret ?? '').trim();
-				set.voiceCallLivekitApiSecret = value === '' ? null : value;
+			if (ps.enableRemoteNotesCleaning !== undefined) {
+				set.enableRemoteNotesCleaning = ps.enableRemoteNotesCleaning;
 			}
 
 			if (ps.remoteNotesCleaningExpiryDaysForEachNotes !== undefined) {
@@ -851,17 +999,70 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				set.showRoleBadgesOfRemoteUsers = ps.showRoleBadgesOfRemoteUsers;
 			}
 
+			if (ps.doNotSendNotificationEmailsForAbuseReport !== undefined) {
+				set.doNotSendNotificationEmailsForAbuseReport = ps.doNotSendNotificationEmailsForAbuseReport;
+			}
+
+			if (ps.emailToReceiveAbuseReport !== undefined) {
+				set.emailToReceiveAbuseReport = ps.emailToReceiveAbuseReport;
+			}
+
+			if (ps.enableReceivePrerelease !== undefined) {
+				set.enableReceivePrerelease = ps.enableReceivePrerelease;
+			}
+
+			if (ps.skipVersion !== undefined) {
+				set.skipVersion = ps.skipVersion;
+			}
+
+			if (ps.skipCherryPickVersion !== undefined) {
+				set.skipCherryPickVersion = ps.skipCherryPickVersion;
+			}
+
+			if (Array.isArray(ps.trustedLinkUrlPatterns)) {
+				set.trustedLinkUrlPatterns = ps.trustedLinkUrlPatterns.filter(Boolean);
+			}
+
+			if (Array.isArray(ps.customSplashText)) {
+				set.customSplashText = ps.customSplashText.filter(Boolean);
+			}
+
+			if (typeof ps.disableRegistrationWhenInactive === 'boolean') {
+				set.disableRegistrationWhenInactive = ps.disableRegistrationWhenInactive;
+			}
+
+			if (typeof ps.disablePublicNoteWhenInactive === 'boolean') {
+				set.disablePublicNoteWhenInactive = ps.disablePublicNoteWhenInactive;
+			}
+
+			if (ps.moderatorInactivityLimitDays !== undefined) {
+				set.moderatorInactivityLimitDays = ps.moderatorInactivityLimitDays;
+			}
+
+			if (ps.bubbleInstances !== undefined) {
+				set.bubbleInstances = ps.bubbleInstances;
+			}
+
+			if (ps.customRobotsTxt !== undefined) {
+				set.customRobotsTxt = ps.customRobotsTxt;
+			}
+
+			if (ps.approvalRequiredForSignup !== undefined) {
+				set.approvalRequiredForSignup = ps.approvalRequiredForSignup;
+			}
+
+			if (ps.voiceCallLivekitSource === 'disabled') await this.voiceBackendService.retireEndedDirectRooms();
+
 			const before = await this.metaService.fetch(true);
 
-			const checkLivekit = ps.voiceCallLivekitSource !== undefined
-				|| ps.voiceCallLivekitUrl !== undefined
-				|| ps.voiceCallLivekitApiKey !== undefined
-				|| ps.voiceCallLivekitApiSecret !== undefined;
-
+			const checkLivekit = ps.voiceCallLivekitSource !== undefined || ps.voiceCallLivekitUrl !== undefined || ps.voiceCallLivekitApiKey !== undefined || ps.voiceCallLivekitApiSecret !== undefined;
 			await this.metaService.update(set, checkLivekit ? current => {
 				const next = { ...current, ...set };
 				if (next.voiceCallLivekitSource === 'custom') {
-					if (!isValidCustomLiveKitUrl(next.voiceCallLivekitUrl) || !next.voiceCallLivekitApiKey || !next.voiceCallLivekitApiSecret) {
+					try {
+						const url = new URL(next.voiceCallLivekitUrl ?? '');
+						if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash || !next.voiceCallLivekitApiKey || !next.voiceCallLivekitApiSecret) throw new Error();
+					} catch {
 						throw new ApiError(meta.errors.invalidLivekitSettings);
 					}
 				}
@@ -873,6 +1074,14 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				before,
 				after,
 			});
+
+			if (set.enableServerMachineStats === true) {
+				const serverStatsService: ServerStatsService = await this.moduleRef.resolve(ServerStatsService);
+				await serverStatsService.start();
+			} else {
+				const serverStatsService: ServerStatsService = await this.moduleRef.resolve(ServerStatsService);
+				serverStatsService.dispose();
+			}
 		});
 	}
 }

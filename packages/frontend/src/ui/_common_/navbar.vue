@@ -6,7 +6,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 <template>
 <div :class="[$style.root, { [$style.iconOnly]: iconOnly }]">
 	<div :class="$style.body">
+		<div v-if="['all', 'bg'].includes(<string>bannerDisplay)" :class="[$style.banner, $style.topBanner]" :style="{ backgroundImage: `url(${ instance.bannerUrl })` }"></div>
 		<div :class="$style.top">
+			<div v-if="['all', 'topBottom', 'top'].includes(<string>bannerDisplay)" :class="[$style.banner, $style.topBanner]" :style="{ backgroundImage: `url(${ instance.bannerUrl })` }"></div>
 			<button v-tooltip.noDelay.right="instance.name ?? i18n.ts.instance" class="_button" :class="$style.instance" @click="openInstanceMenu">
 				<img :src="instance.iconUrl || '/favicon.ico'" alt="" :class="$style.instanceIcon" style="view-transition-name: navbar-serverIcon;"/>
 			</button>
@@ -36,7 +38,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 				>
 					<i class="ti-fw" :class="[$style.itemIcon, navbarItemDef[item].icon]" :style="{ viewTransitionName: 'navbar-item-' + item }"></i><span :class="$style.itemText">{{ navbarItemDef[item].title }}</span>
 					<span v-if="navbarItemDef[item].indicated" :class="[$style.itemIndicator, { _blink: isNavbarItemPulsing(navbarItemDef[item]) }]">
-						<span v-if="navbarItemDef[item].indicateValue" class="_indicateCounter" :class="$style.itemIndicateValueIcon">{{ navbarItemDef[item].indicateValue }}</span>
+						<span v-if="navbarItemDef[item].indicateValue && prefer.s.showUnreadNotificationsCount" class="_indicateCounter" :class="$style.itemIndicateValueIcon">{{ navbarItemDef[item].indicateValue }}</span>
 						<i v-else class="_indicatorCircle"></i>
 					</span>
 				</component>
@@ -44,6 +46,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<div :class="$style.divider"></div>
 			<MkA v-if="$i != null && ($i.isAdmin || $i.isModerator)" v-tooltip.noDelay.right="i18n.ts.controlPanel" :class="$style.item" :activeClass="$style.active" to="/admin">
 				<i :class="$style.itemIcon" class="ti ti-dashboard ti-fw" style="view-transition-name: navbar-controlPanel;"></i><span :class="$style.itemText">{{ i18n.ts.controlPanel }}</span>
+				<span v-if="controlPanelIndicated" :class="$style.itemIndicator" class="_blink"><i class="_indicatorCircle"></i></span>
 			</MkA>
 			<button class="_button" :class="$style.item" @click="more">
 				<i :class="$style.itemIcon" class="ti ti-grid-dots ti-fw" style="view-transition-name: navbar-more;"></i><span :class="$style.itemText">{{ i18n.ts.more }}</span>
@@ -57,12 +60,13 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<button v-if="iconOnly && showWidgetButton" v-tooltip.noDelay.right="i18n.ts.widgets" class="_button" :class="[$style.widget]" @click="() => emit('widgetButtonClick')">
 				<i class="ti ti-apps ti-fw"></i>
 			</button>
+			<div v-if="$i && ['all', 'topBottom', 'bottom'].includes(<string>bannerDisplay)" :class="[$style.banner, $style.bottomBanner]" :style="{ backgroundImage: `url(${ $i.bannerUrl })` }"></div>
 			<button v-if="iconOnly" v-tooltip.noDelay.right="i18n.ts.realtimeMode" class="_button" :class="[$style.realtimeMode, store.r.realtimeMode.value ? $style.on : null]" @click="toggleRealtimeMode">
 				<i v-if="store.r.realtimeMode.value" class="ti ti-bolt ti-fw"></i>
 				<i v-else class="ti ti-bolt-off ti-fw"></i>
 			</button>
-			<button v-tooltip.noDelay.right="i18n.ts.note" class="_button" :class="[$style.post]" data-testid="open-post-form" @click="() => { os.post(); }">
-				<i class="ti ti-pencil ti-fw" :class="$style.postIcon"></i><span :class="$style.postText">{{ i18n.ts.note }}</span>
+			<button v-tooltip.noDelay.right="prefer.s.renameTheButtonInPostFormToNya ? i18n.ts.nya : i18n.ts.note" class="_button" :class="[$style.post]" data-testid="open-post-form" @click="() => { os.post(); }">
+				<i class="ti ti-fw" :class="[$style.postIcon, prefer.s.renameTheButtonInPostFormToNya ? 'ti-paw-filled' : 'ti-pencil']"></i><span :class="$style.postText">{{ prefer.s.renameTheButtonInPostFormToNya ? i18n.ts.nya : i18n.ts.note }}</span>
 			</button>
 			<button v-if="$i != null" v-tooltip.noDelay.right="`${i18n.ts.account}: @${$i.username}`" class="_button" :class="[$style.account]" @click="openAccountMenu">
 				<MkAvatar :user="$i" :class="$style.avatar" style="view-transition-name: navbar-avatar;"/><MkAcct class="_nowrap" :class="$style.acct" :user="$i"/>
@@ -104,7 +108,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, defineAsyncComponent, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, ref, watch, onUnmounted } from 'vue';
 import { openInstanceMenu } from './common.js';
 import * as os from '@/os.js';
 import { isNavbarItemPulsing, navbarItemDef } from '@/navbar.js';
@@ -116,6 +120,10 @@ import { useRouter } from '@/router.js';
 import { prefer } from '@/preferences.js';
 import { getAccountMenu } from '@/accounts.js';
 import { $i } from '@/i.js';
+import { misskeyApi } from '@/utility/misskey-api.js';
+import { fetchCherrypickReleases } from '@/utility/fetch-releases.js';
+import { haptic } from '@/utility/haptic.js';
+import { startViewTransition } from '@/utility/view-transition.js';
 
 const router = useRouter();
 
@@ -141,6 +149,29 @@ const otherMenuItemIndicated = computed(() => {
 	}
 	return false;
 });
+const controlPanelIndicated = ref(false);
+const bannerDisplay = ref(prefer.s.bannerDisplay);
+
+if ($i && ($i.isAdmin || $i.isModerator)) {
+	misskeyApi('admin/abuse-user-reports', {
+		state: 'unresolved',
+		limit: 1,
+	}).then(reports => {
+		if (reports.length > 0) controlPanelIndicated.value = true;
+	});
+
+	misskeyApi('admin/show-users', {
+		state: 'pending',
+		origin: 'local',
+		limit: 1,
+	}).then(approvals => {
+		if (approvals.length > 0) controlPanelIndicated.value = true;
+	});
+
+	fetchCherrypickReleases().then((result) => {
+		if (result) controlPanelIndicated.value = true;
+	});
+}
 
 function calcViewState() {
 	forceIconOnly.value = window.innerWidth <= 1279;
@@ -152,9 +183,17 @@ watch(store.r.menuDisplay, () => {
 	calcViewState();
 });
 
+watch(prefer.r.bannerDisplay, () => {
+	toggleBannerDisplay();
+});
+
+onUnmounted(() => {
+	window.removeEventListener('resize', calcViewState);
+});
+
 function toggleIconOnly() {
-	if (window.document.startViewTransition && prefer.s.animation) {
-		window.document.startViewTransition(() => {
+	if (prefer.s.animation) {
+		startViewTransition(() => {
 			store.set('menuDisplay', iconOnly.value ? 'sideFull' : 'sideIcon');
 		});
 	} else {
@@ -176,7 +215,13 @@ function toggleRealtimeMode(ev: PointerEvent) {
 	}], ev.currentTarget ?? ev.target);
 }
 
+function toggleBannerDisplay() {
+	bannerDisplay.value = prefer.s.bannerDisplay;
+}
+
 async function openAccountMenu(ev: PointerEvent) {
+	haptic();
+
 	const menuItems = await getAccountMenu({
 		withExtraOperation: true,
 	});
@@ -185,6 +230,8 @@ async function openAccountMenu(ev: PointerEvent) {
 }
 
 async function more(ev: PointerEvent) {
+	haptic();
+
 	const target = getHTMLElementOrNull(ev.currentTarget ?? ev.target);
 	if (!target) return;
 	const { dispose } = await os.popupAsyncWithDialog(import('@/components/MkLaunchPad.vue').then(x => x.default), {
@@ -418,6 +465,29 @@ function menuEdit() {
 		padding-left: 6px;
 	}
 
+	.banner {
+		position: absolute;
+		left: 0;
+		width: 100%;
+		background-size: cover;
+		background-position: center center;
+
+		&.topBanner {
+			top: 0;
+			height: 100%;
+			-webkit-mask-image: linear-gradient(0deg, rgba(0,0,0,0) 15%, rgba(0,0,0,0.75) 100%);
+			mask-image: linear-gradient(0deg, rgba(0,0,0,0) 15%, rgba(0,0,0,0.75) 100%);
+		}
+
+		&.bottomBanner {
+			bottom: 0;
+			height: 100%;
+			background-position-y: 20px;
+			-webkit-mask-image: linear-gradient(0deg,rgba(0,0,0,.75) 15%,rgba(0,0,0,0) 80%);
+			mask-image: linear-gradient(0deg,rgba(0,0,0,.75) 15%,rgba(0,0,0,0) 80%);
+		}
+	}
+
 	.instance {
 		position: relative;
 		width: var(--top-height);
@@ -432,6 +502,7 @@ function menuEdit() {
 
 	.realtimeMode {
 		display: inline-block;
+		position: relative;
 		width: var(--top-height);
 		margin-left: auto;
 
@@ -455,6 +526,7 @@ function menuEdit() {
 	.post {
 		position: relative;
 		display: block;
+		z-index: 2;
 		width: 100%;
 		height: 40px;
 		color: var(--MI_THEME-fgOnAccent);
@@ -506,6 +578,7 @@ function menuEdit() {
 	.account {
 		position: relative;
 		display: flex;
+		z-index: 2;
 		align-items: center;
 		padding: 20px 0 20px 30px;
 		width: 100%;
@@ -554,6 +627,7 @@ function menuEdit() {
 		text-align: left;
 		box-sizing: border-box;
 		color: var(--MI_THEME-navFg);
+    margin-bottom: 0.5rem;
 
 		&:hover {
 			text-decoration: none;
@@ -587,7 +661,7 @@ function menuEdit() {
 				left: 0;
 				right: 0;
 				bottom: 0;
-				border-radius: 999px;
+				border-radius: 15px;
 				background: var(--MI_THEME-accentedBg);
 			}
 		}
@@ -597,6 +671,7 @@ function menuEdit() {
 		position: relative;
 		width: 32px;
 		margin-right: 8px;
+    font-size: 1.1em;
 	}
 
 	.itemIndicator {
@@ -610,7 +685,6 @@ function menuEdit() {
 			animation: none;
 			left: auto;
 			right: 40px;
-			font-size: 10px;
 		}
 	}
 
@@ -797,7 +871,7 @@ function menuEdit() {
 				left: 0;
 				right: 0;
 				bottom: 0;
-				border-radius: 999px;
+				border-radius: 15px;
 				background: var(--MI_THEME-accentedBg);
 			}
 
@@ -830,7 +904,6 @@ function menuEdit() {
 			top: 4px;
 			left: auto;
 			right: 4px;
-			font-size: 10px;
 		}
 	}
 

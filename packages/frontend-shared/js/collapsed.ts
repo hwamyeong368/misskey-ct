@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 
 export function shouldCollapsed(note: Misskey.entities.Note, urls: string[]): boolean {
 	if (note.cw != null) {
@@ -12,10 +12,6 @@ export function shouldCollapsed(note: Misskey.entities.Note, urls: string[]): bo
 
 	if (note.text != null) {
 		if (
-			note.text.includes('$[x2') ||
-			note.text.includes('$[x3') ||
-			note.text.includes('$[x4') ||
-			note.text.includes('$[scale') ||
 			note.text.split('\n').length > 9 ||
 			note.text.length > 500
 		) {
@@ -29,6 +25,25 @@ export function shouldCollapsed(note: Misskey.entities.Note, urls: string[]): bo
 
 	if (note.files != null && note.files.length >= 5) {
 		return true;
+	}
+
+	return false;
+}
+
+export function shouldMfmCollapsed(note: Misskey.entities.Note): boolean {
+	if (note.cw != null) {
+		return false;
+	}
+
+	if (note.text != null) {
+		if (
+			note.text.includes('$[x2') ||
+			note.text.includes('$[x3') ||
+			note.text.includes('$[x4') ||
+			note.text.includes('$[scale')
+		) {
+			return true;
+		}
 	}
 
 	return false;

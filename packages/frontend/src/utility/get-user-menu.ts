@@ -5,7 +5,7 @@
 
 import { toUnicode } from 'punycode.js';
 import { defineAsyncComponent, ref, watch } from 'vue';
-import * as Misskey from 'misskey-js';
+import * as Misskey from 'cherrypick-js';
 import { host, url } from '@@/js/config.js';
 import type { Router } from '@/router.js';
 import type { MenuItem } from '@/types/menu.js';
@@ -14,19 +14,115 @@ import { mfmPlain } from '@/utility/mfm-plain.js';
 import { copyToClipboard } from '@/utility/copy-to-clipboard.js';
 import * as os from '@/os.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
-import { $i, iAmModerator } from '@/i.js';
+import { $i, iAmAdmin, iAmModerator } from '@/i.js';
 import { notesSearchAvailable, canSearchNonLocalNotes } from '@/utility/check-permissions.js';
 import { antennasCache, rolesCache, userListsCache } from '@/cache.js';
 import { mainRouter } from '@/router.js';
 import { genEmbedCode } from '@/utility/get-embed-code.js';
 import { prefer } from '@/preferences.js';
 import { getPluginHandlers } from '@/plugin.js';
+import { editNickname } from '@/utility/edit-nickname.js';
+import { popup } from '@/os.js';
 import { openExternalUrl } from '@/utility/open-external-url.js';
 
 export function getUserMenu(user: Misskey.entities.UserDetailed, router: Router = mainRouter) {
 	const meId = $i ? $i.id : null;
 
 	const cleanups = [] as (() => void)[];
+
+	async function inviteGroup() {
+		const groups = await misskeyApi('users/groups/owned');
+		if (groups.length === 0) {
+			os.alert({
+				type: 'error',
+				text: i18n.ts.youHaveNoGroups,
+			});
+			return;
+		}
+		const { canceled, result: groupId } = await os.select({
+			title: i18n.ts.group,
+			items: groups.map(group => ({
+				value: group.id, label: group.name,
+			})),
+		});
+		if (canceled || !groupId) return;
+		os.apiWithDialog('users/groups/invite', {
+			groupId: groupId,
+			userId: user.id,
+		});
+	}
+
+	const meta = ref<Misskey.entities.AdminMetaResponse | null>(null);
+	const instance = ref<Misskey.entities.FederationInstance | null>(null);
+
+	const isAdminInstanceBlocked = ref(false);
+	const isAdminInstanceSilenced = ref(false);
+	const isAdminInstanceMediaSilenced = ref(false);
+
+	const isInstanceMuted = ref(false);
+
+	async function fetch(): Promise<void> {
+		if (iAmAdmin) {
+			meta.value = await misskeyApi('admin/meta');
+		}
+		instance.value = await misskeyApi('federation/show-instance', {
+			host: user.host ?? host,
+		});
+		isAdminInstanceBlocked.value = instance.value?.isBlocked ?? false;
+		isAdminInstanceSilenced.value = instance.value?.isSilenced ?? false;
+		isAdminInstanceMediaSilenced.value = instance.value?.isMediaSilenced ?? false;
+
+		isInstanceMuted.value = $i?.mutedInstances?.some((mutedInstance: string) => mutedInstance === instance.value?.host) ?? false;
+	}
+
+	fetch();
+
+	async function toggleAdminInstanceBlock(): Promise<void> {
+		if (!iAmAdmin) return;
+		if (!meta.value) throw new Error('No meta?');
+		if (!instance.value) throw new Error('No instance?');
+		// eslint-disable-next-line no-shadow
+		const { host } = instance.value;
+		await misskeyApi('admin/update-meta', {
+			blockedHosts: isAdminInstanceBlocked.value ? meta.value.blockedHosts.concat([host]) : meta.value.blockedHosts.filter(x => x !== host),
+		});
+	}
+
+	async function toggleAdminInstanceSilenced(): Promise<void> {
+		if (!iAmAdmin) return;
+		if (!meta.value) throw new Error('No meta?');
+		if (!instance.value) throw new Error('No instance?');
+		// eslint-disable-next-line no-shadow
+		const { host } = instance.value;
+		const silencedHosts = meta.value.silencedHosts ?? [];
+		await misskeyApi('admin/update-meta', {
+			silencedHosts: isAdminInstanceSilenced.value ? silencedHosts.concat([host]) : silencedHosts.filter(x => x !== host),
+		});
+	}
+
+	async function toggleAdminInstanceMediaSilenced(): Promise<void> {
+		if (!iAmAdmin) return;
+		if (!meta.value) throw new Error('No meta?');
+		if (!instance.value) throw new Error('No instance?');
+		// eslint-disable-next-line no-shadow
+		const { host } = instance.value;
+		const mediaSilencedHosts = meta.value.mediaSilencedHosts ?? [];
+		await misskeyApi('admin/update-meta', {
+			mediaSilencedHosts: isAdminInstanceMediaSilenced.value ? mediaSilencedHosts.concat([host]) : mediaSilencedHosts.filter(x => x !== host),
+		});
+	}
+
+	async function toggleInstanceMute(): Promise<void> {
+		if (!instance.value) throw new Error('No instance?');
+		// eslint-disable-next-line no-shadow
+		const { host } = instance.value;
+		const mutedInstances = $i?.mutedInstances ?? [];
+		await misskeyApi('i/update', {
+			mutedInstances: isInstanceMuted.value
+				? [...new Set(mutedInstances.concat([host]))]
+				: mutedInstances.filter(x => x !== host),
+		});
+	}
 
 	async function toggleMute() {
 		if (user.isMuted) {
@@ -153,6 +249,22 @@ export function getUserMenu(user: Misskey.entities.UserDetailed, router: Router 
 		});
 	}
 
+	watch(isAdminInstanceBlocked, () => {
+		toggleAdminInstanceBlock();
+	});
+
+	watch(isAdminInstanceSilenced, () => {
+		toggleAdminInstanceSilenced();
+	});
+
+	watch(isAdminInstanceMediaSilenced, () => {
+		toggleAdminInstanceMediaSilenced();
+	});
+
+	watch(isInstanceMuted, () => {
+		toggleInstanceMute();
+	});
+
 	const menuItems: MenuItem[] = [];
 
 	if (iAmModerator) {
@@ -182,7 +294,17 @@ export function getUserMenu(user: Misskey.entities.UserDetailed, router: Router 
 		text: i18n.ts.copyProfileUrl,
 		action: () => {
 			const canonical = user.host === null ? `@${user.username}` : `@${user.username}@${toUnicode(user.host)}`;
-			copyToClipboard(`${url}/${canonical}`);
+			copyToClipboard(`${url}/${canonical}`, 'link');
+		},
+	}, {
+		icon: 'ti ti-qrcode',
+		text: i18n.ts.getQRCode,
+		action: () => {
+			const { dispose } = popup(defineAsyncComponent(() => import('@/components/MkQRCode.vue')), {
+				qrCode: `https://${user.host ?? host}/@${user.username}`,
+			}, {
+				closed: () => dispose(),
+			});
 		},
 	});
 
@@ -233,26 +355,40 @@ export function getUserMenu(user: Misskey.entities.UserDetailed, router: Router 
 			text: i18n.ts.searchThisUsersNotes,
 			action: () => {
 				const query = {
-						username: user.username,
-					} as { username: string, host?: string };
+					username: user.username,
+				} as { username: string, host?: string };
 
 				if (user.host !== null) {
 					query.host = user.host;
 				}
 
 				router.push('/search', {
-					query
+					query,
 				});
 			},
 		});
 	}
 
 	if ($i) {
-		menuItems.push({ type: 'divider' }, {
+		menuItems.push({ type: 'divider' });
+
+		if (prefer.s.nicknameEnabled) {
+			menuItems.push({
+				icon: 'ti ti-edit',
+				text: i18n.ts.editNickName,
+				action: () => {
+					editNickname(user);
+				},
+			});
+		}
+
+		menuItems.push({
 			icon: 'ti ti-pencil',
 			text: i18n.ts.editMemo,
 			action: editMemo,
-		}, {
+		});
+
+		menuItems.push({
 			type: 'parent',
 			icon: 'ti ti-list',
 			text: i18n.ts.addToList,
@@ -285,7 +421,9 @@ export function getUserMenu(user: Misskey.entities.UserDetailed, router: Router 
 					};
 				});
 			},
-		}, {
+		});
+
+		menuItems.push({
 			type: 'parent',
 			icon: 'ti ti-antenna',
 			text: i18n.ts.addToAntenna,
@@ -382,6 +520,68 @@ export function getUserMenu(user: Misskey.entities.UserDetailed, router: Router 
 		});
 		//}
 
+		if (user.host !== null) menuItems.push({ type: 'divider' });
+
+		if (iAmAdmin && user.host !== null) {
+			menuItems.push({
+				type: 'parent',
+				icon: 'ti ti-server-cog',
+				text: `${i18n.ts.instances} (${i18n.ts.administrator})`,
+				children: async () => {
+					const federationChildMenu = [] as MenuItem[];
+
+					federationChildMenu.push({
+						icon: 'ti ti-server',
+						text: i18n.ts.instanceInfo,
+						action: () => {
+							if (user.host == null) return;
+							router.pushByPath(`/instance-info/${user.host}`);
+						},
+					}, {
+						type: 'switch',
+						text: i18n.ts.blockThisInstance,
+						ref: isAdminInstanceBlocked,
+					}, {
+						type: 'switch',
+						text: i18n.ts.silenceThisInstance,
+						ref: isAdminInstanceSilenced,
+					}, {
+						type: 'switch',
+						text: i18n.ts.mediaSilenceThisInstance,
+						ref: isAdminInstanceMediaSilenced,
+					});
+
+					return federationChildMenu;
+				},
+			});
+		}
+
+		if (user.host !== null) {
+			menuItems.push({
+				type: 'parent',
+				icon: 'ti ti-server-cog',
+				text: i18n.ts.instances,
+				children: async () => {
+					const federationChildMenu = [] as MenuItem[];
+
+					federationChildMenu.push({
+						icon: 'ti ti-server',
+						text: i18n.ts.instanceInfo,
+						action: () => {
+							if (user.host == null) return;
+							router.pushByPath(`/instance-info/${user.host}`);
+						},
+					}, {
+						type: 'switch',
+						text: i18n.ts.instanceMute,
+						ref: isInstanceMuted,
+					});
+
+					return federationChildMenu;
+				},
+			});
+		}
+
 		menuItems.push({ type: 'divider' }, {
 			icon: 'ti ti-pencil-heart',
 			text: i18n.ts.createUserSpecifiedNote,
@@ -391,12 +591,20 @@ export function getUserMenu(user: Misskey.entities.UserDetailed, router: Router 
 			},
 		});
 
-		if ($i.policies.chatAvailability === 'available' && user.canChat) { // arti: remote users too (chat federation)
+		if ($i.policies.chatAvailability === 'available' && user.canChat) {
 			menuItems.push({
 				type: 'link',
 				icon: 'ti ti-messages',
 				text: i18n.ts._chat.chatWithThisUser,
 				to: `/chat/user/${user.id}`,
+			});
+		}
+
+		if (meId !== user.id) {
+			menuItems.push({
+				icon: 'ti ti-users',
+				text: i18n.ts.inviteToGroup,
+				action: inviteGroup,
 			});
 		}
 
@@ -420,39 +628,7 @@ export function getUserMenu(user: Misskey.entities.UserDetailed, router: Router 
 				}
 				await os.success();
 			},
-		});
-
-		// arti: pick this user's decorations one by one to hide them on everyone
-		if (user.avatarDecorations.length > 0) {
-			menuItems.push({
-				icon: 'ti ti-sparkles',
-				text: i18n.ts.avatarDecoMuteEach,
-				action: () => {
-					const { dispose } = os.popup(defineAsyncComponent(() => import('@/components/MkAvatarDecorationMuteDialog.vue')), {
-						urls: user.avatarDecorations.map(d => d.url),
-					}, {
-						closed: () => dispose(),
-					});
-				},
-			});
-		}
-
-		// arti: copy a remote user's decoration into this server (decoration managers only)
-		if (user.host != null && user.avatarDecorations.length > 0 && $i && ($i.isAdmin || $i.policies.canManageAvatarDecorations)) {
-			menuItems.push({
-				icon: 'ti ti-download',
-				text: i18n.ts.importAvatarDecoration,
-				action: () => {
-					const { dispose } = os.popup(defineAsyncComponent(() => import('@/components/MkAvatarDecorationImportDialog.vue')), {
-						user,
-					}, {
-						closed: () => dispose(),
-					});
-				},
-			});
-		}
-
-		menuItems.push({
+		}, {
 			icon: 'ti ti-ban',
 			text: user.isBlocking ? i18n.ts.unblock : i18n.ts.block,
 			action: toggleBlock,
