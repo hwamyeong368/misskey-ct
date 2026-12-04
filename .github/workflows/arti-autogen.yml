@@ -48,16 +48,16 @@ jobs:
       - name: Generate api.json
         run: pnpm --filter backend generate-api-json
 
-      - name: Update misskey-js autogen
+      - name: Update cherrypick-js autogen
         run: |
-          cp packages/backend/built/api.json packages/misskey-js/generator/api.json
-          pnpm --filter misskey-js update-autogen-code
+          cp packages/backend/built/api.json packages/cherrypick-js/generator/api.json
+          pnpm --filter cherrypick-js update-autogen-code
 
-      - name: Build misskey-js
-        run: pnpm --filter misskey-js build
+      - name: Build cherrypick-js
+        run: pnpm --filter cherrypick-js build
 
       - name: Update API report
-        run: pnpm --filter misskey-js api
+        run: pnpm --filter cherrypick-js api
 
       - name: Generate i18n interface
         run: pnpm --filter i18n generate

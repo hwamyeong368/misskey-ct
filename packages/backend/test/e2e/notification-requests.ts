@@ -9,7 +9,7 @@ import * as assert from 'assert';
 import { setTimeout } from 'node:timers/promises';
 import { beforeAll, describe, test } from 'vitest';
 import { api, post, signup } from '../utils.js';
-import type * as misskey from 'misskey-js';
+import type * as misskey from 'cherrypick-js';
 
 // arti: mentions from people I neither follow nor am followed by go to the separate requests box
 describe('Notification requests', () => {

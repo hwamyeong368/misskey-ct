@@ -7,7 +7,7 @@
 
 import { ref } from 'vue';
 import type { Ref } from 'vue';
-import type * as Misskey from 'misskey-js';
+import type * as Misskey from 'cherrypick-js';
 
 export type KyunetTranslationRef = Misskey.Endpoints['kyunet/translate']['req']['items'][number];
 export type KyunetTranslationResult = Misskey.Endpoints['kyunet/translate']['res']['items'][number];

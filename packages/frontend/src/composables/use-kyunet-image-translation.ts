@@ -8,7 +8,7 @@
 
 import { ref } from 'vue';
 import type { InjectionKey, Ref } from 'vue';
-import type * as Misskey from 'misskey-js';
+import type * as Misskey from 'cherrypick-js';
 import { $i } from '@/i.js';
 import { instance } from '@/instance.js';
 import { misskeyApi } from '@/utility/misskey-api.js';

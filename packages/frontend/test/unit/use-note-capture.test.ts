@@ -9,7 +9,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { render } from '@testing-library/vue';
-import type * as Misskey from 'misskey-js';
+import type * as Misskey from 'cherrypick-js';
 
 const misskeyApi = vi.fn();
 vi.mock('@/utility/misskey-api.js', () => ({

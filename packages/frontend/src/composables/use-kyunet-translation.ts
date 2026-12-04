@@ -7,7 +7,7 @@
 
 import { computed } from 'vue';
 import type { ComputedRef, Ref } from 'vue';
-import type * as Misskey from 'misskey-js';
+import type * as Misskey from 'cherrypick-js';
 import { $i } from '@/i.js';
 import { i18n } from '@/i18n.js';
 import { instance } from '@/instance.js';
