@@ -164,6 +164,12 @@ type AdminAvatarDecorationsCreateResponse = operations['admin___avatar-decoratio
 type AdminAvatarDecorationsDeleteRequest = operations['admin___avatar-decorations___delete']['requestBody']['content']['application/json'];
 
 // @public (undocumented)
+type AdminAvatarDecorationsImportFromRemoteUserRequest = operations['admin___avatar-decorations___import-from-remote-user']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type AdminAvatarDecorationsImportFromRemoteUserResponse = operations['admin___avatar-decorations___import-from-remote-user']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
 type AdminAvatarDecorationsListRemoteRequest = operations['admin___avatar-decorations___list-remote']['requestBody']['content']['application/json'];
 
 // @public (undocumented)
@@ -300,6 +306,30 @@ type AdminInviteListRequest = operations['admin___invite___list']['requestBody']
 
 // @public (undocumented)
 type AdminInviteListResponse = operations['admin___invite___list']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
+type AdminKyunetTranslationClearCacheRequest = operations['admin___kyunet___translation___clear-cache']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type AdminKyunetTranslationClearCacheResponse = operations['admin___kyunet___translation___clear-cache']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
+type AdminKyunetTranslationShowResponse = operations['admin___kyunet___translation___show']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
+type AdminKyunetTranslationTestImageRequest = operations['admin___kyunet___translation___test-image']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type AdminKyunetTranslationTestImageResponse = operations['admin___kyunet___translation___test-image']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
+type AdminKyunetTranslationTestRequest = operations['admin___kyunet___translation___test']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type AdminKyunetTranslationTestResponse = operations['admin___kyunet___translation___test']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
+type AdminKyunetTranslationUpdateRequest = operations['admin___kyunet___translation___update']['requestBody']['content']['application/json'];
 
 // @public (undocumented)
 type AdminMetaResponse = operations['admin___meta']['responses']['200']['content']['application/json'];
@@ -1959,6 +1989,8 @@ declare namespace entities {
         AdminAvatarDecorationsCreateRequest,
         AdminAvatarDecorationsCreateResponse,
         AdminAvatarDecorationsDeleteRequest,
+        AdminAvatarDecorationsImportFromRemoteUserRequest,
+        AdminAvatarDecorationsImportFromRemoteUserResponse,
         AdminAvatarDecorationsListRequest,
         AdminAvatarDecorationsListResponse,
         AdminAvatarDecorationsListRemoteRequest,
@@ -2005,6 +2037,14 @@ declare namespace entities {
         AdminInviteCreateResponse,
         AdminInviteListRequest,
         AdminInviteListResponse,
+        AdminKyunetTranslationClearCacheRequest,
+        AdminKyunetTranslationClearCacheResponse,
+        AdminKyunetTranslationShowResponse,
+        AdminKyunetTranslationTestRequest,
+        AdminKyunetTranslationTestResponse,
+        AdminKyunetTranslationTestImageRequest,
+        AdminKyunetTranslationTestImageResponse,
+        AdminKyunetTranslationUpdateRequest,
         AdminMetaResponse,
         AdminPromoCreateRequest,
         AdminQueueClearRequest,
@@ -2488,6 +2528,7 @@ declare namespace entities {
         ISigninHistoryRequest,
         ISigninHistoryResponse,
         ITruncateAccountRequest,
+        ITruncateAccountKeepDriveRequest,
         IUnpinRequest,
         IUnpinResponse,
         IUpdateRequest,
@@ -2510,6 +2551,10 @@ declare namespace entities {
         InviteLimitResponse,
         InviteListRequest,
         InviteListResponse,
+        KyunetTranslateRequest,
+        KyunetTranslateResponse,
+        KyunetTranslateImageRequest,
+        KyunetTranslateImageResponse,
         MetaRequest,
         MetaResponse,
         MiauthGenTokenRequest,
@@ -2541,6 +2586,8 @@ declare namespace entities {
         NotesDraftsListResponse,
         NotesDraftsUpdateRequest,
         NotesDraftsUpdateResponse,
+        NotesEditHistoryRequest,
+        NotesEditHistoryResponse,
         NotesEventsSearchRequest,
         NotesEventsSearchResponse,
         NotesFavoritesCreateRequest,
@@ -3400,6 +3447,9 @@ export interface IStream extends EventEmitter<StreamEvents> {
 }
 
 // @public (undocumented)
+type ITruncateAccountKeepDriveRequest = operations['i___truncate-account-keep-drive']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
 type ITruncateAccountRequest = operations['i___truncate-account']['requestBody']['content']['application/json'];
 
 // @public (undocumented)
@@ -3452,6 +3502,18 @@ type IWebhooksTestRequest = operations['i___webhooks___test']['requestBody']['co
 
 // @public (undocumented)
 type IWebhooksUpdateRequest = operations['i___webhooks___update']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type KyunetTranslateImageRequest = operations['kyunet___translate-image']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type KyunetTranslateImageResponse = operations['kyunet___translate-image']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
+type KyunetTranslateRequest = operations['kyunet___translate']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type KyunetTranslateResponse = operations['kyunet___translate']['responses']['200']['content']['application/json'];
 
 // @public (undocumented)
 type MeDetailed = components['schemas']['MeDetailed'];
@@ -3658,6 +3720,12 @@ type NotesDraftsUpdateRequest = operations['notes___drafts___update']['requestBo
 
 // @public (undocumented)
 type NotesDraftsUpdateResponse = operations['notes___drafts___update']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
+type NotesEditHistoryRequest = operations['notes___edit-history']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type NotesEditHistoryResponse = operations['notes___edit-history']['responses']['200']['content']['application/json'];
 
 // @public (undocumented)
 type NotesEventsSearchRequest = operations['notes___events___search']['requestBody']['content']['application/json'];
