@@ -910,6 +910,10 @@ export class ApInboxService {
 				return;
 			}
 
+			if (renote.userHost === null && renote.localOnly) {
+				return 'skip: invalid actor for this activity';
+			}
+
 			if (!await this.noteEntityService.isVisibleForMe(renote, actor.id)) {
 				return 'skip: invalid actor for this activity';
 			}
@@ -1068,7 +1072,7 @@ export class ApInboxService {
 	}
 
 	private chatMessageText(object: IPost): string | null {
-		return chatNoteText(object, (html, tag) => this.apMfmService.htmlToMfm(html, tag));
+		return chatNoteText(object, (html, tag) => this.apMfmService.htmlToMfm(html, { tag }));
 	}
 
 	private chatRoomUriOf(object: IPost): string | null {

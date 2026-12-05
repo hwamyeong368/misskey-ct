@@ -32,6 +32,8 @@ describe('UserListService membership changes', () => {
 	const repository = mock<UserListMembershipsRepository>();
 	const userEntityService = mock<UserEntityService>();
 	const events = mock<GlobalEventService>();
+	// 클라이언트에 보내는 추가·삭제 알림만 센다. 서버 안쪽 재조회 알림(internalMembershipUpdated)은 뺀다
+	const clientStreamEvents = () => events.publishUserListStream.mock.calls.filter(([, type]) => type !== 'internalMembershipUpdated');
 	const queue = mock<QueueService>();
 	const systemAccounts = mock<SystemAccountService>();
 	const roles = mock<RoleService>();
@@ -129,7 +131,7 @@ describe('UserListService membership changes', () => {
 
 		await Promise.all([writer.removeMember(target, list), reader.removeMember(target, list)]);
 		expect(events.publishInternalEvent).toHaveBeenCalledExactlyOnceWith('userListMemberRemoved', { userListId: list.id, memberId: target.id });
-		expect(events.publishUserListStream).toHaveBeenCalledExactlyOnceWith(list.id, 'userRemoved', { id: target.id });
+		expect(clientStreamEvents()).toEqual([[list.id, 'userRemoved', { id: target.id }]]);
 	});
 
 	test('completes removal and evicts stale values after Redis recovers', async () => {
@@ -145,7 +147,7 @@ describe('UserListService membership changes', () => {
 		expect(row).toBeNull();
 		expect(await redis.get(key)).toBe(JSON.stringify([target.id]));
 		expect(await service().isMember(list.id, target.id)).toBe(true);
-		expect(events.publishUserListStream).toHaveBeenCalledExactlyOnceWith(list.id, 'userRemoved', { id: target.id });
+		expect(clientStreamEvents()).toEqual([[list.id, 'userRemoved', { id: target.id }]]);
 
 		await vi.waitFor(async () => {
 			expect(deletion).toHaveBeenCalledTimes(3);
@@ -165,7 +167,7 @@ describe('UserListService membership changes', () => {
 
 		expect(row).not.toBeNull();
 		expect(queue.createFollowJob).toHaveBeenCalledExactlyOnceWith([{ from: { id: 'proxy' }, to: { id: remote.id } }]);
-		expect(events.publishUserListStream).toHaveBeenCalledExactlyOnceWith(list.id, 'userAdded', { id: remote.id });
+		expect(clientStreamEvents()).toEqual([[list.id, 'userAdded', { id: remote.id }]]);
 		await vi.waitFor(async () => {
 			expect(deletion).toHaveBeenCalledTimes(2);
 			expect(await reader.isMember(list.id, remote.id)).toBe(true);

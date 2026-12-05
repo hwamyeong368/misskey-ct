@@ -229,7 +229,7 @@ watch(showAddMfmFunction, () => prefer.commit('enableQuickAddMfmFunction', showA
 const cw = ref<string | null>(props.initialCw ?? null);
 const localOnly = ref(props.initialLocalOnly ?? (prefer.s.rememberNoteVisibility ? store.s.localOnly : prefer.s.defaultNoteLocalOnly));
 const visibility = ref(props.initialVisibility ?? (prefer.s.rememberNoteVisibility ? store.s.visibility : prefer.s.defaultNoteVisibility));
-const visibleUsers = ref<Misskey.entities.UserDetailed[]>([]);
+const visibleUsers = ref<Misskey.entities.UserLite[]>([]);
 const unavailableRecipientIds = ref<string[]>([]);
 if (props.initialVisibleUsers) {
 	props.initialVisibleUsers.forEach(u => pushVisibleUser(u));
@@ -450,9 +450,7 @@ if (replyTargetNote.value && ['home', 'followers', 'specified'].includes(replyTa
 		}
 
 		if (replyTargetNote.value.userId !== $i.id) {
-			misskeyApi('users/show', { userId: replyTargetNote.value.userId }).then(user => {
-				pushVisibleUser(user);
-			});
+			pushVisibleUser(replyTargetNote.value.user);
 		}
 	}
 }
@@ -819,7 +817,7 @@ function showOtherSettings() {
 }
 //#endregion
 
-function pushVisibleUser(user: Misskey.entities.UserDetailed) {
+function pushVisibleUser(user: Misskey.entities.UserLite) {
 	if (!visibleUsers.value.some(u => u.username === user.username && u.host === user.host)) {
 		visibleUsers.value.push(user);
 	}
@@ -1455,12 +1453,19 @@ async function openAccountMenu(ev: PointerEvent) {
 				unavailableRecipientIds.value = unavailableIds;
 				hashtags.value = draft.hashtag ?? '';
 				if (draft.hashtag) withHashtags.value = true;
-				poll.value = draft.poll ? {
-					choices: draft.poll.choices,
-					multiple: draft.poll.multiple,
-					expiresAt: draft.poll.expiresAt ? new Date(draft.poll.expiresAt).getTime() : null,
-					expiredAfter: draft.poll.expiredAfter ?? null,
-				} : null;
+				// 投票を一時的に空にしないと反映されないため
+				poll.value = null;
+				if (draft.poll) {
+					const draftPoll = draft.poll;
+					nextTick(() => {
+						poll.value = {
+							choices: draftPoll.choices,
+							multiple: draftPoll.multiple,
+							expiresAt: draftPoll.expiresAt ? new Date(draftPoll.expiresAt).getTime() : null,
+							expiredAfter: draftPoll.expiredAfter ?? null,
+						};
+					});
+				}
 				quoteId.value = draft.renoteId ?? null;
 				renoteTargetNote.value = draft.renote;
 				replyTargetNote.value = draft.reply;

@@ -256,7 +256,18 @@ function move() {
 }
 
 async function deleteFolder() {
-	await deleteDriveItems({ folderId: props.folder.id, name: props.folder.name });
+	if (prefer.s.uploadFolder === props.folder.id) {
+		const { canceled } = await os.confirm({
+			type: 'warning',
+			text: i18n.ts.uploadFolderDeletionConfirm,
+		});
+		if (canceled) return;
+	}
+
+	const result = await deleteDriveItems({ folderId: props.folder.id, name: props.folder.name });
+	if (result?.folderDeleted && prefer.s.uploadFolder === props.folder.id) {
+		prefer.commit('uploadFolder', null);
+	}
 }
 
 function setAsUploadFolder() {
