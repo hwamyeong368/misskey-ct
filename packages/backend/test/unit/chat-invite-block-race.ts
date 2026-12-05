@@ -20,6 +20,7 @@ function fixture(linkInvitationId: string | null) {
 	const service = Object.assign(Object.create(UserBlockingService.prototype), {
 		followRequestsRepository: { findOneBy: vi.fn(async () => null) },
 		userListsRepository: { findBy: vi.fn(async () => []) },
+		userListService: { removeMemberFromAllLists: vi.fn(async () => {}) },
 		userFollowingService: { unfollow: vi.fn() },
 		apRendererService: { renderBlock: vi.fn(), addContext: vi.fn() },
 		queueService: { deliver: vi.fn() },
