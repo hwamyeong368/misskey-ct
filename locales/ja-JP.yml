@@ -2953,6 +2953,22 @@ _widgets:
   clicker: "クリッカー"
   birthdayFollowings: "もうすぐ誕生日のユーザー"
   chat: "ダイレクトメッセージ"
+  raffle: "ランダム抽選"
+  contentTooLong: "保存できるのは{max}文字までです。現在{n}文字です。"
+  removeWithContentConfirm: "「{x}」ウィジェットを削除しますか？書いた内容も一緒に削除されます。"
+  _raffle:
+    candidates: "候補リスト"
+    placeholder: "1行に1つずつ入力してください"
+    draw: "抽選する"
+    drawCount: "{n}回目の抽選"
+  checklist: "チェックリスト"
+  _checklist:
+    addItem: "項目を追加"
+    reorder: "ドラッグして並べ替え"
+    reorderItem: "並べ替え"
+    moveUp: "上へ移動"
+    moveDown: "下へ移動"
+    maxItems: "項目は{n}個まで追加できます"
 
 _widgetOptions:
   showHeader: "ヘッダーを表示"
@@ -3299,7 +3315,7 @@ _deck:
     settings_description: "デッキUIの詳細設定を行えます。"
     switchProfile_title: "プロファイル切り替え"
     switchProfile_description: "UIのレイアウトをプロファイルとして保存し、いつでも切り替えられるようにできます。"
-
+  removeColumnWithContentConfirm: "カラムを削除しますか？カラム内のウィジェットに書いた内容も一緒に削除されます。"
   _columns:
     main: "メイン"
     widgets: "ウィジェット"

@@ -534,10 +534,9 @@ defineExpose({
 	background: var(--MI_THEME-panel);
 }
 
-.note:not(:empty) {
+.note:not(:empty):where(:not([data-hidden-note])) {
 	border-bottom: solid 0.5px var(--MI_THEME-divider);
 }
-
 .new {
 	--gapFill: 0.5px; // 上位ヘッダーの高さにフォントの関係などで少数が含まれると、レンダリングエンジンによっては隙間が表示されてしまうため、隙間を隠すために少しずらす
 

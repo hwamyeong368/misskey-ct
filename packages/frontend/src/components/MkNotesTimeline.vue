@@ -28,7 +28,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 						<MkAd :preferForms="['horizontal', 'horizontal-big']"/>
 					</div>
 				</div>
-				<div v-else-if="note._shouldInsertAd_" :class="{ '_gaps': !noGap }" :data-scroll-anchor="note.id">
+				<div v-else-if="note._shouldInsertAd_" :class="[$style.adWrapper, { '_gaps': !noGap }]" :data-scroll-anchor="note.id">
 					<MkNote :class="$style.note" :note="note" :withHardMute="true"/>
 					<div :class="$style.ad">
 						<MkAd :preferForms="['horizontal', 'horizontal-big']"/>
@@ -86,7 +86,7 @@ defineExpose({
 	&.noGap {
 		background: var(--MI_THEME-panel);
 
-		.note {
+		.note:where(:not([data-hidden-note])) {
 			border-bottom: solid 0.5px var(--MI_THEME-divider);
 		}
 
@@ -104,6 +104,11 @@ defineExpose({
 		.note {
 			background: var(--MI_THEME-panel);
 			border-radius: var(--MI-radius);
+		}
+
+		// 広告枠が空で非表示ノートしか残らないラッパーは、ラッパー自体の gap も打ち消す
+		.adWrapper:has(> [data-hidden-note]:first-child + :empty:last-child) {
+			margin-bottom: calc(var(--MI-margin) * -1);
 		}
 	}
 }
