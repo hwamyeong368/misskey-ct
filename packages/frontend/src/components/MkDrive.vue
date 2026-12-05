@@ -691,7 +691,18 @@ async function renameFolder(folderToRename: Misskey.entities.DriveFolder) {
 }
 
 async function deleteFolder(folderToDelete: Misskey.entities.DriveFolder) {
+	if (prefer.s.uploadFolder === folderToDelete.id) {
+		const { canceled } = await os.confirm({
+			type: 'warning',
+			text: i18n.ts.uploadFolderDeletionConfirm,
+		});
+		if (canceled) return;
+	}
+
 	const result = await deleteDriveItems({ folderId: folderToDelete.id, name: folderToDelete.name });
+	if (result?.folderDeleted && prefer.s.uploadFolder === folderToDelete.id) {
+		prefer.commit('uploadFolder', null);
+	}
 	if (!result || result.folderDeleted) return;
 	await Promise.all([refreshFiles(), refreshFolders()]).catch(() => {});
 }
