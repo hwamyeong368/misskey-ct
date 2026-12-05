@@ -1072,7 +1072,7 @@ export class ApInboxService {
 	}
 
 	private chatMessageText(object: IPost): string | null {
-		return chatNoteText(object, (html, tag) => this.apMfmService.htmlToMfm(html, tag));
+		return chatNoteText(object, (html, tag) => this.apMfmService.htmlToMfm(html, { tag }));
 	}
 
 	private chatRoomUriOf(object: IPost): string | null {

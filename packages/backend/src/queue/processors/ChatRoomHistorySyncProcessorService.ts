@@ -254,7 +254,7 @@ export class ChatRoomHistorySyncProcessorService {
 			hostOf: uri => this.hostOf(uri),
 			isLocalHost: host => this.utilityService.isSelfHost(host),
 			isSafeTime: time => this.idService.isSafeT(time),
-			text: note => chatNoteText(note, (html, tag) => this.apMfmService.htmlToMfm(html, tag)),
+			text: note => chatNoteText(note, (html, tag) => this.apMfmService.htmlToMfm(html, { tag })),
 		};
 	}
 
