@@ -299,6 +299,8 @@ export function createPostgresDataSource(config: Config) {
 		database: config.db.db,
 		extra: {
 			statement_timeout: 1000 * 10,
+			// JIT compilation can take longer than the query itself and hit statement_timeout.
+			options: '-c jit=off',
 			...config.db.extra,
 		},
 		invalidWhereValuesBehavior: {
