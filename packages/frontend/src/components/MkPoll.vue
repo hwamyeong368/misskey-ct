@@ -4,7 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<div :class="{ [$style.done]: closed || isVoted }">
+<div :class="{ [$style.done]: closed || isVoted, [$style.recap]: recap }">
 	<ul :class="$style.choices">
 		<li v-for="(choice, i) in choices" :key="i" :class="$style.choice" @click="vote(i)">
 			<div :class="$style.bg" :style="{ 'width': `${showResult ? (choice.votes / total * 100) : 0}%` }"></div>
@@ -27,9 +27,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, ref, watch } from 'vue';
+
+import { computed, inject, ref, watch } from 'vue';
 import * as Misskey from 'misskey-js';
+
 import { host } from '@@/js/config.js';
+import { useLowresTime } from '@@/js/use-lowres-time.js';
 import type { OpenOnRemoteOptions } from '@/utility/please-login.js';
 import { sum } from '@/utility/array.js';
 import { pleaseLogin } from '@/utility/please-login.js';
@@ -37,7 +40,7 @@ import * as os from '@/os.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import { i18n } from '@/i18n.js';
 import { mfmPlain } from '@/utility/mfm-plain.js';
-import { useLowresTime } from '@@/js/use-lowres-time.js';
+import { DI } from '@/di.js';
 
 const props = defineProps<{
 	noteId: string;
@@ -49,6 +52,7 @@ const props = defineProps<{
 	author?: Misskey.entities.UserLite;
 }>();
 
+const recap = inject(DI.annualRecapCapture, false);
 const now = useLowresTime();
 
 const expiresAtTime = computed(() => props.expiresAt ? new Date(props.expiresAt).getTime() : null);
@@ -144,6 +148,17 @@ const vote = async (id: number) => {
 	padding: 3px 5px;
 	background: var(--MI_THEME-panel);
 	border-radius: 3px;
+}
+
+.recap .choice {
+	padding-block: 7px;
+
+	// Let the SVG lay out the label within the row even if its font metrics change.
+	.fg {
+		display: inline;
+		-webkit-box-decoration-break: clone;
+		box-decoration-break: clone;
+	}
 }
 
 .info {

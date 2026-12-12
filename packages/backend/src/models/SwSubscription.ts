@@ -4,6 +4,7 @@
  */
 
 import { PrimaryColumn, Entity, Index, JoinColumn, Column, ManyToOne } from 'typeorm';
+import { notificationTypes } from '@/types.js';
 import { id } from './util/id.js';
 import { MiUser } from './User.js';
 
@@ -41,4 +42,11 @@ export class MiSwSubscription {
 		default: false,
 	})
 	public sendReadMessage: boolean;
+
+	@Column('varchar', {
+		length: 64,
+		array: true,
+		nullable: true,
+	})
+	public mutedNotificationTypes: (typeof notificationTypes[number])[] | null;
 }

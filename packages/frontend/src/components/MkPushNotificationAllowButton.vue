@@ -43,6 +43,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 <script setup lang="ts">
 import { ref } from 'vue';
 import { instanceName } from '@@/js/config.js';
+import type { entities } from 'misskey-js';
 import { $i } from '@/i.js';
 import MkButton from '@/components/MkButton.vue';
 import { instance } from '@/instance.js';
@@ -72,7 +73,7 @@ const registration = ref<ServiceWorkerRegistration | undefined>();
 const supported = ref(false);
 // If this browser has already subscribed to push notification
 const pushSubscription = ref<PushSubscription | null>(null);
-const pushRegistrationInServer = ref<{ state?: string; key?: string; userId: string; endpoint: string; sendReadMessage: boolean; } | undefined>();
+const pushRegistrationInServer = ref<(NonNullable<entities.SwShowRegistrationResponse> & { state?: string; key?: string }) | undefined>();
 
 async function subscribe() {
 	if (!registration.value || !supported.value || !instance.swPublickey) return;

@@ -8,6 +8,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<div v-if="mock" :class="$style.name">
 		<MkUserName :user="note.user"/>
 	</div>
+
 	<MkA v-else v-user-preview="note.user.id" :class="$style.name" :to="userPage(note.user)">
 		<MkUserName :user="note.user"/>
 	</MkA>
@@ -30,7 +31,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<span v-else-if="updatedAt" style="margin-right: 0.5em;" :title="i18n.ts.edited"><i class="ti ti-pencil"></i></span>
 		<span v-if="note.deleteAt" style="margin-right: 0.5em;" :title="`${i18n.ts.scheduledNoteDelete}: ${(new Date(note.deleteAt)).toLocaleString()}`"><i class="ti ti-bomb"></i></span>
 		<div v-if="mock">
-			<MkTime :time="note.createdAt" colored/>
+			<time v-if="recap" :datetime="note.createdAt">{{ new Date(note.createdAt).toLocaleDateString(lang) }}</time>
+			<MkTime v-else :time="note.createdAt" colored/>
 		</div>
 		<MkA v-else :to="notePage(note)">
 			<MkTime :time="note.createdAt" colored/>
@@ -47,11 +49,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
+
 import { inject, defineAsyncComponent, computed } from 'vue';
 import * as Misskey from 'misskey-js';
-import { i18n } from '@/i18n.js';
+import { lang } from '@@/js/config.js';
+
 import { notePage } from '@@/js/note.js';
 import { userPage } from '@@/js/user.js';
+import { i18n } from '@/i18n.js';
 import { DI } from '@/di.js';
 import * as os from '@/os.js';
 
@@ -61,6 +66,7 @@ const props = defineProps<{
 	visibility?: Misskey.entities.Note['visibility'];
 }>();
 
+const recap = inject(DI.annualRecapCapture, false);
 const mock = inject(DI.mock, false);
 
 // bscone: visibility can change through note editing, so keep it reactive

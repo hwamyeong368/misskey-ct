@@ -85,6 +85,21 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<template #label>{{ i18n.ts.sendPushNotificationReadMessage }}</template>
 					<template #caption>{{ i18n.ts.sendPushNotificationReadMessageCaption }}</template>
 				</MkSwitch>
+				<MkFolder>
+					<template #label>{{ i18n.ts.pushNotificationTypeSettings }}</template>
+					<div class="_gaps_s">
+						<div>{{ i18n.ts.pushNotificationTypeSettingsCaption }}</div>
+						<MkSwitch
+							v-for="type in configurableNotificationTypes"
+							:key="type"
+							:disabled="!pushRegistrationInServer"
+							:modelValue="!pushMutedNotificationTypes.includes(type)"
+							@update:modelValue="(v) => onChangePushMutedNotificationType(type, v)"
+						>
+							<template #label>{{ i18n.ts._notification._types[type] }}</template>
+						</MkSwitch>
+					</div>
+				</MkFolder>
 			</div>
 		</FormSection>
 	</div>
@@ -95,6 +110,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 import { useTemplateRef, computed, ref, markRaw } from 'vue';
 import { notificationTypes } from 'misskey-js';
 import * as Misskey from 'misskey-js';
+import { userPage } from '@@/js/user.js';
 import XNotificationConfig from './notifications.notification-config.vue';
 import type { NotificationConfig } from './notifications.notification-config.vue';
 import FormLink from '@/components/form/link.vue';
@@ -111,7 +127,6 @@ import MkPushNotificationAllowButton from '@/components/MkPushNotificationAllowB
 import MkFeatureBanner from '@/components/MkFeatureBanner.vue';
 import { Paginator } from '@/utility/paginator.js';
 import MkPagination from '@/components/MkPagination.vue';
-import { userPage } from '@@/js/user.js';
 import MkUserCardMini from '@/components/MkUserCardMini.vue';
 
 const $i = ensureSignin();
@@ -147,6 +162,7 @@ const onlyOnOrOffNotificationTypes = ['app', 'achievementEarned', 'login', 'crea
 const allowButton = useTemplateRef('allowButton');
 const pushRegistrationInServer = computed(() => allowButton.value?.pushRegistrationInServer);
 const sendReadMessage = computed(() => pushRegistrationInServer.value?.sendReadMessage || false);
+const pushMutedNotificationTypes = computed(() => pushRegistrationInServer.value?.mutedNotificationTypes ?? []);
 const userLists = await misskeyApi('users/lists/list');
 
 async function readAllNotifications() {
@@ -177,6 +193,22 @@ function onChangeSendReadMessage(v: boolean) {
 	os.apiWithDialog('sw/update-registration', {
 		endpoint: pushRegistrationInServer.value.endpoint,
 		sendReadMessage: v,
+	}).then(res => {
+		if (!allowButton.value)	return;
+		allowButton.value.pushRegistrationInServer = res;
+	});
+}
+
+function onChangePushMutedNotificationType(type: typeof notificationTypes[number], enabled: boolean) {
+	if (!pushRegistrationInServer.value) return;
+
+	const mutedNotificationTypes = enabled
+		? pushMutedNotificationTypes.value.filter(x => x !== type)
+		: [...pushMutedNotificationTypes.value, type];
+
+	os.apiWithDialog('sw/update-registration', {
+		endpoint: pushRegistrationInServer.value.endpoint,
+		mutedNotificationTypes,
 	}).then(res => {
 		if (!allowButton.value)	return;
 		allowButton.value.pushRegistrationInServer = res;

@@ -267,6 +267,7 @@ const noReaction = Symbol();
 // stream events to each, so a renote fetched later kept showing larger counts than the original forever.
 // The reaction handlers below are upstream's, moved here from useNoteCapture unchanged except for the state they touch.
 type CaptureEntry = {
+
 	$note: Reactive<ReactiveNoteData>;
 	refCount: number;
 	realtimeCount: number;
@@ -544,20 +545,22 @@ export function useNoteCapture(props: {
 	note: Misskey.entities.Note;
 	parentNote: Misskey.entities.Note | null;
 	mock?: boolean;
+	snapshot?: boolean;
 }): {
 	$note: Reactive<ReactiveNoteData>;
 	subscribe: () => void;
 } {
 	const { note, parentNote, mock } = props;
+	const snapshot = props.snapshot === true;
 
 	// kyunet: fix/note-capture-shared-state
-	// Mock notes (tutorials) keep a private state so they never mix with a real note of the same id.
-	const entry = mock ? createEntry(note) : acquireEntry(note);
+	// Mock notes (tutorials) and recap snapshots keep a private state so they never mix with a real note of the same id.
+	const entry = (mock || snapshot) ? createEntry(note) : acquireEntry(note);
 	const $note = entry.$note;
 
 	function subscribe() {
-		if (mock) {
-			// モックモードでは購読しない
+		if (mock || snapshot) {
+			// モックモード・結算スナップショットでは購読しない
 			return;
 		}
 
