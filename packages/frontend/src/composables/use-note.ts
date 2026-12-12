@@ -47,6 +47,7 @@ export interface UseNoteProps {
 	note: Misskey.entities.Note;
 	pinned?: boolean;
 	mock?: boolean;
+	recap?: boolean;
 	withHardMute?: boolean;
 }
 
@@ -114,7 +115,7 @@ export function useNote(
 	let hideByPlugin = false;
 	const noteViewInterruptors = getPluginHandlers('note_view_interruptor');
 
-	if (noteViewInterruptors.length > 0) {
+	if (!props.recap && noteViewInterruptors.length > 0) {
 		let result: Misskey.entities.Note | null = deepClone(rawNote);
 		for (const interruptor of noteViewInterruptors) {
 			try {
@@ -144,6 +145,7 @@ export function useNote(
 		note: appearNote,
 		parentNote: rawNote,
 		mock: props.mock,
+		snapshot: props.recap,
 	});
 
 	// 各種フラグ状態
@@ -201,10 +203,11 @@ export function useNote(
 	const isMyRenote = $i != null && ($i.id === rawNote.userId);
 	// bscone: text / cw / visibility can change through note editing, so read them from $appearNote
 	const parsed = computed(() => $appearNote.text ? mfm.parse($appearNote.text) : null);
-	const urls = computed(() => parsed.value ? extractUrlFromMfm(parsed.value).filter((url) => appearNote.renote?.url !== url && appearNote.renote?.uri !== url) : null);
+	const urls = computed(() => !props.recap && parsed.value ? extractUrlFromMfm(parsed.value).filter((url) => appearNote.renote?.url !== url && appearNote.renote?.uri !== url) : null);
 	const isLong = computed(() => shouldCollapsed({ ...appearNote, text: $appearNote.text, cw: $appearNote.cw }, urls.value ?? []));
-	const collapsed = ref($appearNote.cw == null && isLong.value);
-	watch(isLong, (v) => {
+	const canCollapse = computed(() => !props.recap && isLong.value);
+	const collapsed = ref($appearNote.cw == null && canCollapse.value);
+	watch(canCollapse, (v) => {
 		collapsed.value = $appearNote.cw == null && v;
 	});
 	const canRenote = computed(() => ['public', 'home'].includes($appearNote.visibility) || ($appearNote.visibility === 'followers' && appearNote.userId === $i?.id));
@@ -494,6 +497,7 @@ export function useNote(
 		muted,
 		hardMuted,
 		collapsed,
+		canCollapse,
 		renoteCollapsed,
 
 		// 導出値

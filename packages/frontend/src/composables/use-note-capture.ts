@@ -261,12 +261,14 @@ export type ReactiveNoteData = {
 
 const noReaction = Symbol();
 
+
 // kyunet: fix/note-capture-shared-state
 // One state per note id, shared by every display of that note (timeline, renote, notification, deck columns).
 // Upstream kept a copy per display seeded from whatever the API returned at mount time, then applied the same
 // stream events to each, so a renote fetched later kept showing larger counts than the original forever.
 // The reaction handlers below are upstream's, moved here from useNoteCapture unchanged except for the state they touch.
 type CaptureEntry = {
+
 	$note: Reactive<ReactiveNoteData>;
 	refCount: number;
 	realtimeCount: number;
@@ -311,8 +313,10 @@ function createEntry(note: Misskey.entities.Note): CaptureEntry {
 		updatedAt: note.updatedAt,
 	});
 
+
 	// bscone: every display's note object of this id, so an edit reaches files/poll of each one
 	const notes = new Set<Misskey.entities.Note>([note]);
+
 
 	// 操作がダブっていないかどうかを簡易的に記録するためのMap
 	const reactionUserMap = new Map<Misskey.entities.User['id'], string | typeof noReaction>();
@@ -544,20 +548,22 @@ export function useNoteCapture(props: {
 	note: Misskey.entities.Note;
 	parentNote: Misskey.entities.Note | null;
 	mock?: boolean;
+	snapshot?: boolean;
 }): {
 	$note: Reactive<ReactiveNoteData>;
 	subscribe: () => void;
 } {
 	const { note, parentNote, mock } = props;
+	const snapshot = props.snapshot === true;
 
 	// kyunet: fix/note-capture-shared-state
-	// Mock notes (tutorials) keep a private state so they never mix with a real note of the same id.
-	const entry = mock ? createEntry(note) : acquireEntry(note);
+	// Mock notes (tutorials) and recap snapshots keep a private state so they never mix with a real note of the same id.
+	const entry = (mock || snapshot) ? createEntry(note) : acquireEntry(note);
 	const $note = entry.$note;
 
 	function subscribe() {
-		if (mock) {
-			// モックモードでは購読しない
+		if (mock || snapshot) {
+			// モックモード・結算スナップショットでは購読しない
 			return;
 		}
 

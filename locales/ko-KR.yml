@@ -4061,6 +4061,7 @@ _noteCleanup:
   selectionError: "선택한 규칙을 사용할 수 없어요. 다시 불러온 뒤 규칙을 선택해 주세요."
   keepRunError: "남기기 규칙은 자동 정리를 사용할 수 없어요."
 
+
 trustedLinkUrlPatterns: "외부 사이트 링크 경고 제외 목록"
 trustedLinkUrlPatternsDescription: "공백으로 구분하면 AND, 줄바꿈으로 구분하면 OR입니다. 슬래시로 감싸면 정규식이 되고, 도메인 이름만 적으면 뒤쪽 일치로 처리됩니다."
 open: "열기"
@@ -4086,3 +4087,19 @@ _scheduledNoteDelete:
   deadlineDate: "기한"
   deadlineTime: "시간"
   duration: "기간"
+
+_annualRecap:
+  bannerTitle: "연말 결산"
+  bannerDescription: "올해의 활동을 한 장으로 만나보세요."
+  viewRecap: "결산 보기"
+  saveImage: "이미지 저장"
+  title: "나의 연말 결산"
+  renoted: "가장 많이 리노트된 노트"
+  reacted: "가장 많은 리액션을 받은 노트"
+  activity: "올해의 활동"
+  days: "노트를 쓴 날"
+  streak: "최장 연속 작성일"
+  tag: "가장 많이 쓴 해시태그"
+  reactions: "자주 쓴 리액션"
+  unavailable: "12월 10일부터 31일까지(UTC) 열 수 있어요."
+  empty: "올해 집계할 활동이 없어요."

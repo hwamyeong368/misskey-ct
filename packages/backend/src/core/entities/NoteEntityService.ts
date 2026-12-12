@@ -210,7 +210,7 @@ export class NoteEntityService implements OnModuleInit {
 	}
 
 	@bindThis
-	private async populatePoll(note: Pick<MiNote, 'id'>, meId: MiUser['id'] | null) {
+	public async populatePoll(note: Pick<MiNote, 'id'>, meId: MiUser['id'] | null) {
 		const poll = await this.pollsRepository.findOneByOrFail({ noteId: note.id });
 		const choices = poll.choices.map(c => ({
 			text: c,
@@ -249,6 +249,8 @@ export class NoteEntityService implements OnModuleInit {
 	}
 
 	@bindThis
+
+
 	public async withMyPollVotes(note: Packed<'Note'>, meId: MiUser['id'] | null): Promise<Packed<'Note'>> {
 		const [poll, renote, reply] = await Promise.all([
 			note.poll ? this.populatePoll(note, meId) : note.poll,
