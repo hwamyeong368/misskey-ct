@@ -249,8 +249,6 @@ export class NoteEntityService implements OnModuleInit {
 	}
 
 	@bindThis
-
-
 	public async withMyPollVotes(note: Packed<'Note'>, meId: MiUser['id'] | null): Promise<Packed<'Note'>> {
 		const [poll, renote, reply] = await Promise.all([
 			note.poll ? this.populatePoll(note, meId) : note.poll,

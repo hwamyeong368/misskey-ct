@@ -100,7 +100,7 @@ const featured = computed(() => {
 function describeNote({ note, title }: typeof featured.value[number]) {
 	const counts = Object.entries(note.reactions).filter(([, count]) => count > 0)
 		.map(([name, count]) => name + ' ×' + count).join(' ');
-	const content = [note.cw, note.text, note.event?.title, note.event?.start, note.event?.end, note.poll?.choices.map(c => c.text).join(', '), ...(note.files ?? []).map(file => file.isSensitive ? i18n.ts.sensitive : file.comment ?? file.name)].filter(Boolean).join(' ');
+	const content = [note.cw, note.text, note.poll?.choices.map(c => c.text).join(', '), ...(note.files ?? []).map(file => file.isSensitive ? i18n.ts.sensitive : file.comment ?? file.name)].filter(Boolean).join(' ');
 	return [title, new Date(note.createdAt).toLocaleDateString(lang), i18n.ts.renotes + ' ' + note.renoteCount, counts, content].filter(Boolean).join(' · ');
 }
 

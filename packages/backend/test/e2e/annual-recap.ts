@@ -11,7 +11,7 @@ import { GlobalModule } from '@/GlobalModule.js';
 import { CoreModule } from '@/core/CoreModule.js';
 import { ReactionsBufferingService } from '@/core/ReactionsBufferingService.js';
 import { DI } from '@/di-symbols.js';
-import { MiNote, MiUser, MiChannel, MiNoteReaction, MiEvent, MiPoll, MiPollVote, type MiMeta } from '@/models/_.js';
+import { MiNote, MiUser, MiChannel, MiNoteReaction, MiPoll, MiPollVote, type MiMeta } from '@/models/_.js';
 import type { MiLocalUser } from '@/models/User.js';
 import { genAidx } from '@/misc/id/aidx.js';
 import AnnualRecap from '@/server/api/endpoints/i/annual-recap.js';
@@ -62,10 +62,8 @@ describe('i/annual-recap', () => {
 			id: id('2022-02-01'), userId: owner.id, visibility: 'public', text: 'note', ...data,
 		});
 		const original = await save({ deliveryTargets: null });
-		const event = await save({ hasEvent: true, reactions: { '👍': 2 }, renoteCount: 1 });
+		const event = await save({ reactions: { '👍': 2 }, renoteCount: 1 });
 		expect(event.deliveryTargets).toEqual({});
-		await db.getRepository(MiEvent).save({ noteId: event.id, userId: owner.id, noteVisibility: 'public',
-			title: 'Picnic', start: new Date('2022-03-01') });
 		const quote = await save({ text: null, renoteId: original.id, hasPoll: true, reactions: { '👍': 2, '😆': -5 } });
 		await db.getRepository(MiPoll).save({ noteId: quote.id, userId: owner.id, noteVisibility: 'public',
 			multiple: false, choices: ['A', 'B'], votes: [1, 0] });
@@ -93,7 +91,7 @@ describe('i/annual-recap', () => {
 			const { stats } = await endpoint.exec({}, owner, null, null);
 			expect(stats.notesCount).toBe(5);
 			expect(stats.reactions).toEqual([]);
-			expect(stats.mostRenoted).toMatchObject({ id: event.id, event: { title: 'Picnic' } });
+			expect(stats.mostRenoted).toMatchObject({ id: event.id });
 			expect(stats.mostReacted).toMatchObject({ id: quote.id, reactionCount: 3, poll: { choices: [
 				{ text: 'A', votes: 1, isVoted: false }, { text: 'B', votes: 0, isVoted: false },
 			] } });
