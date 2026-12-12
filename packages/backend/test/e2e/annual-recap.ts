@@ -49,7 +49,7 @@ describe('i/annual-recap', () => {
 				['2024-12-31T23:59:59.999Z', true], ['2025-01-01T00:00:00Z', false],
 			] as const) {
 				vi.setSystemTime(new Date(date));
-				expect(await endpoint.exec({ statusOnly: true }, owner, null, null)).toMatchObject({ available, stats: null });
+				expect(await endpoint.exec({ statusOnly: true }, owner, null, undefined)).toMatchObject({ available, stats: null });
 			}
 		} finally {
 			vi.useRealTimers();
@@ -83,7 +83,7 @@ describe('i/annual-recap', () => {
 			settings.enableReactionsBuffering = true;
 			settings.blockedHosts = ['blocked.example'];
 			await app.get(ReactionsBufferingService).create(quote.id, owner.id, '👍', []);
-			const { stats } = await endpoint.exec({}, owner, null, null);
+			const { stats } = await endpoint.exec({}, owner, null, undefined);
 			expect(stats.notesCount).toBe(5);
 			expect(stats.reactions).toEqual([]);
 			expect(stats.mostRenoted).toMatchObject({ id: event.id });
@@ -124,7 +124,7 @@ describe('i/annual-recap', () => {
 		]);
 		try {
 			vi.setSystemTime(new Date('2024-12-10T00:00:00Z'));
-			const { stats } = await endpoint.exec({}, owner, null, null);
+			const { stats } = await endpoint.exec({}, owner, null, undefined);
 			expect(stats).toMatchObject({
 				notesCount: 3, longestStreak: 2, activeDays: 3, months: [2, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 				tag: { name: 'a', count: 2 }, mostRenoted: { id: last.id, renoteCount: 3 }, mostReacted: { id: first.id },
@@ -132,20 +132,20 @@ describe('i/annual-recap', () => {
 			});
 			expect(stats.mostRenoted.renote).toBeUndefined();
 			await reactions.delete({ userId: owner.id, noteId: old.id });
-			expect((await endpoint.exec({}, owner, null, null)).stats.reactions).toHaveLength(1);
+			expect((await endpoint.exec({}, owner, null, undefined)).stats.reactions).toHaveLength(1);
 			for (const name of ['f', 'e', 'd', 'c', 'b', 'a']) {
 				const target = await save('2023-12-31');
 				await reactions.save({ id: id('2024-03-03'), userId: owner.id, noteId: target.id, reaction: ':' + name + '@example.test:' });
 			}
-			expect((await endpoint.exec({}, owner, null, null)).stats.reactions).toEqual(
+			expect((await endpoint.exec({}, owner, null, undefined)).stats.reactions).toEqual(
 				['a', 'b', 'c', 'd', 'e'].map(name => ({ name: ':' + name + '@example.test:', count: 1 })),
 			);
 			await db.getRepository(MiUser).update(owner.id, { makeNotesFollowersOnlyBefore: Date.parse('2024-01-02') / 1000 });
-			expect((await endpoint.exec({}, owner, null, null)).stats).toMatchObject({
+			expect((await endpoint.exec({}, owner, null, undefined)).stats).toMatchObject({
 				notesCount: 1, mostReacted: null, reactions: [], tag: null,
 			});
 			await db.getRepository(MiUser).update(owner.id, { makeNotesHiddenBefore: Date.parse('2024-03-01') / 1000 });
-			expect((await endpoint.exec({}, owner, null, null)).stats.notesCount).toBe(0);
+			expect((await endpoint.exec({}, owner, null, undefined)).stats.notesCount).toBe(0);
 		} finally {
 			vi.useRealTimers();
 		}
