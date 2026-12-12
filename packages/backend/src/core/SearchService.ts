@@ -154,7 +154,7 @@ export class SearchService {
 			}
 			// Meilisearch 1.3.4 sorts strings but accepts only numbers in range filters.
 			try {
-				await index.search('', { filter: "id < 'a'", limit: 1, attributesToRetrieve: ['id'] });
+				await index.search('', { filter: 'id < \'a\'', limit: 1, attributesToRetrieve: ['id'] });
 				return true;
 			} catch (error) {
 				if (error instanceof MeilisearchApiError && error.cause?.code === 'invalid_search_filter' && error.cause.message.startsWith('invalid float literal')) {

@@ -4,14 +4,20 @@
  */
 
 import { ref, computed, watch } from 'vue';
-import type { Ref } from 'vue';
 import * as mfm from 'mfm-js';
 import * as Misskey from 'misskey-js';
 import { isLink } from '@@/js/is-link.js';
 import { shouldCollapsed } from '@@/js/collapsed.js';
 import { host } from '@@/js/config.js';
-import { pleaseLogin } from '@/utility/please-login.js';
+import { notePage } from '@@/js/note.js';
+import type { Ref } from 'vue';
 import type { OpenOnRemoteOptions } from '@/utility/please-login.js';
+import type { DI as DIType } from '@/di.js';
+import type { ExtractInjectedType } from '@/types/misc.js';
+import type { MenuItem } from '@/types/menu.js';
+import type { WordMuteResult } from '@/utility/check-word-mute.js';
+import type { KyunetTranslationResult } from '@/composables/use-kyunet-translation.js';
+import { pleaseLogin } from '@/utility/please-login.js';
 import { checkWordMute } from '@/utility/check-word-mute.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import * as sound from '@/utility/sound.js';
@@ -33,14 +39,8 @@ import { globalEvents, useGlobalEvent } from '@/events.js';
 import MkUsersTooltip from '@/components/MkUsersTooltip.vue';
 import MkReactionsViewerDetails from '@/components/MkReactionsViewer.details.vue';
 import MkRippleEffect from '@/components/MkRippleEffect.vue';
-import { notePage } from '@@/js/note.js';
-import type { DI as DIType } from '@/di.js';
-import type { ExtractInjectedType } from '@/types/misc.js';
-import type { MenuItem } from '@/types/menu.js';
-import type { WordMuteResult } from '@/utility/check-word-mute.js';
 // kyunet: fork-only LLM translation (footer button, toggle, auto-translate)
 import { translateNoteWith, isKyunetTranslationAvailable, kyunetTargetLang, kyunetLangNames, noteSourceText, useKyunetTranslation } from '@/composables/use-kyunet-translation.js';
-import type { KyunetTranslationResult } from '@/composables/use-kyunet-translation.js';
 import { isObviouslyTargetLang } from '@/utility/kyunet-script-gate.js';
 
 export interface UseNoteProps {

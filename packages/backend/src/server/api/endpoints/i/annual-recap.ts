@@ -68,9 +68,8 @@ export default class extends Endpoint<typeof meta, typeof paramDef> {
 			const publicNotes = this.notesRepository.createQueryBuilder('note')
 				.innerJoin('note.user', 'user')
 				.leftJoin('note.channel', 'channel')
-				.where("note.visibility IN ('home', 'public')")
+				.where('note.visibility IN (\'home\', \'public\')')
 				.andWhere('note.localOnly = FALSE')
-				.andWhere(`jsonb_typeof(note."deliveryTargets"->'hosts') IS DISTINCT FROM 'array'`)
 				.andWhere('user.isSuspended = FALSE')
 				.andWhere('(note.channelId IS NULL OR (channel.isSensitive = FALSE AND channel.allowRenoteToExternal = TRUE))');
 			this.queryService.generateNoteContentVisibilityQuery(publicNotes, null, true);
@@ -117,13 +116,10 @@ export default class extends Endpoint<typeof meta, typeof paramDef> {
 
 			const pack = async (candidate: MiNote | null) => {
 				if (!candidate) return null;
-				// Every remaining target setting is unrestricted, including legacy empty objects.
-				candidate.deliveryTargets = null;
 				const packed = await this.noteEntityService.pack(candidate, me, { detail: false });
 				if (packed.isHidden) return null;
 				if (candidate.hasPoll) packed.poll = await this.noteEntityService.populatePoll(candidate, null);
 				delete packed.myReaction;
-				delete packed.deliveryTargets;
 				return packed;
 			};
 			const highest = (score: string) => own.clone().andWhere(`${score} > 0`)

@@ -40,7 +40,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 		</div>
 	</div>
 
-
 	<div v-if="isRenote && note.renote == null" :class="$style.deleted">
 		{{ i18n.ts.deletedNote }}
 	</div>
@@ -57,7 +56,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<MkInstanceTicker v-if="showTicker" :host="appearNote.user.host" :instance="appearNote.user.instance"/>
 			<div style="container-type: inline-size;">
 				<p v-if="$appearNote.cw != null" :class="$style.cw">
-
 					<Mfm
 						v-if="$appearNote.cw != ''"
 						:text="$appearNote.cw"
@@ -139,12 +137,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 				</template>
 			</MkReactionsViewer>
 			<footer :class="$style.footer">
-
 				<button :class="$style.footerButton" class="_button" :disabled="appearNote.canReply === false" :title="appearNote.canReply === false ? i18n.ts._interactionPolicy.replyRestricted : undefined" @click.stop="reply()">
 					<i class="ti ti-arrow-back-up"></i>
 					<!-- kyunet: fix/note-capture-shared-state -->
 					<p v-if="$appearNote.repliesCount > 0" :class="$style.footerButtonCount">{{ number($appearNote.repliesCount) }}</p>
-
 				</button>
 				<button
 					v-if="recap || canRenote"
@@ -218,13 +214,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { inject, ref, useTemplateRef, provide, computed } from 'vue';
-import type { Ref } from 'vue';
 import * as Misskey from 'misskey-js';
+import { userPage } from '@@/js/user.js';
+import { notePage } from '@@/js/note.js';
+import type { Ref } from 'vue';
+import type { Keymap } from '@/utility/hotkey.js';
 import { useNote } from '@/composables/use-note.js';
 import { prefer } from '@/preferences.js';
 import { i18n } from '@/i18n.js';
-import { userPage } from '@@/js/user.js';
-import { notePage } from '@@/js/note.js';
 import { getNoteSummary } from '@/utility/get-note-summary.js';
 import { isEnabledUrlPreview } from '@/utility/url-preview.js';
 import { focusPrev, focusNext } from '@/utility/focus.js';
@@ -232,7 +229,6 @@ import number from '@/filters/number.js';
 import { DI } from '@/di.js';
 import * as os from '@/os.js';
 import { useRouter } from '@/router.js';
-import type { Keymap } from '@/utility/hotkey.js';
 
 // コンポーネント外部の依存関係
 import MkNoteSub from '@/components/MkNoteSub.vue';
@@ -272,7 +268,6 @@ const inChannel = inject(DI.inChannel, null);
 const currentClip = inject<Ref<Misskey.entities.Clip> | null>('currentClip', null);
 const currentAntenna = inject<Ref<Misskey.entities.Antenna | null> | null>('currentAntenna', null);
 
-
 // Template Refsの定義
 
 const rootEl = useTemplateRef('rootEl');
@@ -282,7 +277,6 @@ const renoteTime = useTemplateRef('renoteTime');
 const reactButton = useTemplateRef('reactButton');
 const clipButton = useTemplateRef('clipButton');
 const galleryEl = useTemplateRef('galleryEl');
-
 
 // コンポーサブルの呼び出し
 const {
@@ -348,12 +342,10 @@ provide(KYUNET_IMAGE_TRANSLATION_KEY, !props.mock && isKyunetImageTranslationAva
 
 const showSoftWordMutedWord = computed(() => prefer.s.showSoftWordMutedWord);
 
-
 function handleToggleReact() {
 	toggleReact((reaction) => {
 		if ($appearNote.myReaction === reaction) {
 			emit('removeReaction', reaction);
-
 		} else {
 			emit('reaction', reaction);
 			$appearNote.reactions[reaction] = 1;

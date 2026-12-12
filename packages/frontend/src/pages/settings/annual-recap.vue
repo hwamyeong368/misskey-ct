@@ -45,7 +45,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 			</section>
 			<div :class="$style.bottom">
 				<section v-if="stats.tag" :class="$style.tag"><h2>{{ labels.tag }}</h2><b ref="tag">#{{ stats.tag.name }}</b><p>{{ i18n.ts.notesCount }} · {{ stats.tag.count }}</p></section>
-				<section v-if="stats.reactions.length"><h2>{{ labels.reactions }}</h2>
+				<section v-if="stats.reactions.length">
+					<h2>{{ labels.reactions }}</h2>
 					<div v-for="(reaction, index) in stats.reactions" :key="reaction.name" :class="$style.rank">
 						<span>{{ index + 1 }}</span><MkReactionIcon :reaction="reaction.name"/><b>{{ reaction.count }}</b>
 					</div>
@@ -58,8 +59,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, useTemplateRef, watch } from 'vue';
-import type { entities } from 'misskey-js';
 import { host, lang } from '@@/js/config.js';
+import type { entities } from 'misskey-js';
 import { DI } from '@/di.js';
 import MkButton from '@/components/MkButton.vue';
 import MkNote from '@/components/MkNote.vue';

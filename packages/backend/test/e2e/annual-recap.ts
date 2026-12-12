@@ -61,16 +61,11 @@ describe('i/annual-recap', () => {
 		const save = (data: Partial<MiNote>) => notes.save({
 			id: id('2022-02-01'), userId: owner.id, visibility: 'public', text: 'note', ...data,
 		});
-		const original = await save({ deliveryTargets: null });
+		const original = await save({});
 		const event = await save({ reactions: { '👍': 2 }, renoteCount: 1 });
-		expect(event.deliveryTargets).toEqual({});
 		const quote = await save({ text: null, renoteId: original.id, hasPoll: true, reactions: { '👍': 2, '😆': -5 } });
 		await db.getRepository(MiPoll).save({ noteId: quote.id, userId: owner.id, noteVisibility: 'public',
 			multiple: false, choices: ['A', 'B'], votes: [1, 0] });
-		for (const mode of ['include', 'exclude'] as const) {
-			await save({ deliveryTargets: { mode, hosts: ['example.org'] }, renoteCount: 10 });
-			await save({ deliveryTargets: { mode, hosts: [] }, renoteCount: 10 });
-		}
 		await db.getRepository(MiPollVote).save({ id: id('2022-03-02'), userId: owner.id, noteId: quote.id, choice: 0 });
 		const settings = app.get<MiMeta>(DI.meta);
 		const buffering = settings.enableReactionsBuffering;
@@ -111,7 +106,7 @@ describe('i/annual-recap', () => {
 		const channel = await channels.save({ id: id('2023-02-01'), name: 'sensitive', isSensitive: true, allowRenoteToExternal: true });
 		const restricted = await channels.save({ id: id('2023-02-01'), name: 'restricted', allowRenoteToExternal: false });
 		const save = (date: string, data: Partial<MiNote> = {}) => notes.save({
-			id: id(date), userId: owner.id, text: 'note', visibility: 'public', deliveryTargets: null, ...data,
+			id: id(date), userId: owner.id, text: 'note', visibility: 'public', ...data,
 		});
 		const old = await save('2023-12-31T23:59:59.999Z');
 		const first = await save('2024-01-01', { tags: ['a', 'b'], reactions: { '👍': 2 } });

@@ -32,6 +32,7 @@ import { computed, inject, ref, watch } from 'vue';
 import * as Misskey from 'misskey-js';
 
 import { host } from '@@/js/config.js';
+import { useLowresTime } from '@@/js/use-lowres-time.js';
 import type { OpenOnRemoteOptions } from '@/utility/please-login.js';
 import { sum } from '@/utility/array.js';
 import { pleaseLogin } from '@/utility/please-login.js';
@@ -39,10 +40,7 @@ import * as os from '@/os.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import { i18n } from '@/i18n.js';
 import { mfmPlain } from '@/utility/mfm-plain.js';
-import { useLowresTime } from '@@/js/use-lowres-time.js';
 import { DI } from '@/di.js';
-
-
 
 const props = defineProps<{
 	noteId: string;
@@ -53,8 +51,6 @@ const props = defineProps<{
 	emojiUrls?: Record<string, string>;
 	author?: Misskey.entities.UserLite;
 }>();
-
-
 
 const recap = inject(DI.annualRecapCapture, false);
 const now = useLowresTime();

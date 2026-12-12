@@ -33,7 +33,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<div v-if="mock">
 			<time v-if="recap" :datetime="note.createdAt">{{ new Date(note.createdAt).toLocaleDateString(lang) }}</time>
 			<MkTime v-else :time="note.createdAt" colored/>
-
 		</div>
 		<MkA v-else :to="notePage(note)">
 			<MkTime :time="note.createdAt" colored/>
@@ -55,9 +54,9 @@ import { inject, defineAsyncComponent, computed } from 'vue';
 import * as Misskey from 'misskey-js';
 import { lang } from '@@/js/config.js';
 
-import { i18n } from '@/i18n.js';
 import { notePage } from '@@/js/note.js';
 import { userPage } from '@@/js/user.js';
+import { i18n } from '@/i18n.js';
 import { DI } from '@/di.js';
 import * as os from '@/os.js';
 

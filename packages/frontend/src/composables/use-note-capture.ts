@@ -261,7 +261,6 @@ export type ReactiveNoteData = {
 
 const noReaction = Symbol();
 
-
 // kyunet: fix/note-capture-shared-state
 // One state per note id, shared by every display of that note (timeline, renote, notification, deck columns).
 // Upstream kept a copy per display seeded from whatever the API returned at mount time, then applied the same
@@ -313,10 +312,8 @@ function createEntry(note: Misskey.entities.Note): CaptureEntry {
 		updatedAt: note.updatedAt,
 	});
 
-
 	// bscone: every display's note object of this id, so an edit reaches files/poll of each one
 	const notes = new Set<Misskey.entities.Note>([note]);
-
 
 	// 操作がダブっていないかどうかを簡易的に記録するためのMap
 	const reactionUserMap = new Map<Misskey.entities.User['id'], string | typeof noReaction>();
