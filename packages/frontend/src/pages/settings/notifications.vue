@@ -203,7 +203,7 @@ function onChangePushMutedNotificationType(type: typeof notificationTypes[number
 	if (!pushRegistrationInServer.value) return;
 
 	const mutedNotificationTypes = enabled
-		? pushMutedNotificationTypes.value.filter((x: typeof notificationTypes[number]) => x !== type)
+		? pushMutedNotificationTypes.value.filter(x => x !== type)
 		: [...pushMutedNotificationTypes.value, type];
 
 	os.apiWithDialog('sw/update-registration', {
