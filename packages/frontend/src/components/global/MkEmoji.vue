@@ -4,7 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<img v-if="shouldMute" :class="$style.root" src="/client-assets/unknown.png" :alt="props.emoji" decoding="async" @pointerenter="computeTitle" @click="onClick"/>
+<span v-if="shouldMute" :class="[$style.root, $style.muted]" role="img" :aria-label="props.emoji" @pointerenter="computeTitle" @click="onClick"></span>
 <img v-else-if="!useOsNativeEmojis" :class="$style.root" :src="url" :alt="props.emoji" decoding="async" @pointerenter="computeTitle" @click="onClick"/>
 <span v-else :alt="props.emoji" @pointerenter="computeTitle" @click="onClick">{{ colorizedNativeEmoji }}</span>
 </template>
@@ -132,5 +132,10 @@ function onClick(ev: PointerEvent) {
 .root {
 	height: 1.25em;
 	vertical-align: -0.25em;
+}
+
+.muted {
+	display: inline-block;
+	aspect-ratio: 1 / 1;
 }
 </style>
