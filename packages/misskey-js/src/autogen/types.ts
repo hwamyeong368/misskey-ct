@@ -29800,6 +29800,8 @@ export interface operations {
                 'application/json': {
                     /** @default false */
                     statusOnly?: boolean;
+                    /** @default false */
+                    includeFollowers?: boolean;
                 };
             };
         };
