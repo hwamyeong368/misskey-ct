@@ -11,12 +11,12 @@ import { computed, markRaw, onMounted, onUnmounted, ref, triggerRef } from 'vue'
 import type { MenuItem } from '@/types/menu.js';
 import type { WatermarkLayers, WatermarkPreset } from '@/utility/watermark/WatermarkRenderer.js';
 import type { ImageFrameParams, ImageFramePreset } from '@/utility/image-frame-renderer/ImageFrameRenderer.js';
+import type { Content } from '@/components/MkLightbox.item.vue';
 import { genId } from '@/utility/id.js';
 import { i18n } from '@/i18n.js';
 import { prefer } from '@/preferences.js';
 import { isWebpSupported } from '@/utility/isWebpSupported.js';
 import { uploadFile, UploadAbortedError } from '@/utility/drive.js';
-import type { Content } from '@/components/MkLightbox.item.vue';
 import * as os from '@/os.js';
 import { isPreviewable, getType } from '@/utility/lightbox.js';
 import { ensureSignin } from '@/i.js';
@@ -64,7 +64,19 @@ export type UploadAccount = {
 	id: string;
 	token?: string;
 	maxFileSizeMb: number;
+	// 업로드 계정이 "항상 민감으로 표시"를 강제 받는지. 지정하지 않으면 로그인 계정 기준으로 판정한다.
+	alwaysMarkNsfw?: boolean;
 };
+
+type NsfwForcedSource = {
+	alwaysMarkNsfw?: boolean | null;
+	policies: { alwaysMarkNsfw?: boolean };
+};
+
+// 계정 설정 또는 역할 정책 중 하나라도 켜져 있으면 민감 표시가 강제된다
+export function isAlwaysMarkNsfw(user: NsfwForcedSource): boolean {
+	return user.alwaysMarkNsfw === true || user.policies.alwaysMarkNsfw === true;
+}
 
 export type UploaderItem = {
 	id: string;
@@ -121,6 +133,8 @@ export function useUploader(options: {
 	folderId?: string | null;
 	multiple?: boolean;
 	features?: UploaderFeatures;
+	// 업로드 전 화면(스위치·민감 표시)이 기준으로 삼을 계정. 지정하지 않으면 로그인 계정이다.
+	getSensitiveAccount?: () => Pick<UploadAccount, 'alwaysMarkNsfw'>;
 } = {}) {
 	const $i = ensureSignin();
 
@@ -136,6 +150,19 @@ export function useUploader(options: {
 	});
 
 	const items = ref<UploaderItem[]>([]);
+
+	// 강제 여부는 항목에 굳히지 않고 표시·전송 시점마다 판정한다 (게시 계정을 바꾸면 따라가도록)
+	function isSensitiveForced(account?: Pick<UploadAccount, 'alwaysMarkNsfw'>): boolean {
+		return account?.alwaysMarkNsfw ?? isAlwaysMarkNsfw($i);
+	}
+
+	function isDisplaySensitiveForced(): boolean {
+		return isSensitiveForced(options.getSensitiveAccount?.());
+	}
+
+	function isItemSensitive(item: UploaderItem): boolean {
+		return isDisplaySensitiveForced() || (item.isSensitive ?? false);
+	}
 
 	function initializeFile(file: File) {
 		const id = genId();
@@ -159,6 +186,7 @@ export function useUploader(options: {
 			watermarkPreset,
 			watermarkLayers: watermarkPreset?.layers ?? null,
 			imageFrameParams: null,
+			isSensitive: false,
 			file: markRaw(file),
 			objectUrl,
 		});
@@ -226,9 +254,13 @@ export function useUploader(options: {
 				type: 'switch',
 				text: i18n.ts.sensitive,
 				icon: 'ti ti-eye-exclamation',
+				disabled: isDisplaySensitiveForced(),
 				ref: computed({
-					get: () => item.isSensitive ?? false,
-					set: (value) => item.isSensitive = value,
+					get: () => isItemSensitive(item),
+					set: (value) => {
+						if (isDisplaySensitiveForced()) return;
+						item.isSensitive = value;
+					},
 				}),
 			}, {
 				text: i18n.ts.describeFile,
@@ -320,7 +352,7 @@ export function useUploader(options: {
 							image: item.file,
 						}, {
 							ok: (file) => {
-									const newObjectUrl = createItemObjectUrl(item, file);
+								const newObjectUrl = createItemObjectUrl(item, file);
 								items.value.splice(items.value.indexOf(item), 1, {
 									...item,
 									file: markRaw(file),
@@ -499,17 +531,17 @@ export function useUploader(options: {
 					type: 'divider',
 				}, {
 					type: 'radioOption',
-					text: i18n.ts.low,
+					text: `${i18n.ts.low} (${i18n.ts._compression._quality.high}; ${i18n.ts._compression._size.large})`,
 					active: computed(() => item.compressionLevel === 1),
 					action: () => changeCompressionLevel(1),
 				}, {
 					type: 'radioOption',
-					text: i18n.ts.medium,
+					text: `${i18n.ts.medium} (${i18n.ts._compression._quality.medium}; ${i18n.ts._compression._size.medium})`,
 					active: computed(() => item.compressionLevel === 2),
 					action: () => changeCompressionLevel(2),
 				}, {
 					type: 'radioOption',
-					text: i18n.ts.high,
+					text: `${i18n.ts.high} (${i18n.ts._compression._quality.low}; ${i18n.ts._compression._size.small})`,
 					active: computed(() => item.compressionLevel === 3),
 					action: () => changeCompressionLevel(3),
 				}],
@@ -580,7 +612,7 @@ export function useUploader(options: {
 			maxFileSizeMb: account?.maxFileSizeMb,
 			name: getUploadName(item),
 			folderId: account?.token == null && options.folderId === undefined ? prefer.s.uploadFolder : options.folderId,
-			isSensitive: item.isSensitive ?? false,
+			isSensitive: isSensitiveForced(account) || (item.isSensitive ?? false),
 			caption: item.caption ?? null,
 			onProgress: (progress) => {
 				if (item.progress == null) {
@@ -732,6 +764,9 @@ export function useUploader(options: {
 			});
 		}
 
+		item.compressedSize = null;
+		item.suffix = '';
+
 		const compressionSettings = getCompressionSettings(item.compressionLevel);
 		const needsCompress = item.compressionLevel !== 0 && compressionSettings && IMAGE_EDITING_SUPPORTED_TYPES.includes(preprocessedFile.type) && !(await isAnimated(preprocessedFile));
 
@@ -755,9 +790,6 @@ export function useUploader(options: {
 			} catch (err) {
 				console.error('Failed to resize image', err);
 			}
-		} else {
-			item.compressedSize = null;
-			item.suffix = '';
 		}
 
 		imageBitmap.close();
@@ -851,6 +883,7 @@ export function useUploader(options: {
 		dispose,
 		upload,
 		getMenu,
+		isItemSensitive,
 		uploading: computed(() => items.value.some(item => item.uploading)),
 		readyForUpload: computed(() => items.value.length > 0 && items.value.some(item => item.uploaded == null) && !items.value.some(item => item.uploading || item.preprocessing)),
 		allItemsUploaded: computed(() => items.value.every(item => item.uploaded != null)),

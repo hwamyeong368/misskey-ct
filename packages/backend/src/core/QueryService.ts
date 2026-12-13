@@ -297,7 +297,6 @@ export class QueryService {
 					.orWhere('note.userId = :meId')
 				// または 自分宛て
 					.orWhere(':meIdAsList <@ note.visibleUserIds')
-					.orWhere(':meIdAsList <@ note.mentions')
 					.orWhere(new Brackets(qb => {
 						qb
 						// または フォロワー宛ての投稿であり、
@@ -307,7 +306,9 @@ export class QueryService {
 								// 自分がフォロワーである
 									.where(`note.userId IN (${ followingQuery.getQuery() })`)
 								// または 自分の投稿へのリプライ
-									.orWhere('note.replyUserId = :meId');
+									.orWhere('note.replyUserId = :meId')
+								// または 自分へのメンション (specified の場合はメンションされていても visibleUserIds に含まれていなければ見れない)
+									.orWhere(':meIdAsList <@ note.mentions');
 							}));
 					}));
 			}));
@@ -317,8 +318,8 @@ export class QueryService {
 	}
 
 	/** Apply current content visibility before searching or returning clip items. Requires the author's `user` join. */
-	public generateNoteContentVisibilityQuery(q: SelectQueryBuilder<any>, me: { id: MiUser['id'] } | null, authenticatedPublicExport = false): void {
-		if (me == null && !authenticatedPublicExport && this.meta.ugcVisibilityForVisitor === 'none') {
+	public generateNoteContentVisibilityQuery(q: SelectQueryBuilder<any>, me: { id: MiUser['id'] } | null): void {
+		if (me == null && this.meta.ugcVisibilityForVisitor === 'none') {
 			q.andWhere('1=0');
 			return;
 		}
@@ -337,7 +338,7 @@ export class QueryService {
 
 		if (me == null) {
 			q.andWhere('user.requireSigninToViewContents = FALSE').andWhere(visibleByAge).andWhere(publiclyVisible);
-			if (!authenticatedPublicExport && this.meta.ugcVisibilityForVisitor === 'local') q.andWhere('user.host IS NULL');
+			if (this.meta.ugcVisibilityForVisitor === 'local') q.andWhere('user.host IS NULL');
 			return;
 		}
 
