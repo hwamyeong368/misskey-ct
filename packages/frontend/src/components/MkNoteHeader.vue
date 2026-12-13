@@ -37,12 +37,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<MkA v-else :to="notePage(note)">
 			<MkTime :time="note.createdAt" colored/>
 		</MkA>
-		<span v-if="visibility !== 'public'" style="margin-left: 0.5em;" :title="i18n.ts._visibility[visibility]">
+		<span v-if="!recap && visibility !== 'public'" style="margin-left: 0.5em;" :title="i18n.ts._visibility[visibility]">
 			<i v-if="visibility === 'home'" class="ti ti-home"></i>
 			<i v-else-if="visibility === 'followers'" class="ti ti-lock"></i>
 			<i v-else-if="visibility === 'specified'" ref="specified" class="ti ti-mail"></i>
 		</span>
-		<span v-if="note.localOnly" style="margin-left: 0.5em;" :title="i18n.ts._visibility['disableFederation']"><i class="ti ti-rocket-off"></i></span>
+		<span v-if="!recap && note.localOnly" style="margin-left: 0.5em;" :title="i18n.ts._visibility['disableFederation']"><i class="ti ti-rocket-off"></i></span>
 		<span v-if="note.channel" style="margin-left: 0.5em;" :title="note.channel.name"><i class="ti ti-device-tv"></i></span>
 	</div>
 </header>
