@@ -17,6 +17,8 @@ export const page = (loader: AsyncComponentLoader) => defineAsyncComponent({
 	errorComponent: MkError,
 });
 
+const iAmCustomEmojiManager = $i != null && ($i.isAdmin === true || $i.policies.canManageCustomEmojis === true);
+
 function chatPage(...args: Parameters<typeof page>) {
 	return $i?.policies.chatAvailability !== 'unavailable' ? page(...args) : page(() => import('@/pages/not-found.vue'));
 }
@@ -385,6 +387,9 @@ export const ROUTE_DEF = [{
 }, {
 	path: '/custom-emojis-manager',
 	component: page(() => import('@/pages/custom-emojis-manager.vue')),
+}, {
+	path: '/custom-emojis-manager2',
+	component: iAmCustomEmojiManager ? page(() => import('@/pages/admin/custom-emojis-manager2.vue')) : page(() => import('@/pages/not-found.vue')),
 }, {
 	path: '/avatar-decorations',
 	name: 'avatarDecorations',
