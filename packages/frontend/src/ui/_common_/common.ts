@@ -35,6 +35,11 @@ function toolsMenuItems(): MenuItem[] {
 			to: '/custom-emojis-manager',
 			text: i18n.ts.manageCustomEmojis,
 			icon: 'ti ti-icons',
+		}, {
+			type: 'link',
+			to: '/custom-emojis-manager2',
+			text: i18n.ts.customEmojis + '(beta)',
+			icon: 'ti ti-icons',
 		});
 	}
 
