@@ -163,7 +163,7 @@ describe('i/annual-recap', () => {
 		await save('2021-03-03', { visibility: 'followers' });
 		try {
 			vi.setSystemTime(new Date('2021-12-10T00:00:00Z'));
-			const { stats } = await endpoint.exec({}, me, null, null);
+			const { stats } = await endpoint.exec({}, me, null, undefined);
 			expect(stats).toMatchObject({
 				notesCount: 2, activeDays: 2, longestStreak: 2, months: [0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 				mostRenoted: { id: first.id, text: 'note' },
@@ -184,7 +184,7 @@ describe('i/annual-recap', () => {
 		await db.getRepository(MiNoteReaction).save({ id: id('2021-03-02'), userId: me.id, noteId: target.id, reaction: '😆' });
 		try {
 			vi.setSystemTime(new Date('2021-12-10T00:00:00Z'));
-			const { stats } = await endpoint.exec({}, me, null, null);
+			const { stats } = await endpoint.exec({}, me, null, undefined);
 			expect(stats.reactions).toEqual([{ name: '😆', count: 1 }]);
 		} finally {
 			vi.useRealTimers();

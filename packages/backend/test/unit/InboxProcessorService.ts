@@ -70,6 +70,8 @@ describe('Inbox LD signature verification', () => {
 				activity: structuredClone(signedActivity),
 				signature: { keyId: `${relay}#main-key` },
 			},
+			attemptsMade: 0,
+			opts: {},
 		} as Job<InboxJobData>;
 	}
 
