@@ -156,7 +156,7 @@ describe('i/annual-recap', () => {
 		await db.getRepository(MiUser).update(account.id, { requireSigninToViewContents: true });
 		const me = await db.getRepository(MiUser).findOneByOrFail({ id: account.id }) as MiLocalUser;
 		const save = (date: string, data: Partial<MiNote> = {}) => db.getRepository(MiNote).save({
-			id: id(date), userId: me.id, text: 'note', visibility: 'public', deliveryTargets: null, ...data,
+			id: id(date), userId: me.id, text: 'note', visibility: 'public', ...data,
 		});
 		const first = await save('2021-03-01', { renoteCount: 1 });
 		await save('2021-03-02', { visibility: 'home' });
@@ -179,7 +179,7 @@ describe('i/annual-recap', () => {
 		await db.getRepository(MiUser).update(author.id, { requireSigninToViewContents: true });
 		const me = await db.getRepository(MiUser).findOneByOrFail({ id: account.id }) as MiLocalUser;
 		const target = await db.getRepository(MiNote).save({
-			id: id('2021-03-01'), userId: author.id, text: 'note', visibility: 'public', deliveryTargets: null,
+			id: id('2021-03-01'), userId: author.id, text: 'note', visibility: 'public',
 		});
 		await db.getRepository(MiNoteReaction).save({ id: id('2021-03-02'), userId: me.id, noteId: target.id, reaction: '😆' });
 		try {
