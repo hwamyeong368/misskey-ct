@@ -20,7 +20,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		@touchstart.passive="onTouchstart"
 		@touchmove="onTouchmove"
 		@touchcancel.passive="cancelPointerGesture"
-		@contextmenu="cancelPointerGesture"
+		@contextmenu="onContextMenu"
 		@wheel="onWheel"
 		@click="onClick"
 	>
@@ -74,9 +74,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 					>
 
 					<template v-if="activated">
+						<!-- PSKey uses this legacy PhotoSwipe hook for its native image download dialog. -->
 						<img
 							v-if="content.type === 'image'"
 							ref="imageEl"
+							class="pswp__img"
 							:class="[$style.content, { [$style.pixelatedZoom]: pixelatedZoom }]"
 							:src="content.url"
 							:alt="content.file?.comment ?? undefined"
@@ -840,6 +842,17 @@ const doubleTapDetector = makeDoubleTapDetector((ev) => {
 	}
 });
 
+function onContextMenu(ev: MouseEvent) {
+	cancelPointerGesture();
+
+	// PSKey listens for a contextmenu event on `.pswp__img` to offer its native download dialog.
+	// Gesture layers can become the event target, so forward the event to the image element.
+	if (props.content.type === 'image' && imageEl.value != null && ev.target !== imageEl.value) {
+		ev.preventDefault();
+		imageEl.value.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+	}
+}
+
 // これがないと例えばiOSで画像長押しでのコンテキストメニューを表示させた後にそれを閉じるとタッチ判定が残ったままになり不具合の原因になる
 function cancelPointerGesture() {
 	const wasVerticalSwiping = isVerticalSwiping;
@@ -1057,6 +1070,13 @@ function openMenu(ev: PointerEvent) {
 	}
 
 	menu.push({
+		type: 'a',
+		href: props.content.url,
+		target: '_blank',
+		text: i18n.ts.download,
+		icon: 'ti ti-download',
+		download: props.content.filename ?? '',
+	}, {
 		text: i18n.ts.hide,
 		icon: 'ti ti-eye-off',
 		action: () => {
@@ -1133,6 +1153,12 @@ defineExpose({
 
 .pixelatedZoom {
 	image-rendering: pixelated;
+}
+
+.pswp__img {
+	-webkit-touch-callout: default;
+	user-select: auto;
+	-webkit-user-select: auto;
 }
 
 .video {
