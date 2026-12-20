@@ -4,7 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<div :class="[$style.root, { [$style.inline]: inline, [$style.colored]: colored, [$style.mini]: mini, [$style.em]: em }]">
+<div :class="[$style.root, { [$style.inline]: inline, [$style.colored]: colored, [$style.mini]: mini, [$style.em]: em, [$style.compositor]: compositor }]">
 	<div :class="$style.container">
 		<svg :class="[$style.spinner, $style.bg]" viewBox="0 0 168 168" xmlns="http://www.w3.org/2000/svg">
 			<g transform="matrix(1.125,0,0,1.125,12,12)">
@@ -29,12 +29,15 @@ const props = withDefaults(defineProps<{
 	colored?: boolean;
 	mini?: boolean;
 	em?: boolean;
+	// Keep spinning while the main thread is blocked. The dash animation can't run off the main thread.
+	compositor?: boolean;
 }>(), {
 	static: false,
 	inline: false,
 	colored: true,
 	mini: false,
 	em: false,
+	compositor: false,
 });
 </script>
 
@@ -107,6 +110,23 @@ const props = withDefaults(defineProps<{
 
 	&.static {
 		animation-play-state: paused;
+	}
+}
+
+.compositor {
+	.container {
+		animation: spinner 1s linear infinite;
+		will-change: transform;
+	}
+
+	.spinner {
+		animation: none;
+	}
+
+	.path {
+		animation: none;
+		stroke-dasharray: 90, 150;
+		stroke-dashoffset: -35;
 	}
 }
 </style>
