@@ -200,7 +200,6 @@ export class HtmlTemplateService {
 			frontendEmbedViteFiles: this.frontendEmbedViteFiles,
 			frontendEmbedBootloaderJs: this.frontendEmbedBootloaderJs,
 			frontendEmbedBootloaderCss: this.frontendEmbedBootloaderCss,
-			customSplashText: this.meta.customSplashText,
 			customCssHash: this.customCss?.hash ?? null,
 		};
 	}
