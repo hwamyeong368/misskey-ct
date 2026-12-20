@@ -38,8 +38,8 @@ export class FileServerProxyHandler {
 		private imageProcessingService: ImageProcessingService,
 	) {}
 
-	public async handle(request: FastifyRequest<{ Params: { url: string }; Querystring: ProxyQuery }>, reply: FastifyReply) {
-		const url = 'url' in request.query ? request.query.url : 'https://' + request.params.url;
+	public async handle(request: FastifyRequest<{ Params: { 'url*'?: string; url?: string }; Querystring: ProxyQuery }>, reply: FastifyReply) {
+		const url = 'url' in request.query ? request.query.url : 'https://' + (request.params['url*'] ?? request.params.url);
 
 		if (typeof url !== 'string') {
 			reply.code(400);
@@ -95,12 +95,12 @@ export class FileServerProxyHandler {
 	 * 外部メディアプロキシにリダイレクトする
 	 */
 	private async redirectToExternalProxy(
-		request: FastifyRequest<{ Params: { url: string }; Querystring: ProxyQuery }>,
+		request: FastifyRequest<{ Params: { 'url*'?: string; url?: string }; Querystring: ProxyQuery }>,
 		reply: FastifyReply,
 	) {
 		reply.header('Cache-Control', 'public, max-age=259200'); // 3 days
 
-		const url = new URL(`${this.config.mediaProxy}/${request.params.url || ''}`);
+		const url = new URL(`${this.config.mediaProxy}/${request.params['url*'] ?? request.params.url ?? ''}`);
 
 		for (const [key, value] of Object.entries(request.query)) {
 			url.searchParams.append(key, value);
@@ -126,7 +126,7 @@ export class FileServerProxyHandler {
 	 */
 	private async processImage(
 		file: AvailableFile,
-		request: FastifyRequest<{ Params: { url: string }; Querystring: ProxyQuery }>,
+		request: FastifyRequest<{ Params: { 'url*'?: string; url?: string }; Querystring: ProxyQuery }>,
 		reply: FastifyReply,
 	): Promise<IImageStreamable> {
 		const query = request.query;
