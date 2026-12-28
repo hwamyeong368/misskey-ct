@@ -25,6 +25,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		:class="{ [$style.drawer]: type === 'drawer' }"
 		:showPinned="showPinned"
 		:pinnedEmojis="pinnedEmojis"
+		:pinnedEmojiGroups="pinnedEmojiGroups"
 		:asReactionPicker="asReactionPicker"
 		:targetNote="targetNote"
 		:asDrawer="type === 'drawer'"
@@ -46,7 +47,8 @@ const props = withDefaults(defineProps<{
 	manualShowing?: boolean | null;
 	anchorElement?: HTMLElement | null;
 	showPinned?: boolean;
-	pinnedEmojis?: string[],
+	pinnedEmojis?: string[];
+	pinnedEmojiGroups?: { name: string; emojis: string[] }[];
 	asReactionPicker?: boolean;
 	targetNote?: Misskey.entities.Note | null;
 	choseAndClose?: boolean;
@@ -54,6 +56,7 @@ const props = withDefaults(defineProps<{
 	manualShowing: null,
 	showPinned: true,
 	pinnedEmojis: undefined,
+	pinnedEmojiGroups: undefined,
 	asReactionPicker: false,
 	choseAndClose: true,
 });

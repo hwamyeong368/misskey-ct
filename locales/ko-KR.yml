@@ -1698,6 +1698,12 @@ _emojiPalette:
   enableSyncBetweenDevicesForPalettes: "팔레트의 디바이스 간 동기화를 활성화"
   paletteForMain: "메인으로 사용할 팔레트"
   paletteForReaction: "리액션으로 사용할 팔레트"
+  categories: "카테고리"
+  addCategory: "카테고리 추가"
+  categoryName: "카테고리 이름"
+  deleteCategory: "카테고리 삭제"
+  deleteCategoryConfirm: "카테고리 \"{x}\" 을(를) 삭제하시겠습니까? 안에 들어있는 이모지도 함께 제거됩니다."
+  noEmojisInCategory: "이 카테고리에 이모지가 없습니다."
 _settings:
   driveBanner: "드라이브 관리, 사용량 확인, 파일 업로드에 관한 설정을 합니다."
   pluginBanner: "플러그인을 사용하면 클라이언트 기능을 확장할 수 있습니다. 플러그인 설치와 개별적인 설정을 합니다."

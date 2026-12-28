@@ -1707,6 +1707,12 @@ _emojiPalette:
   enableSyncBetweenDevicesForPalettes: "パレットのデバイス間同期を有効にする"
   paletteForMain: "メインで使用するパレット"
   paletteForReaction: "リアクションで使用するパレット"
+  categories: "カテゴリー"
+  addCategory: "カテゴリーを追加"
+  categoryName: "カテゴリー名"
+  deleteCategory: "カテゴリーを削除"
+  deleteCategoryConfirm: "カテゴリー「{x}」を削除しますか？カテゴリー内の絵文字も削除されます。"
+  noEmojisInCategory: "このカテゴリーに絵文字がありません。"
 
 _settings:
   driveBanner: "ドライブの管理と設定、使用量の確認、ファイルをアップロードする際の設定を行えます。"

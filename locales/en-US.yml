@@ -1587,6 +1587,12 @@ _emojiPalette:
   enableSyncBetweenDevicesForPalettes: "Enable palette sync between devices"
   paletteForMain: "Main palette"
   paletteForReaction: "Reaction palette"
+  categories: "Categories"
+  addCategory: "Add category"
+  categoryName: "Category name"
+  deleteCategory: "Delete category"
+  deleteCategoryConfirm: "Are you sure you want to delete the category \"{x}\"? Emojis in this category will also be removed."
+  noEmojisInCategory: "No emojis in this category."
 _settings:
   driveBanner: "You can manage and configure the drive, check usage, and configure file upload settings."
   pluginBanner: "You can extend client features with plugins. You can install plugins, configure and manage individually."
