@@ -3760,3 +3760,12 @@ _annualRecap:
   reactions: "My top reactions"
   unavailable: "Available December 10–31 (UTC)."
   empty: "No activity to show this year."
+
+_globalEmojiPicker:
+  title: "Global emoji picker"
+  placeholder: ":emoji@host: or emoji URL"
+  hint: "Enter a custom emoji code (:name@host:) or a Misskey emoji URL."
+  insert: "Insert"
+  invalid: "Invalid emoji code or URL."
+  recent: "Recently used"
+  recentEmpty: "No recently used global emojis."

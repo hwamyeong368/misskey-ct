@@ -5,19 +5,30 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <div class="omfetrab" :class="['s' + size, 'w' + width, 'h' + height, { asDrawer, asWindow }]" :style="{ maxHeight: maxHeight ? maxHeight + 'px' : undefined }">
-	<input
-		ref="searchEl"
-		:value="q"
-		class="search"
-		data-prevent-emoji-insert
-		:class="{ filled: q != null && q != '' }"
-		:placeholder="i18n.ts.search"
-		type="search"
-		autocapitalize="off"
-		@input="input()"
-		@paste.stop="paste"
-		@keydown="onKeydown"
-	>
+	<div class="searchBar" :class="{ filled: q != null && q != '' }">
+		<input
+			ref="searchEl"
+			:value="q"
+			class="search"
+			data-prevent-emoji-insert
+			:placeholder="i18n.ts.search"
+			type="search"
+			autocapitalize="off"
+			@input="input()"
+			@paste.stop="paste"
+			@keydown="onKeydown"
+		>
+		<button
+			v-if="!asReactionPicker"
+			v-tooltip="i18n.ts._globalEmojiPicker.title"
+			class="_button globalEmojiButton"
+			type="button"
+			:aria-label="i18n.ts._globalEmojiPicker.title"
+			@click="openGlobalEmojiPicker($event)"
+		>
+			<i class="ti ti-world"></i>
+		</button>
+	</div>
 	<!-- FirefoxのTabフォーカスが想定外の挙動となるためtabindex="-1"を追加 https://github.com/misskey-dev/misskey/issues/10744 -->
 	<div ref="emojisEl" class="emojis" tabindex="-1">
 		<section class="result">
@@ -153,6 +164,7 @@ import type {
 } from '@@/js/emojilist.js';
 import XSection from '@/components/MkEmojiPicker.section.vue';
 import MkRippleEffect from '@/components/MkRippleEffect.vue';
+import MkGlobalEmojiPickerDialog from '@/components/MkGlobalEmojiPickerDialog.vue';
 import * as os from '@/os.js';
 import { isTouchUsing } from '@/utility/touch.js';
 import { deviceKind } from '@/utility/device-kind.js';
@@ -403,6 +415,9 @@ watch(q, () => {
 });
 
 function canReact(emoji: Misskey.entities.EmojiSimple | UnicodeEmojiDef | string): boolean {
+	if (props.asReactionPicker && typeof emoji === 'string' && emoji.startsWith(':') && emoji.includes('@')) {
+		return false;
+	}
 	return !props.targetNote || checkReactionPermissions($i!, props.targetNote, emoji);
 }
 
@@ -526,6 +541,15 @@ function done(query?: string): boolean | void {
 		chosen(searchResultUnicode.value[0]);
 		return true;
 	}
+}
+
+function openGlobalEmojiPicker(ev: PointerEvent) {
+	const { dispose } = os.popup(MkGlobalEmojiPickerDialog, {}, {
+		done: (code: string) => {
+			chosen(code, ev);
+		},
+		closed: () => dispose(),
+	});
 }
 
 function settings() {
@@ -692,17 +716,11 @@ defineExpose({
 		}
 	}
 
-	> .search {
-		width: 100%;
-		padding: 12px;
-		box-sizing: border-box;
-		font-size: 1em;
-		outline: none;
-		border: none;
-		background: transparent;
-		color: var(--MI_THEME-fg);
+	> .searchBar {
+		display: flex;
+		align-items: center;
 
-		&:not(:focus):not(.filled) {
+		&:not(:focus-within):not(.filled) {
 			margin-bottom: env(safe-area-inset-bottom, 0px);
 		}
 
@@ -710,6 +728,36 @@ defineExpose({
 			order: 1;
 			z-index: 2;
 			box-shadow: 0px -1px 0 0px var(--MI_THEME-divider);
+		}
+
+		> .search {
+			flex: 1;
+			min-width: 0;
+			padding: 12px;
+			box-sizing: border-box;
+			font-size: 1em;
+			outline: none;
+			border: none;
+			background: transparent;
+			color: var(--MI_THEME-fg);
+		}
+
+		> .globalEmojiButton {
+			flex-shrink: 0;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			width: 38px;
+			height: 38px;
+			margin-right: 4px;
+			border-radius: 6px;
+			color: var(--MI_THEME-fg);
+			opacity: 0.7;
+
+			&:hover {
+				opacity: 1;
+				color: var(--MI_THEME-accent);
+			}
 		}
 	}
 

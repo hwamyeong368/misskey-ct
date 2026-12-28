@@ -15947,4 +15947,34 @@ export interface Locale extends ILocale {
          */
         "includeFollowersWarning": string;
     };
+    "_globalEmojiPicker": {
+        /**
+         * グローバル絵文字ピッカー
+         */
+        "title": string;
+        /**
+         * :emoji@host: または絵文字URL
+         */
+        "placeholder": string;
+        /**
+         * 他のサーバーのカスタム絵文字コード（:name@host:）または絵文字URLを入力してください。
+         */
+        "hint": string;
+        /**
+         * 挿入
+         */
+        "insert": string;
+        /**
+         * 有効な絵文字コードまたはURLではありません。
+         */
+        "invalid": string;
+        /**
+         * 最近使った絵文字
+         */
+        "recent": string;
+        /**
+         * 最近使ったグローバル絵文字はありません。
+         */
+        "recentEmpty": string;
+    };
 }
