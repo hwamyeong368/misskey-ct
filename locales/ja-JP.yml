@@ -4244,3 +4244,12 @@ _annualRecap:
   empty: "今年の集計対象の活動はありません。"
   includeFollowers: "フォロワー限定ノートを含める"
   includeFollowersWarning: "オンにすると、共有画像にフォロワー限定ノートの内容が含まれる場合があります。"
+
+_globalEmojiPicker:
+  title: "グローバル絵文字ピッカー"
+  placeholder: ":emoji@host: または絵文字URL"
+  hint: "他のサーバーのカスタム絵文字コード（:name@host:）または絵文字URLを入力してください。"
+  insert: "挿入"
+  invalid: "有効な絵文字コードまたはURLではありません。"
+  recent: "最近使った絵文字"
+  recentEmpty: "最近使ったグローバル絵文字はありません。"

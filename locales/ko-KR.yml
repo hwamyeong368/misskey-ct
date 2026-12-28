@@ -4126,3 +4126,12 @@ _annualRecap:
   empty: "올해 집계할 활동이 없어요."
   includeFollowers: "팔로워 공개 노트 포함"
   includeFollowersWarning: "켜면 공유 이미지에 팔로워 공개 노트 내용이 함께 표시될 수 있어요."
+
+_globalEmojiPicker:
+  title: "전역 이모지 픽커"
+  placeholder: ":emoji@host: 또는 이모지 URL"
+  hint: "다른 서버의 커스텀 이모지 코드(:name@host:)나 이모지 URL을 입력하세요."
+  insert: "넣기"
+  invalid: "올바른 이모지 코드 또는 URL이 아닙니다."
+  recent: "최근 사용"
+  recentEmpty: "최근 사용한 전역 이모지가 없습니다."
