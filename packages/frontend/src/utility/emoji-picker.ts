@@ -16,6 +16,7 @@ import { prefer } from '@/preferences.js';
  */
 class EmojiPicker {
 	private emojisRef = ref<string[]>([]);
+	private groupsRef = ref<{ name: string; emojis: string[] }[]>([]);
 
 	constructor() {
 		// nop
@@ -23,7 +24,11 @@ class EmojiPicker {
 
 	public init() {
 		watch([prefer.r.emojiPaletteForMain, prefer.r.emojiPalettes], ([newId, newPalettes]) => {
-			this.emojisRef.value = newId == null ? newPalettes[0].emojis : newPalettes.find(palette => palette.id === newId)?.emojis ?? [];
+			const palette = newId == null ? newPalettes[0] : newPalettes.find(p => p.id === newId);
+			this.emojisRef.value = palette?.emojis ?? [];
+			this.groupsRef.value = (palette?.categories ?? [])
+				.filter(c => c.emojis.length > 0)
+				.map(c => ({ name: c.name, emojis: c.emojis }));
 		}, {
 			immediate: true,
 		});
@@ -40,6 +45,7 @@ class EmojiPicker {
 		const { dispose } = popup(MkEmojiPickerDialog, {
 			anchorElement: anchorRef,
 			pinnedEmojis: this.emojisRef,
+			pinnedEmojiGroups: this.groupsRef,
 			asReactionPicker: false,
 			choseAndClose: false,
 		}, {

@@ -19,6 +19,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 					:key="palette.id"
 					:palette="palette"
 					@updateEmojis="emojis => updatePaletteEmojis(palette.id, emojis)"
+					@updateCategories="categories => updatePaletteCategories(palette.id, categories)"
 					@updateName="name => updatePaletteName(palette.id, name)"
 					@del="delPalette(palette.id)"
 				/>
@@ -122,6 +123,7 @@ import { computed, ref, watch } from 'vue';
 import XPalette from './emoji-palette.palette.vue';
 import type { MkSelectItem } from '@/components/MkSelect.vue';
 import type { MkRadiosOption } from '@/components/MkRadios.vue';
+import type { EmojiPaletteCategory } from '@/preferences/def.js';
 import { genId } from '@/utility/id.js';
 import MkFeatureBanner from '@/components/MkFeatureBanner.vue';
 import MkRadios from '@/components/MkRadios.vue';
@@ -212,6 +214,19 @@ function updatePaletteEmojis(id: string, emojis: string[]) {
 			return {
 				...palette,
 				emojis,
+			};
+		} else {
+			return palette;
+		}
+	}));
+}
+
+function updatePaletteCategories(id: string, categories: EmojiPaletteCategory[]) {
+	prefer.commit('emojiPalettes', prefer.s.emojiPalettes.map(palette => {
+		if (palette.id === id) {
+			return {
+				...palette,
+				categories,
 			};
 		} else {
 			return palette;

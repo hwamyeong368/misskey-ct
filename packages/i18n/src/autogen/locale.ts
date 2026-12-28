@@ -6796,6 +6796,30 @@ export interface Locale extends ILocale {
          * リアクションで使用するパレット
          */
         "paletteForReaction": string;
+        /**
+         * カテゴリー
+         */
+        "categories": string;
+        /**
+         * カテゴリーを追加
+         */
+        "addCategory": string;
+        /**
+         * カテゴリー名
+         */
+        "categoryName": string;
+        /**
+         * カテゴリーを削除
+         */
+        "deleteCategory": string;
+        /**
+         * カテゴリー「{x}」を削除しますか？カテゴリー内の絵文字も削除されます。
+         */
+        "deleteCategoryConfirm": ParameterizedString<"x">;
+        /**
+         * このカテゴリーに絵文字がありません。
+         */
+        "noEmojisInCategory": string;
     };
     "_settings": {
         /**
@@ -15773,7 +15797,6 @@ export interface Locale extends ILocale {
          */
         "keepRunError": string;
     };
-
     /**
      * 外部サイトへのリンク警告 除外リスト
      */
@@ -15857,7 +15880,7 @@ export interface Locale extends ILocale {
          * 期間
          */
         "duration": string;
-
+    };
     "_annualRecap": {
         /**
          * 年間まとめ
@@ -15923,6 +15946,5 @@ export interface Locale extends ILocale {
          * オンにすると、共有画像にフォロワー限定ノートの内容が含まれる場合があります。
          */
         "includeFollowersWarning": string;
-
     };
 }

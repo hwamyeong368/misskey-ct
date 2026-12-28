@@ -68,6 +68,27 @@ SPDX-License-Identifier: AGPL-3.0-only
 				</div>
 			</section>
 
+			<template v-if="showPinned && pinnedGroupsDef.length > 0">
+				<section v-for="(group, i) in pinnedGroupsDef" :key="`${i}:${group.name}`">
+					<header class="_acrylic">{{ group.name }}</header>
+					<div class="body">
+						<button
+							v-for="emoji in group.emojis"
+							:key="getKey(emoji)"
+							:data-emoji="getKey(emoji)"
+							class="_button item"
+							:disabled="!canReact(emoji)"
+							tabindex="0"
+							@pointerenter="computeButtonTitle"
+							@click="chosen(emoji, $event)"
+						>
+							<MkCustomEmoji v-if="!emoji.hasOwnProperty('char')" class="emoji" :name="getKey(emoji)" :normal="true"/>
+							<MkEmoji v-else class="emoji" :emoji="getKey(emoji)" :normal="true"/>
+						</button>
+					</div>
+				</section>
+			</template>
+
 			<section>
 				<header class="_acrylic"><i class="ti ti-clock ti-fw"></i> {{ i18n.ts.recentUsed }}</header>
 				<div class="body">
@@ -149,6 +170,7 @@ const router = useRouter();
 const props = withDefaults(defineProps<{
 	showPinned?: boolean;
 	pinnedEmojis?: string[];
+	pinnedEmojiGroups?: { name: string; emojis: string[] }[];
 	maxHeight?: number;
 	asDrawer?: boolean;
 	asWindow?: boolean;
@@ -179,6 +201,14 @@ const recentlyUsedEmojisDef = computed(() => {
 });
 const pinnedEmojisDef = computed(() => {
 	return pinned.value?.map(getDef);
+});
+const pinnedGroupsDef = computed(() => {
+	return (props.pinnedEmojiGroups ?? [])
+		.filter(group => group.emojis.length > 0)
+		.map(group => ({
+			name: group.name,
+			emojis: group.emojis.map(getDef),
+		}));
 });
 
 const pinned = computed(() => props.pinnedEmojis);
@@ -436,7 +466,8 @@ function chosen(emoji: string | Misskey.entities.EmojiSimple | UnicodeEmojiDef, 
 	haptic();
 
 	// 最近使った絵文字更新
-	if (!pinned.value?.includes(key)) {
+	const isPinned = pinned.value?.includes(key) || props.pinnedEmojiGroups?.some(group => group.emojis.includes(key));
+	if (!isPinned) {
 		let recents = store.s.recentlyUsedEmojis;
 		recents = recents.filter((emoji) => emoji !== key);
 		recents.unshift(key);
