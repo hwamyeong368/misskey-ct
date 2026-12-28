@@ -24,6 +24,8 @@ import {
 	MiChannelMuting,
 	MiClip,
 	MiClipFavorite,
+	MiClipList,
+	MiClipListItem,
 	MiNoteCleanupRule,
 	MiNoteCleanupState,
 	MiClipNote,
@@ -438,6 +440,18 @@ const $clipFavoritesRepository: Provider = {
 	inject: [DI.db],
 };
 
+const $clipListsRepository: Provider = {
+	provide: DI.clipListsRepository,
+	useFactory: (db: DataSource) => db.getRepository(MiClipList).extend(miRepository as MiRepository<MiClipList>),
+	inject: [DI.db],
+};
+
+const $clipListItemsRepository: Provider = {
+	provide: DI.clipListItemsRepository,
+	useFactory: (db: DataSource) => db.getRepository(MiClipListItem).extend(miRepository as MiRepository<MiClipListItem>),
+	inject: [DI.db],
+};
+
 const $antennasRepository: Provider = {
 	provide: DI.antennasRepository,
 	useFactory: (db: DataSource) => db.getRepository(MiAntenna).extend(miRepository as MiRepository<MiAntenna>),
@@ -695,6 +709,8 @@ const $reversiGamesRepository: Provider = {
 		$noteCleanupStatesRepository,
 		$clipNotesRepository,
 		$clipFavoritesRepository,
+		$clipListsRepository,
+		$clipListItemsRepository,
 		$antennasRepository,
 		$promoNotesRepository,
 		$promoReadsRepository,
@@ -786,6 +802,8 @@ const $reversiGamesRepository: Provider = {
 		$noteCleanupStatesRepository,
 		$clipNotesRepository,
 		$clipFavoritesRepository,
+		$clipListsRepository,
+		$clipListItemsRepository,
 		$antennasRepository,
 		$promoNotesRepository,
 		$promoReadsRepository,

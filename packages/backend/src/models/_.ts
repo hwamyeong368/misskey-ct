@@ -38,6 +38,8 @@ import { MiChatRoomRosterState } from '@/models/ChatRoomRosterState.js';
 import { MiChatRoomHistoryState } from '@/models/ChatRoomHistoryState.js';
 import { MiClip } from '@/models/Clip.js';
 import { MiClipFavorite } from '@/models/ClipFavorite.js';
+import { MiClipList } from '@/models/ClipList.js';
+import { MiClipListItem } from '@/models/ClipListItem.js';
 import { MiNoteCleanupRule, MiNoteCleanupState } from '@/models/NoteCleanupRule.js';
 import { MiClipNote } from '@/models/ClipNote.js';
 import { MiDriveFile } from '@/models/DriveFile.js';
@@ -153,6 +155,8 @@ export {
 	MiNoteCleanupState,
 	MiClipNote,
 	MiClipFavorite,
+	MiClipList,
+	MiClipListItem,
 	MiDriveFile,
 	MiDriveFolder,
 	MiEmoji,
@@ -245,6 +249,8 @@ export type ChannelMutingRepository = Repository<MiChannelMuting> & MiRepository
 export type ClipsRepository = Repository<MiClip> & MiRepository<MiClip>;
 export type ClipNotesRepository = Repository<MiClipNote> & MiRepository<MiClipNote>;
 export type ClipFavoritesRepository = Repository<MiClipFavorite> & MiRepository<MiClipFavorite>;
+export type ClipListsRepository = Repository<MiClipList> & MiRepository<MiClipList>;
+export type ClipListItemsRepository = Repository<MiClipListItem> & MiRepository<MiClipListItem>;
 export type DriveFilesRepository = Repository<MiDriveFile> & MiRepository<MiDriveFile>;
 export type DriveFoldersRepository = Repository<MiDriveFolder> & MiRepository<MiDriveFolder>;
 export type EmojisRepository = Repository<MiEmoji> & MiRepository<MiEmoji>;

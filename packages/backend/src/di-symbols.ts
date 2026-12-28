@@ -70,6 +70,8 @@ export const DI = {
 	noteCleanupStatesRepository: Symbol('noteCleanupStatesRepository'),
 	clipNotesRepository: Symbol('clipNotesRepository'),
 	clipFavoritesRepository: Symbol('clipFavoritesRepository'),
+	clipListsRepository: Symbol('clipListsRepository'),
+	clipListItemsRepository: Symbol('clipListItemsRepository'),
 	antennasRepository: Symbol('antennasRepository'),
 	promoNotesRepository: Symbol('promoNotesRepository'),
 	promoReadsRepository: Symbol('promoReadsRepository'),

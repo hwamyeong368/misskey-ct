@@ -29,6 +29,8 @@ import { MiClip } from '@/models/Clip.js';
 import { MiNoteCleanupRule, MiNoteCleanupState } from '@/models/NoteCleanupRule.js';
 import { MiClipNote } from '@/models/ClipNote.js';
 import { MiClipFavorite } from '@/models/ClipFavorite.js';
+import { MiClipList } from '@/models/ClipList.js';
+import { MiClipListItem } from '@/models/ClipListItem.js';
 import { MiDriveFile } from '@/models/DriveFile.js';
 import { MiDriveFolder } from '@/models/DriveFolder.js';
 import { MiEmoji } from '@/models/Emoji.js';
@@ -249,6 +251,8 @@ export const entities = [
 	MiNoteCleanupState,
 	MiClipNote,
 	MiClipFavorite,
+	MiClipList,
+	MiClipListItem,
 	MiAntenna,
 	MiPromoNote,
 	MiPromoRead,
