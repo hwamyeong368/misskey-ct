@@ -3457,6 +3457,18 @@ _clientPerformanceIssueTip:
   makeSureDisabledAddons_description: "Some extensions may interfere with client behavior and affect performance. Please disable your browser extensions and see if this improves the situation."
 _clip:
   tip: "Clip is a feature that allows you to organize your notes."
+_clipList:
+  title: "Clip list"
+  tab: "Lists"
+  createNew: "Create new list"
+  clipsCount: "{n} clips"
+  addClip: "Add clip"
+  removeClip: "Remove from list"
+  removeClipConfirm: "Are you sure you want to remove \"{x}\" from this list?"
+  noClipsToAdd: "There are no clips available to add."
+  empty: "There are no clips in this list."
+  moveUp: "Move up"
+  moveDown: "Move down"
 _userLists:
   tip: "Lists can contain any user you specify when creating, the created list can then be displayed as a timeline showing only the specified users."
 watermark: "Watermark"

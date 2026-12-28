@@ -3692,6 +3692,18 @@ _clientPerformanceIssueTip:
   makeSureDisabledAddons_description: "일부 확장 기능은 클라이언트의 동작에 간섭해 성능에 영향을 미칠 수 있습니다. 브라우저의 확장 기능을 비활성화해 개선할지 확인해주십시오."
 _clip:
   tip: "클립은 노트를 정리할 수 있는 기능입니다."
+_clipList:
+  title: "클립 목록"
+  tab: "목록"
+  createNew: "새 목록 만들기"
+  clipsCount: "클립 {n}개"
+  addClip: "클립 추가"
+  removeClip: "목록에서 제거"
+  removeClipConfirm: "\"{x}\" 을(를) 목록에서 제거하시겠습니까?"
+  noClipsToAdd: "추가할 수 있는 클립이 없습니다."
+  empty: "목록에 클립이 없습니다."
+  moveUp: "위로 이동"
+  moveDown: "아래로 이동"
 _userLists:
   tip: "임의의 유저가 포함된 리스트를 작성할 수 있습니다. 작성한 리스트는 타임라인으로 표시가 가능합니다."
 watermark: "워터마크"

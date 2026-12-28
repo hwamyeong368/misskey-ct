@@ -3804,6 +3804,19 @@ _clientPerformanceIssueTip:
 _clip:
   tip: "クリップは、ノートをまとめることができる機能です。"
 
+_clipList:
+  title: "クリップリスト"
+  tab: "リスト"
+  createNew: "新しいリストを作成"
+  clipsCount: "{n}件のクリップ"
+  addClip: "クリップを追加"
+  removeClip: "リストから削除"
+  removeClipConfirm: "「{x}」をリストから削除しますか？"
+  noClipsToAdd: "追加できるクリップがありません。"
+  empty: "このリストにクリップはありません。"
+  moveUp: "上に移動"
+  moveDown: "下に移動"
+
 _userLists:
   tip: "任意のユーザーが含まれるリストを作成できます。作成したリストはタイムラインとして表示可能です。"
 

@@ -14277,6 +14277,52 @@ export interface Locale extends ILocale {
          */
         "tip": string;
     };
+    "_clipList": {
+        /**
+         * クリップリスト
+         */
+        "title": string;
+        /**
+         * リスト
+         */
+        "tab": string;
+        /**
+         * 新しいリストを作成
+         */
+        "createNew": string;
+        /**
+         * {n}件のクリップ
+         */
+        "clipsCount": ParameterizedString<"n">;
+        /**
+         * クリップを追加
+         */
+        "addClip": string;
+        /**
+         * リストから削除
+         */
+        "removeClip": string;
+        /**
+         * 「{x}」をリストから削除しますか？
+         */
+        "removeClipConfirm": ParameterizedString<"x">;
+        /**
+         * 追加できるクリップがありません。
+         */
+        "noClipsToAdd": string;
+        /**
+         * このリストにクリップはありません。
+         */
+        "empty": string;
+        /**
+         * 上に移動
+         */
+        "moveUp": string;
+        /**
+         * 下に移動
+         */
+        "moveDown": string;
+    };
     "_userLists": {
         /**
          * 任意のユーザーが含まれるリストを作成できます。作成したリストはタイムラインとして表示可能です。
