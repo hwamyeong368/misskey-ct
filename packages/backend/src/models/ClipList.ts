@@ -8,7 +8,6 @@ import { id } from './util/id.js';
 import { MiUser } from './User.js';
 
 @Entity('clip_list')
-@Index(['userId'])
 export class MiClipList {
 	@PrimaryColumn(id())
 	public id: string;
