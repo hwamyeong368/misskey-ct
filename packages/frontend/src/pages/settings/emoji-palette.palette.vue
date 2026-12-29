@@ -112,6 +112,7 @@ import MkEmoji from '@/components/global/MkEmoji.vue';
 import MkFolder from '@/components/MkFolder.vue';
 import MkDraggable from '@/components/MkDraggable.vue';
 import { copyToClipboard } from '@/utility/copy-to-clipboard.js';
+import { formatGlobalEmojiCode, parseGlobalEmojiList } from '@/utility/global-emoji.js';
 
 const props = defineProps<{
 	palette: EmojiPalette;
@@ -176,10 +177,39 @@ function copy() {
 	copyToClipboard(emojis.value.join(' '));
 }
 
-function paste() {
-	// TODO: validate
-	navigator.clipboard.readText().then(text => {
-		emojis.value = text.split(' ');
+function appendParsedEmojis(target: string[], input: string): { added: number; ignored: number } {
+	const { emojis: parsedEmojis, invalid } = parseGlobalEmojiList(input);
+	const existing = new Set(target);
+	let added = 0;
+	let ignored = invalid.length;
+
+	for (const item of parsedEmojis) {
+		const code = formatGlobalEmojiCode(item);
+		if (existing.has(code)) {
+			ignored++;
+			continue;
+		}
+		existing.add(code);
+		target.push(code);
+		added++;
+	}
+
+	return { added, ignored };
+}
+
+async function paste() {
+	let text: string;
+	try {
+		text = await navigator.clipboard.readText();
+	} catch {
+		return;
+	}
+	if (text.trim() === '') return;
+
+	const { added, ignored } = appendParsedEmojis(emojis.value, text);
+	await os.alert({
+		type: added > 0 ? 'success' : 'warning',
+		text: i18n.tsx._globalEmojiPicker.bulkResult({ added, ignored }),
 	});
 }
 
@@ -239,6 +269,10 @@ function pickForCategory(categoryId: string, ev: PointerEvent) {
 
 function openCategoryMenu(category: EmojiPaletteCategory, ev: PointerEvent) {
 	os.popupMenu([{
+		text: i18n.ts._emojiPalette.pasteBulk,
+		icon: 'ti ti-clipboard',
+		action: () => pasteBulkForCategory(category),
+	}, {
 		text: i18n.ts.rename,
 		icon: 'ti ti-pencil',
 		action: () => renameCategory(category),
@@ -248,6 +282,29 @@ function openCategoryMenu(category: EmojiPaletteCategory, ev: PointerEvent) {
 		danger: true,
 		action: () => deleteCategory(category),
 	}], getHTMLElement(ev));
+}
+
+async function pasteBulkForCategory(category: EmojiPaletteCategory) {
+	const { canceled, result } = await os.form(i18n.ts._emojiPalette.pasteBulk, {
+		emojis: {
+			type: 'string',
+			multiline: true,
+			required: true,
+			default: '',
+			label: i18n.ts._globalEmojiPicker.placeholder,
+			description: i18n.ts._globalEmojiPicker.bulkHint,
+		},
+	});
+	if (canceled || result == null) return;
+
+	const target = categories.value.find(c => c.id === category.id);
+	if (!target) return;
+
+	const { added, ignored } = appendParsedEmojis(target.emojis, result.emojis);
+	await os.alert({
+		type: added > 0 ? 'success' : 'warning',
+		text: i18n.tsx._globalEmojiPicker.bulkResult({ added, ignored }),
+	});
 }
 
 async function renameCategory(category: EmojiPaletteCategory) {

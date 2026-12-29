@@ -1704,6 +1704,7 @@ _emojiPalette:
   deleteCategory: "카테고리 삭제"
   deleteCategoryConfirm: "카테고리 \"{x}\" 을(를) 삭제하시겠습니까? 안에 들어있는 이모지도 함께 제거됩니다."
   noEmojisInCategory: "이 카테고리에 이모지가 없습니다."
+  pasteBulk: "일괄 붙여넣기"
 _settings:
   driveBanner: "드라이브 관리, 사용량 확인, 파일 업로드에 관한 설정을 합니다."
   pluginBanner: "플러그인을 사용하면 클라이언트 기능을 확장할 수 있습니다. 플러그인 설치와 개별적인 설정을 합니다."
@@ -4135,3 +4136,6 @@ _globalEmojiPicker:
   invalid: "올바른 이모지 코드 또는 URL이 아닙니다."
   recent: "최근 사용"
   recentEmpty: "최근 사용한 전역 이모지가 없습니다."
+  bulkHint: "다른 서버의 커스텀 이모지 코드(:name@host:)나 이모지 URL을 입력하세요. 공백, 쉼표, 줄바꿈으로 여러 개를 한 번에 입력할 수 있습니다."
+  bulkInvalid: "잘못된 항목 {n}개가 무시됩니다."
+  bulkResult: "추가 {added}개, 무시 {ignored}개"

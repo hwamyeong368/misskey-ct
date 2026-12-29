@@ -23,28 +23,45 @@ SPDX-License-Identifier: AGPL-3.0-only
 		</div>
 
 		<div class="_gaps_s">
-			<MkInput
+			<MkTextarea
 				v-model="inputText"
 				autofocus
 				:placeholder="i18n.ts._globalEmojiPicker.placeholder"
 				:spellcheck="false"
-				autocapitalize="off"
 				@keydown="onInputKeydown"
 			>
-				<template #prefix><i class="ti ti-link"></i></template>
-				<template #caption>{{ i18n.ts._globalEmojiPicker.hint }}</template>
-			</MkInput>
+				<template #caption>{{ i18n.ts._globalEmojiPicker.bulkHint }}</template>
+			</MkTextarea>
 
-			<div v-if="parsed != null" :class="$style.preview">
+			<div v-if="singleEmoji != null" :class="$style.preview">
 				<MkCustomEmoji
-					:key="formattedCode ?? ''"
+					:key="singleFormattedCode ?? ''"
 					:class="$style.previewEmoji"
-					:name="parsed.name"
-					:host="parsed.host"
+					:name="singleEmoji.name"
+					:host="singleEmoji.host"
 				/>
-				<span class="_monospace" :class="$style.previewCode">{{ formattedCode }}</span>
+				<span class="_monospace" :class="$style.previewCode">{{ singleFormattedCode }}</span>
 			</div>
-			<div v-else-if="hasInput" :class="$style.error">
+			<div v-else-if="isMultiToken && parsedList.emojis.length > 0" :class="$style.previewList">
+				<div
+					v-for="item in parsedList.emojis"
+					:key="formatGlobalEmojiCode(item)"
+					:class="$style.previewListItem"
+				>
+					<MkCustomEmoji
+						:class="$style.previewListEmoji"
+						:name="item.name"
+						:host="item.host"
+						:normal="true"
+					/>
+					<span class="_monospace" :class="$style.previewCode">{{ formatGlobalEmojiCode(item) }}</span>
+				</div>
+			</div>
+			<div v-if="isMultiToken && parsedList.invalid.length > 0" :class="parsedList.emojis.length > 0 ? $style.warning : $style.error">
+				<i class="ti ti-alert-circle"></i>
+				<span>{{ i18n.tsx._globalEmojiPicker.bulkInvalid({ n: parsedList.invalid.length }) }}</span>
+			</div>
+			<div v-else-if="hasInput && parsedList.emojis.length === 0" :class="$style.error">
 				<i class="ti ti-alert-circle"></i>
 				<span>{{ i18n.ts._globalEmojiPicker.invalid }}</span>
 			</div>
@@ -52,7 +69,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 		<div :class="$style.buttons">
 			<MkButton inline rounded @click="closeDialog">{{ i18n.ts.cancel }}</MkButton>
-			<MkButton inline primary rounded :disabled="parsed == null" @click="submit">{{ i18n.ts._globalEmojiPicker.insert }}</MkButton>
+			<MkButton inline primary rounded :disabled="!canSubmit" @click="submit">{{ i18n.ts._globalEmojiPicker.insert }}</MkButton>
 		</div>
 
 		<div :class="$style.recentSection">
@@ -86,14 +103,15 @@ SPDX-License-Identifier: AGPL-3.0-only
 <script lang="ts" setup>
 import { computed, ref, useTemplateRef } from 'vue';
 import MkModal from '@/components/MkModal.vue';
-import MkInput from '@/components/MkInput.vue';
+import MkTextarea from '@/components/MkTextarea.vue';
 import MkButton from '@/components/MkButton.vue';
 import { i18n } from '@/i18n.js';
 import {
 	formatGlobalEmojiCode,
 	loadRecentGlobalEmojis,
-	parseGlobalEmoji,
+	parseGlobalEmojiList,
 	saveRecentGlobalEmoji,
+	saveRecentGlobalEmojis,
 } from '@/utility/global-emoji.js';
 import type { GlobalEmoji } from '@/utility/global-emoji.js';
 
@@ -106,9 +124,13 @@ const modal = useTemplateRef('modal');
 const inputText = ref('');
 const recentEmojis = ref<GlobalEmoji[]>(loadRecentGlobalEmojis());
 
-const parsed = computed(() => parseGlobalEmoji(inputText.value));
+const tokens = computed(() => inputText.value.split(/[\s,]+/).filter(token => token !== ''));
+const parsedList = computed(() => parseGlobalEmojiList(inputText.value));
 const hasInput = computed(() => inputText.value.trim() !== '');
-const formattedCode = computed(() => parsed.value != null ? formatGlobalEmojiCode(parsed.value) : null);
+const isMultiToken = computed(() => tokens.value.length > 1);
+const singleEmoji = computed(() => !isMultiToken.value && parsedList.value.emojis.length === 1 ? parsedList.value.emojis[0] : null);
+const singleFormattedCode = computed(() => singleEmoji.value != null ? formatGlobalEmojiCode(singleEmoji.value) : null);
+const canSubmit = computed(() => parsedList.value.emojis.length > 0);
 
 function closeDialog() {
 	modal.value?.close();
@@ -121,12 +143,26 @@ function selectEmoji(emoji: GlobalEmoji) {
 }
 
 function submit() {
-	if (parsed.value == null) return;
-	selectEmoji(parsed.value);
+	const emojis = parsedList.value.emojis;
+	if (emojis.length === 0) return;
+	recentEmojis.value = saveRecentGlobalEmojis(emojis);
+	emit('done', emojis.map(formatGlobalEmojiCode).join(' '));
+	modal.value?.close();
 }
 
 function onInputKeydown(ev: KeyboardEvent) {
-	if (ev.key === 'Enter' && parsed.value != null) {
+	if (ev.key !== 'Enter') return;
+
+	if (ev.ctrlKey || ev.metaKey) {
+		ev.preventDefault();
+		ev.stopPropagation();
+		if (canSubmit.value) {
+			submit();
+		}
+		return;
+	}
+
+	if (!ev.shiftKey && !ev.altKey && !inputText.value.includes('\n') && canSubmit.value && parsedList.value.invalid.length === 0) {
 		ev.preventDefault();
 		ev.stopPropagation();
 		submit();
@@ -202,6 +238,29 @@ function onInputKeydown(ev: KeyboardEvent) {
 	height: 32px;
 }
 
+.previewList {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	max-height: 160px;
+	overflow-y: auto;
+	padding: 8px 10px;
+	border-radius: var(--MI-radius);
+	background: var(--MI_THEME-buttonBg);
+	box-sizing: border-box;
+}
+
+.previewListItem {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.previewListEmoji {
+	flex-shrink: 0;
+}
+
 .previewCode {
 	min-width: 0;
 	overflow: hidden;
@@ -209,6 +268,14 @@ function onInputKeydown(ev: KeyboardEvent) {
 	white-space: nowrap;
 	font-size: 0.9em;
 	opacity: 0.85;
+}
+
+.warning {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 0.85em;
+	color: var(--MI_THEME-warn);
 }
 
 .error {
