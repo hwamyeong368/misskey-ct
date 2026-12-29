@@ -1593,6 +1593,7 @@ _emojiPalette:
   deleteCategory: "Delete category"
   deleteCategoryConfirm: "Are you sure you want to delete the category \"{x}\"? Emojis in this category will also be removed."
   noEmojisInCategory: "No emojis in this category."
+  pasteBulk: "Bulk paste"
 _settings:
   driveBanner: "You can manage and configure the drive, check usage, and configure file upload settings."
   pluginBanner: "You can extend client features with plugins. You can install plugins, configure and manage individually."
@@ -3769,3 +3770,6 @@ _globalEmojiPicker:
   invalid: "Invalid emoji code or URL."
   recent: "Recently used"
   recentEmpty: "No recently used global emojis."
+  bulkHint: "Enter custom emoji codes (:name@host:) or Misskey emoji URLs. Separate multiple items with spaces, commas, or newlines."
+  bulkInvalid: "{n} invalid item(s) will be ignored."
+  bulkResult: "Added {added}, ignored {ignored}."

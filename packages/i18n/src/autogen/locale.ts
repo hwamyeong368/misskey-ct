@@ -6820,6 +6820,10 @@ export interface Locale extends ILocale {
          * このカテゴリーに絵文字がありません。
          */
         "noEmojisInCategory": string;
+        /**
+         * 一括貼り付け
+         */
+        "pasteBulk": string;
     };
     "_settings": {
         /**
@@ -15976,5 +15980,17 @@ export interface Locale extends ILocale {
          * 最近使ったグローバル絵文字はありません。
          */
         "recentEmpty": string;
+        /**
+         * 他のサーバーのカスタム絵文字コード（:name@host:）または絵文字URLを入力してください。空白・カンマ・改行で複数まとめて入力できます。
+         */
+        "bulkHint": string;
+        /**
+         * 無効な項目が{n}件無視されます。
+         */
+        "bulkInvalid": ParameterizedString<"n">;
+        /**
+         * {added}件追加、{ignored}件無視しました。
+         */
+        "bulkResult": ParameterizedString<"added" | "ignored">;
     };
 }

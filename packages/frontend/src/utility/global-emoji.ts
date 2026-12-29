@@ -105,6 +105,30 @@ export function formatGlobalEmojiCode(emoji: GlobalEmoji): string {
 	return emoji.host != null ? `:${emoji.name}@${emoji.host}:` : `:${emoji.name}:`;
 }
 
+export function parseGlobalEmojiList(input: string): { emojis: GlobalEmoji[]; invalid: string[] } {
+	const tokens = input
+		.split(/[\s,]+/)
+		.filter(token => token !== '');
+
+	const emojis: GlobalEmoji[] = [];
+	const invalid: string[] = [];
+	const seen = new Set<string>();
+
+	for (const token of tokens) {
+		const parsed = parseGlobalEmoji(token);
+		if (parsed == null) {
+			invalid.push(token);
+			continue;
+		}
+		const code = formatGlobalEmojiCode(parsed);
+		if (seen.has(code)) continue;
+		seen.add(code);
+		emojis.push(parsed);
+	}
+
+	return { emojis, invalid };
+}
+
 export function loadRecentGlobalEmojis(): GlobalEmoji[] {
 	try {
 		const raw = window.localStorage.getItem(GLOBAL_EMOJI_RECENT_STORAGE_KEY);
@@ -132,14 +156,29 @@ export function loadRecentGlobalEmojis(): GlobalEmoji[] {
 }
 
 export function saveRecentGlobalEmoji(emoji: GlobalEmoji): GlobalEmoji[] {
-	const normalized: GlobalEmoji = {
-		name: emoji.name,
-		host: emoji.host != null ? normalizeHost(emoji.host) : null,
-	};
+	return saveRecentGlobalEmojis([emoji]);
+}
+
+export function saveRecentGlobalEmojis(emojis: GlobalEmoji[]): GlobalEmoji[] {
+	if (emojis.length === 0) return loadRecentGlobalEmojis();
+
+	const normalizedList: GlobalEmoji[] = [];
+	const seen = new Set<string>();
+	for (const emoji of emojis) {
+		const normalized: GlobalEmoji = {
+			name: emoji.name,
+			host: emoji.host != null ? normalizeHost(emoji.host) : null,
+		};
+		const code = formatGlobalEmojiCode(normalized);
+		if (seen.has(code)) continue;
+		seen.add(code);
+		normalizedList.push(normalized);
+	}
+
 	const current = loadRecentGlobalEmojis();
 	const next = [
-		normalized,
-		...current.filter(item => !(item.name === normalized.name && item.host === normalized.host)),
+		...normalizedList,
+		...current.filter(item => !seen.has(formatGlobalEmojiCode(item))),
 	].slice(0, MAX_RECENT_GLOBAL_EMOJIS);
 
 	try {

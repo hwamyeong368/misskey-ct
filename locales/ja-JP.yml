@@ -1713,6 +1713,7 @@ _emojiPalette:
   deleteCategory: "カテゴリーを削除"
   deleteCategoryConfirm: "カテゴリー「{x}」を削除しますか？カテゴリー内の絵文字も削除されます。"
   noEmojisInCategory: "このカテゴリーに絵文字がありません。"
+  pasteBulk: "一括貼り付け"
 
 _settings:
   driveBanner: "ドライブの管理と設定、使用量の確認、ファイルをアップロードする際の設定を行えます。"
@@ -4253,3 +4254,6 @@ _globalEmojiPicker:
   invalid: "有効な絵文字コードまたはURLではありません。"
   recent: "最近使った絵文字"
   recentEmpty: "最近使ったグローバル絵文字はありません。"
+  bulkHint: "他のサーバーのカスタム絵文字コード（:name@host:）または絵文字URLを入力してください。空白・カンマ・改行で複数まとめて入力できます。"
+  bulkInvalid: "無効な項目が{n}件無視されます。"
+  bulkResult: "{added}件追加、{ignored}件無視しました。"
