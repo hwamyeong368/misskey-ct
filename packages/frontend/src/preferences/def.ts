@@ -238,7 +238,7 @@ export const PREF_DEF = definePreferences({
 		default: false,
 	},
 	enableQuickAddMfmFunction: {
-		default: false,
+		default: true,
 	},
 	loadRawImages: {
 		default: false,
