@@ -90,7 +90,13 @@ const includeFollowers = ref(miLocalStorage.getItem(includeFollowersKey) === 'tr
 const account = `@${$i?.username}@${host}`;
 const result = shallowRef<entities.IAnnualRecapResponse>();
 const stats = computed(() => result.value?.stats);
-const year = computed(() => result.value?.asOf.slice(0, 4));
+const year = computed(() => {
+	const asOf = result.value?.asOf;
+	if (!asOf) return undefined;
+	const parsed = new Date(asOf);
+	if (Number.isNaN(parsed.getTime())) return asOf.slice(0, 4);
+	return String(parsed.getUTCMonth() === 0 ? parsed.getUTCFullYear() - 1 : parsed.getUTCFullYear());
+});
 const fileName = computed(() => `CherryPick-${year.value}.png`);
 const hasActivity = computed(() => stats.value && (stats.value.notesCount || stats.value.reactions.length));
 const metrics = computed<[string, number][]>(() => stats.value ? [

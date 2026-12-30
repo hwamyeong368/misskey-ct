@@ -142,7 +142,7 @@ test('closes the entry points outside the recap season', async ({ page, baseURL 
 	const preview = page.locator('img[src^="blob:"]');
 	const save = page.getByRole('link', { name: 'Save image' });
 	await page.route('**/api/i/annual-recap', route => route.fulfill({ json: {
-		available: false, asOf: '2025-01-01T00:00:00Z', stats: null,
+		available: false, asOf: '2025-02-01T00:00:00Z', stats: null,
 	} }));
 	await page.setViewportSize({ width: 320, height: 800 });
 	const status = page.waitForResponse(r => r.url().endsWith('/api/i/annual-recap') && r.request().postDataJSON().statusOnly);
@@ -150,7 +150,7 @@ test('closes the entry points outside the recap season', async ({ page, baseURL 
 	await status;
 	await expect(link).toHaveCount(0);
 	await page.goto('/settings/annual-recap');
-	await expect(page.getByText('Available December 10–31 (UTC).')).toBeVisible();
+	await expect(page.getByText('Available December 10 to January 31 (UTC).')).toBeVisible();
 	await expect(preview).toHaveCount(0);
 	await expect(save).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Share with note' })).toHaveCount(0);

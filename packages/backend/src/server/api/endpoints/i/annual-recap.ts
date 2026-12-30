@@ -66,10 +66,13 @@ export default class extends Endpoint<typeof meta, typeof paramDef> {
 		super(meta, paramDef, async (ps, me) => {
 			const now = new Date();
 			const asOf = now.toISOString();
-			const available = now.getUTCMonth() === 11 && now.getUTCDate() >= 10;
+			const month = now.getUTCMonth();
+			const recapYear = month === 0 ? now.getUTCFullYear() - 1 : now.getUTCFullYear();
+			const available = (month === 11 && now.getUTCDate() >= 10) || month === 0;
 			if (!available || ps.statusOnly) return { available, asOf, stats: null };
 
-			const start = Date.UTC(now.getUTCFullYear(), 0, 1);
+			const start = Date.UTC(recapYear, 0, 1);
+			const end = Date.UTC(recapYear + 1, 0, 1);
 			const baseNotes = this.notesRepository.createQueryBuilder('note')
 				.innerJoin('note.user', 'user')
 				.leftJoin('note.channel', 'channel')
@@ -84,7 +87,7 @@ export default class extends Endpoint<typeof meta, typeof paramDef> {
 			baseNotes
 				.andWhere(allowsByAge('user.makeNotesHiddenBefore'))
 				.andWhere(allowsByAge('user.makeNotesFollowersOnlyBefore'))
-				.setParameter('recapNow', now.getTime());
+				.setParameter('recapNow', end - 1);
 			this.queryService.generateBlockedUserQueryForNotes(baseNotes, me);
 
 			const publicNotes = baseNotes.clone()
@@ -93,9 +96,9 @@ export default class extends Endpoint<typeof meta, typeof paramDef> {
 
 			const duringYear = (alias: string) => {
 				const lower = this.idService.aidTimePrefix(start);
-				const upper = this.idService.aidTimePrefix(now.getTime() + 1);
+				const upper = this.idService.aidTimePrefix(end);
 				if (lower && upper) return { sql: `${alias}.id >= :${alias}Lower AND ${alias}.id < :${alias}Upper`, params: { [`${alias}Lower`]: lower, [`${alias}Upper`]: upper } };
-				return { sql: `${this.idService.timestampSql(alias + '.id')} BETWEEN :${alias}Start AND :${alias}End`, params: { [`${alias}Start`]: start, [`${alias}End`]: now.getTime() } };
+				return { sql: `${this.idService.timestampSql(alias + '.id')} BETWEEN :${alias}Start AND :${alias}EndMinus1`, params: { [`${alias}Start`]: start, [`${alias}EndMinus1`]: end - 1 } };
 			};
 			const noteRange = duringYear('note');
 			const ownCriteria = (qb: SelectQueryBuilder<MiNote>) => qb

@@ -15935,7 +15935,7 @@ export interface Locale extends ILocale {
          */
         "reactions": string;
         /**
-         * 12月10日から31日まで（UTC）利用できます。
+         * 12月10日から1月末まで（UTC）利用できます。
          */
         "unavailable": string;
         /**
