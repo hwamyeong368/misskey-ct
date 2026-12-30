@@ -169,7 +169,6 @@
 		"eslint-plugin-import": "2.32.0",
 		"execa": "10.2.1",
 		"fkill": "10.0.3",
-		"node-html-parser": "9.0.7",
 		"pid-port": "2.2.0",
 		"rolldown": "1.5.1",
 		"simple-oauth2": "5.1.0",
