@@ -10,6 +10,7 @@ import * as WebSocket from 'ws';
 import { StreamingApiServerService } from '@/server/api/StreamingApiServerService.js';
 import type { AuthenticateService } from '@/server/api/AuthenticateService.js';
 import type { UserService } from '@/core/UserService.js';
+import type { LiveKitServerService } from '@/server/LiveKitServerService.js';
 import type { MiAccessToken } from '@/models/_.js';
 import type { MiLocalUser } from '@/models/User.js';
 import type { ModuleRef } from '@nestjs/core';
@@ -65,12 +66,17 @@ describe('StreamingApiServerService', () => {
 		const userService = {
 			updateLastActiveDate: vi.fn(),
 		};
+		const liveKitServerService = {
+			handles: vi.fn(() => false),
+			handleUpgrade: vi.fn(),
+		};
 
 		service = new StreamingApiServerService(
 			redisForSub as unknown as Redis.Redis,
 			moduleRef as unknown as ModuleRef,
 			authenticateService as unknown as AuthenticateService,
 			userService as unknown as UserService,
+			liveKitServerService as unknown as LiveKitServerService,
 		);
 
 		server = http.createServer();

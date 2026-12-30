@@ -114,8 +114,8 @@ test('retries already removed objects after partial acceptance without counting 
 	const storage = new Set(['original', 'thumbnail', 'webpublic']);
 	Object.assign(f.drive, {
 		meta: { objectStorageBucket: 'unit' },
-		s3Service: { delete: async (_meta: unknown, { Key }: { Key: string }) => {
-			if (!storage.delete(Key)) throw Object.assign(new Error('Already removed'), { name: 'NoSuchKey' });
+		s3Service: { delete: async (_meta: unknown, key: string) => {
+			if (!storage.delete(key)) throw Object.assign(new Error('Already removed'), { name: 'NoSuchKey' });
 		} },
 		deleteLogger: { warn: vi.fn() },
 	});

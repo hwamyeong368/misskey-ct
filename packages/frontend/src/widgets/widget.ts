@@ -53,7 +53,7 @@ export const useWidgetPropsManager = <F extends FormWithDefault>(
 			// 데이터에 없는 설정은 처음 그릴 때처럼 기본값을 쓴다. 값이 같으면 다시 넣지 않아야 참조를 감시하는 쪽이 다시 동작하지 않는다.
 			const value = data?.[key];
 			const next = value === undefined ? propsDef[key].default : value;
-			if (!deepEqual((widgetProps as Record<string, unknown>)[key], next)) {
+			if (!deepEqual((widgetProps as Record<string, Parameters<typeof deepEqual>[0]>)[key], next as Parameters<typeof deepEqual>[0])) {
 				(widgetProps as Record<string, unknown>)[key] = next;
 			}
 		}

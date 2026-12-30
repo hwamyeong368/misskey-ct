@@ -3,20 +3,28 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { describe, expect, test, vi } from 'vitest';
-import push from 'web-push';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import type push from 'web-push';
 import { PushNotificationService } from '@/core/PushNotificationService.js';
 import { runChatDiceWorker } from '@/core/ChatDiceService.js';
 
-vi.mock('web-push', () => ({ default: { setVapidDetails: vi.fn(), sendNotification: vi.fn(async () => undefined) } }));
+vi.mock('web-push', () => ({ default: { setVapidDetails: vi.fn() } }));
+
+const sendPushNotification = vi.fn<(subscription: push.PushSubscription, payload: string) => Promise<number | undefined>>(async () => 201);
+
+beforeEach(() => {
+	sendPushNotification.mockClear();
+});
 
 function service() {
-	return Object.assign(Object.create(PushNotificationService.prototype), {
+	const instance = Object.assign(Object.create(PushNotificationService.prototype), {
 		config: { url: 'https://local.test' },
 		meta: { enableServiceWorker: true, swPublicKey: 'test-public-key', swPrivateKey: 'test-private-key' },
 		subscriptionsCache: { fetch: vi.fn(async () => [{ endpoint: 'https://push.example/subscription', auth: 'test-auth', publickey: 'test-key' }]) },
 		httpRequestService: { getAgentForHttps: vi.fn() },
 	}) as PushNotificationService;
+	Object.defineProperty(instance, 'sendPushNotification', { value: sendPushNotification, configurable: true, writable: true });
+	return instance;
 }
 
 describe('dice chat Web Push payload', () => {
@@ -27,7 +35,7 @@ describe('dice chat Web Push payload', () => {
 
 		await service().pushNotification('bob', 'newChatMessage', body as never);
 
-		const encoded = vi.mocked(push.sendNotification).mock.lastCall![1] as string;
+		const encoded = sendPushNotification.mock.lastCall![1];
 		const sent = JSON.parse(encoded);
 		expect(Buffer.byteLength(JSON.stringify(body))).toBeGreaterThan(4096);
 		expect(sent.body).not.toHaveProperty('dice');
@@ -40,7 +48,7 @@ describe('dice chat Web Push payload', () => {
 
 		await service().pushNotification('bob', 'newChatMessage', body as never);
 
-		const sent = JSON.parse(vi.mocked(push.sendNotification).mock.lastCall![1] as string);
+		const sent = JSON.parse(sendPushNotification.mock.lastCall![1]);
 		expect(sent.body).toEqual(body);
 	});
 });

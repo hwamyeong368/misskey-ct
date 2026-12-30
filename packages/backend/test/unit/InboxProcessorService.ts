@@ -81,7 +81,7 @@ describe('Inbox LD signature verification', () => {
 	test.each([2, 3])('fails without retry when the shared deadline expires after the second of %i remote contexts', async count => {
 		const { inbox, performActivity } = createInbox();
 		const job = createJob();
-		job.data.activity['@context'] = [
+		job.data.activity!['@context'] = [
 			'https://www.w3.org/ns/activitystreams',
 			...['https://contexts.example/first', 'https://contexts.example/second', 'https://contexts.example/third'].slice(0, count),
 		];
@@ -106,7 +106,7 @@ describe('Inbox LD signature verification', () => {
 	test('accepts a relayed activity with a remote context resolved within the deadline', async () => {
 		const { inbox, performActivity } = createInbox();
 		const job = createJob();
-		job.data.activity['@context'] = 'https://contexts.example/activitystreams';
+		job.data.activity!['@context'] = 'https://contexts.example/activitystreams';
 		send.mockResolvedValueOnce({
 			ok: true,
 			json: async () => ({ '@context': 'https://www.w3.org/ns/activitystreams' }),

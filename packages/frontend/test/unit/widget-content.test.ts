@@ -450,12 +450,14 @@ describe('체크리스트', () => {
 		}, ['두유:false', '빵:false']],
 		['위젯이 사라지면', (view: ReturnType<typeof render>) => view.unmount(), ['두유:false', '빵:false']],
 	])('편집 중에 %s 편집도 저장한다', async (_, act, expected) => {
-		const view = renderChecklist(twoItems());
+		const onUpdateProps = vi.fn();
+		const view = render(WidgetChecklist, { props: { widget: { id: 'w3', data: { items: twoItems() } }, onUpdateProps }, global });
 		await typeFirstItem(view, '두유');
 
 		await act(view);
 
-		expect(lastSavedItems(view)).toEqual(expected);
+		const saved = (onUpdateProps.mock.calls.at(-1)?.[0] as { items: { text: string; done: boolean }[] } | undefined)?.items.map(x => `${x.text}:${x.done}`);
+		expect(saved).toEqual(expected);
 	});
 
 	test('편집 중에 항목을 추가하면 편집도 저장한다', async () => {

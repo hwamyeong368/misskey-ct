@@ -3,23 +3,31 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { describe, expect, test, vi } from 'vitest';
-import push from 'web-push';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import type push from 'web-push';
 import { PushNotificationService } from '@/core/PushNotificationService.js';
 
-vi.mock('web-push', () => ({ default: { setVapidDetails: vi.fn(), sendNotification: vi.fn(async () => undefined) } }));
+vi.mock('web-push', () => ({ default: { setVapidDetails: vi.fn() } }));
+
+const sendPushNotification = vi.fn<(subscription: push.PushSubscription, payload: string) => Promise<number | undefined>>(async () => 201);
+
+beforeEach(() => {
+	sendPushNotification.mockClear();
+});
 
 function service(subscriptions: Record<string, unknown>[]) {
-	return Object.assign(Object.create(PushNotificationService.prototype), {
+	const instance = Object.assign(Object.create(PushNotificationService.prototype), {
 		config: { url: 'https://local.test' },
 		meta: { enableServiceWorker: true, swPublicKey: 'test-public-key', swPrivateKey: 'test-private-key' },
 		subscriptionsCache: { fetch: vi.fn(async () => subscriptions) },
 		httpRequestService: { getAgentForHttps: vi.fn() },
 	}) as PushNotificationService;
+	Object.defineProperty(instance, 'sendPushNotification', { value: sendPushNotification, configurable: true, writable: true });
+	return instance;
 }
 
 function sentEndpoints() {
-	return vi.mocked(push.sendNotification).mock.calls.map(([subscription]) => subscription.endpoint);
+	return sendPushNotification.mock.calls.map(([subscription]) => subscription.endpoint);
 }
 
 describe('알림 종류별 기기 푸시 끄기', () => {
