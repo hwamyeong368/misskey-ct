@@ -8,6 +8,7 @@ import * as fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Inject, Injectable, OnApplicationShutdown } from '@nestjs/common';
 import Fastify, { type FastifyInstance } from 'fastify';
+import fastifyCompress from '@fastify/compress';
 import fastifyStatic from '@fastify/static';
 import fastifyRawBody from 'fastify-raw-body';
 import { IsNull } from 'typeorm';
@@ -110,6 +111,68 @@ export class ServerService implements OnApplicationShutdown {
 			global: false,
 			encoding: null,
 			runFirst: true,
+		});
+
+		// Exclude media proxy and file download routes from compression before registering @fastify/compress.
+		fastify.addHook('onRoute', (routeOptions) => {
+			if (
+				routeOptions.url === '/proxy' ||
+				routeOptions.url.startsWith('/proxy/') ||
+				routeOptions.url === '/files' ||
+				routeOptions.url.startsWith('/files/')
+			) {
+				routeOptions.compress = false;
+			}
+		});
+
+		// Built-in response compression (br/gzip) so API JSON and static assets are compressed
+		// even without a reverse proxy. Responses with an existing Content-Encoding header are
+		// skipped by @fastify/compress by default.
+		await fastify.register(fastifyCompress, {
+			global: true,
+			globalDecompression: false,
+			encodings: ['br', 'gzip'],
+			threshold: 1024,
+			removeContentLengthHeader: true,
+		});
+
+		// Skip compression for Range requests, SSE, already-compressed media, opaque binary downloads,
+		// and excluded paths. Instance-level onSend hooks run before @fastify/compress's route onSend hook.
+		fastify.addHook('onSend', (request, reply, payload, done) => {
+			if (request.headers['x-no-compression'] !== undefined) {
+				done(null, payload);
+				return;
+			}
+
+			const pathname = request.url.split('?', 1)[0];
+			if (
+				request.headers.range !== undefined ||
+				pathname === '/proxy' ||
+				pathname.startsWith('/proxy/') ||
+				pathname === '/files' ||
+				pathname.startsWith('/files/')
+			) {
+				request.headers['x-no-compression'] = '1';
+				done(null, payload);
+				return;
+			}
+
+			const rawContentType = reply.getHeader('content-type');
+			const firstContentType = Array.isArray(rawContentType) ? rawContentType[0] : rawContentType;
+			if (typeof firstContentType === 'string') {
+				const mediaType = firstContentType.split(';', 1)[0].trim().toLowerCase();
+				if (
+					mediaType === 'text/event-stream' ||
+					mediaType === 'application/octet-stream' ||
+					mediaType.startsWith('video/') ||
+					mediaType.startsWith('audio/') ||
+					(mediaType.startsWith('image/') && mediaType !== 'image/svg+xml')
+				) {
+					request.headers['x-no-compression'] = '1';
+				}
+			}
+
+			done(null, payload);
 		});
 
 		// Register non-serving static server so that the child services can use reply.sendFile.
