@@ -15,6 +15,17 @@ const FIRST_FETCH_LIMIT = 15;
 // exported so the reconnect catch-up can tell a full page (gap larger than the window) from a partial one
 export const SECOND_FETCH_LIMIT = 30;
 
+function dedupeById<T extends { id: string }>(items: T[]): T[] {
+	const seen = new Set<string>();
+	const result: T[] = [];
+	for (const item of items) {
+		if (seen.has(item.id)) continue;
+		seen.add(item.id);
+		result.push(item);
+	}
+	return result;
+}
+
 // kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup - fix/reconnect-catchup-dup-order
 function insertNewestFirstById<T extends { id: string }>(list: T[], incoming: T[]): void {
 	for (const item of incoming) {
@@ -427,8 +438,9 @@ export class Paginator<
 			// kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup
 			// the WS channel is already re-subscribed while this request is in flight, so dedupe against the queue
 			// kyunet: feat/improve_serverDisconnectedBehavior - feat/stream-reconnect-catchup - fix/reconnect-catchup-dup-order
-			if (insertById) insertNewestFirstById(this.aheadQueue, apiRes);
-			else this.aheadQueue.unshift(...apiRes.toReversed().filter(x => !this.aheadQueue.some(y => y.id === x.id)));
+			const deduped = dedupeById(apiRes);
+			if (insertById) insertNewestFirstById(this.aheadQueue, deduped);
+			else this.aheadQueue.unshift(...deduped.toReversed().filter(x => !this.aheadQueue.some(y => y.id === x.id)));
 			if (this.aheadQueue.length > MAX_QUEUE_ITEMS) {
 				this.aheadQueue = this.aheadQueue.slice(0, MAX_QUEUE_ITEMS);
 			}
@@ -503,14 +515,14 @@ export class Paginator<
 
 	public unshiftItems(newItems: T[], trim = true): void {
 		if (newItems.length === 0) return; // これやらないと余計なre-renderが走る
-		this.items.value.unshift(...newItems.filter(x => !this.items.value.some(y => y.id === x.id))); // ストリーミングやポーリングのタイミングによっては重複することがあるため
+		this.items.value.unshift(...dedupeById(newItems).filter(x => !this.items.value.some(y => y.id === x.id))); // ストリーミングやポーリングのタイミングによっては重複することがあるため
 		if (trim) this.trim(true);
 		if (this.useShallowRef) triggerRef(this.items);
 	}
 
 	public pushItems(oldItems: T[]): void {
 		if (oldItems.length === 0) return; // これやらないと余計なre-renderが走る
-		this.items.value.push(...oldItems.filter(x => !this.items.value.some(y => y.id === x.id))); // 再読み込み中にストリーミングで届いたものが応答にも含まれることがあるため
+		this.items.value.push(...dedupeById(oldItems).filter(x => !this.items.value.some(y => y.id === x.id))); // 再読み込み中にストリーミングで届いたものが応答にも含まれることがあるため
 		if (this.useShallowRef) triggerRef(this.items);
 	}
 
