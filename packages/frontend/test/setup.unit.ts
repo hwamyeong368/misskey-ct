@@ -37,15 +37,15 @@ vi.stubGlobal('localStorage', localStorageMock);
 // 中でlocalStorageを使うので上と順番を変えてはいけない
 const { default: locales } = await import('i18n');
 
-// vitest-fetch-mock は相対 URL を解決してから照合するので、同一オリジンの locale アセットに限定する。
-fetchMocker.mockIf(request => {
-	const url = new URL(request.url);
-	return url.origin === window.location.origin && /^\/assets\/locales\/[^/]+\.json$/.test(url.pathname);
-}, async () => {
-	return {
-		status: 200,
-		body: JSON.stringify(locales['en-US']),
-	};
+// テスト中に実際の通信が発生しないようにする。
+// 同一オリジンの locale アセットのみモック応答を返し、それ以外は例外にする。
+// 個別のレスポンスが必要な場合は各テストで vi.spyOn(window, 'fetch') または fetchMock を使う
+fetchMocker.mockResponse(async request => {
+	const url = new URL(request.url, window.location.href);
+	if (url.origin === window.location.origin && /^\/assets\/locales\/[^/]+\.json$/.test(url.pathname)) {
+		return Response.json(locales['en-US']);
+	}
+	throw new TypeError(`Unexpected request: ${url.href}`);
 });
 
 const { updateI18n } = await import('@/i18n.js');

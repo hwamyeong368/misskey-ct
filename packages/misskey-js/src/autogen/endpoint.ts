@@ -393,8 +393,6 @@ import type {
 	DriveFoldersUpdateResponse,
 	DriveStreamRequest,
 	DriveStreamResponse,
-	EmailAddressAvailableRequest,
-	EmailAddressAvailableResponse,
 	EmojiRequest,
 	EmojiResponse,
 	EmojisResponse,
@@ -1030,7 +1028,6 @@ export type Endpoints = {
 	'drive/folders/show': { req: DriveFoldersShowRequest; res: DriveFoldersShowResponse };
 	'drive/folders/update': { req: DriveFoldersUpdateRequest; res: DriveFoldersUpdateResponse };
 	'drive/stream': { req: DriveStreamRequest; res: DriveStreamResponse };
-	'email-address/available': { req: EmailAddressAvailableRequest; res: EmailAddressAvailableResponse };
 	'emoji': { req: EmojiRequest; res: EmojiResponse };
 	'emojis': { req: EmptyRequest; res: EmojisResponse };
 	'endpoint': { req: EndpointRequest; res: EndpointResponse };

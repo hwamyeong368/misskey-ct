@@ -32,7 +32,7 @@ import { TruncateAccountKeepDriveService } from './TruncateAccountKeepDriveServi
 import { DownloadService } from './DownloadService.js';
 import { DriveService } from './DriveService.js';
 import { DriveDeletionService } from './DriveDeletionService.js';
-import { EmailService } from './EmailService.js';
+import { EmailService } from './email/EmailService.js';
 import { FederatedInstanceService } from './FederatedInstanceService.js';
 import { FetchInstanceMetadataService } from './FetchInstanceMetadataService.js';
 import { GlobalEventService } from './GlobalEventService.js';

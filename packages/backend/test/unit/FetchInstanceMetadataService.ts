@@ -61,7 +61,7 @@ describe('FetchInstanceMetadataService', () => {
 			})
 			.useMocker((token) => {
 				if (token === HttpRequestService) {
-					return { getJson: vi.fn(), getHtml: vi.fn(), send: vi.fn() };
+					return { getJson: vi.fn(), send: vi.fn() };
 				} else if (token === FederatedInstanceService) {
 					return { fetchOrRegister: vi.fn() };
 				} else if (token === DI.redis) {
