@@ -85,6 +85,7 @@ jobs:
           # Docker tags cannot contain '+', so 2026.10.1+bscone.b.CT.1 is published as 2026.10.1_bscone.b.CT.1
           version=$(jq -r .version package.json)
           echo "VERSION_TAG=${version//+/_}" >> $GITHUB_ENV
+          echo "REF_TAG=${GITHUB_REF_NAME//+/_}" >> $GITHUB_ENV
           echo "SHA_TAG=sha-${GITHUB_SHA::7}" >> $GITHUB_ENV
       - name: Download digests
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -105,7 +106,7 @@ jobs:
         run: |
           docker buildx imagetools create \
             -t "$REGISTRY_IMAGE:arti" \
-            -t "$REGISTRY_IMAGE:${GITHUB_REF_NAME}" \
+            -t "$REGISTRY_IMAGE:${REF_TAG}" \
             -t "$REGISTRY_IMAGE:$VERSION_TAG" \
             -t "$REGISTRY_IMAGE:$SHA_TAG" \
             $(printf "$REGISTRY_IMAGE@sha256:%s " *)
