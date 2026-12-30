@@ -3759,7 +3759,7 @@ _annualRecap:
   streak: "Longest streak (days)"
   tag: "Most used hashtag"
   reactions: "My top reactions"
-  unavailable: "Available December 10–31 (UTC)."
+  unavailable: "Available December 10 to January 31 (UTC)."
   empty: "No activity to show this year."
 
 _globalEmojiPicker:
