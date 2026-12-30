@@ -94,7 +94,7 @@ export default defineConfig((args) => {
 			},
 			experimental: {
 				nativeMagicString: true,
-			},
+			} as any,
 			// node_modulesまでバンドルしてしまうとカバレッジの収集に時間がかかるので全部外す
 			external: allExternalModulesRegex,
 		};
@@ -143,7 +143,7 @@ export default defineConfig((args) => {
 			},
 			experimental: {
 				nativeMagicString: true,
-			},
+			} as any,
 			// ビルドの高速化のために、watchモードのときは外部モジュールは全てバンドルしないようにする
 			external: isWatchMode ? allExternalModulesRegex : externalModules,
 		};
