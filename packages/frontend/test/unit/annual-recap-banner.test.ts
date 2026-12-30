@@ -51,3 +51,22 @@ test('expires at midnight UTC according to the status response', async () => {
 	await vi.advanceTimersByTimeAsync(1000);
 	expect(view.queryByRole('button')).toBeNull();
 });
+
+test('uses previous year in January and expires at February 1 UTC', async () => {
+	vi.useFakeTimers();
+	status.mockResolvedValue({ available: true, asOf: '2026-01-31T23:59:59Z' });
+	const view = show('alice');
+	await Promise.resolve();
+	await nextTick();
+	expect(view.getByRole('button', { name: 'Hide' })).toBeTruthy();
+	await fireEvent.click(view.getByRole('button', { name: 'Hide' }));
+	expect(localStorage.getItem('annualRecapHiddenYear:alice')).toBe('2025');
+	view.unmount();
+
+	const bob = show('bob');
+	await Promise.resolve();
+	await nextTick();
+	expect(bob.getByRole('button', { name: 'Hide' })).toBeTruthy();
+	await vi.advanceTimersByTimeAsync(1000);
+	expect(bob.queryByRole('button')).toBeNull();
+});

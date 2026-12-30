@@ -46,7 +46,8 @@ describe('i/annual-recap', () => {
 		try {
 			for (const [date, available] of [
 				['2024-12-09T23:59:59.999Z', false], ['2024-12-10T00:00:00Z', true],
-				['2024-12-31T23:59:59.999Z', true], ['2025-01-01T00:00:00Z', false],
+				['2024-12-31T23:59:59.999Z', true], ['2025-01-01T00:00:00Z', true],
+				['2025-01-31T23:59:59.999Z', true], ['2025-02-01T00:00:00Z', false],
 			] as const) {
 				vi.setSystemTime(new Date(date));
 				expect(await endpoint.exec({ statusOnly: true }, owner, null, undefined)).toMatchObject({ available, stats: null });
@@ -234,6 +235,37 @@ describe('i/annual-recap', () => {
 				months: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0],
 				mostRenoted: { id: pub.id, renoteCount: 1 },
 				mostReacted: { id: pub.id },
+			});
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	test('aggregates previous year up to Dec 31 when viewed in January', async () => {
+		const account = await signup({ username: 'recapjanuary' });
+		await db.getRepository(MiUser).update(account.id, { makeNotesHiddenBefore: -10 * 86400 });
+		const me = await db.getRepository(MiUser).findOneByOrFail({ id: account.id }) as MiLocalUser;
+		const save = (date: string, data: Partial<MiNote> = {}) => db.getRepository(MiNote).save({
+			id: id(date), userId: me.id, text: 'note', visibility: 'public', ...data,
+		});
+		const decNote = await save('2021-12-25T12:00:00Z', { tags: ['dec'], renoteCount: 2, reactions: { '👍': 2 } });
+		const decEnd = await save('2021-12-31T23:59:59.999Z');
+		await save('2022-01-01T00:00:00Z', { tags: ['jan'], renoteCount: 99, reactions: { '👍': 99 } });
+		await db.getRepository(MiNoteReaction).save([
+			{ id: id('2021-12-31T23:59:59.999Z'), userId: me.id, noteId: decNote.id, reaction: '👍' },
+			{ id: id('2022-01-01T00:00:00Z'), userId: me.id, noteId: decEnd.id, reaction: '❤️' },
+		]);
+		try {
+			vi.setSystemTime(new Date('2022-01-15T00:00:00Z'));
+			const { available, stats } = await endpoint.exec({}, me, null, undefined);
+			expect(available).toBe(true);
+			expect(stats).toMatchObject({
+				notesCount: 2, activeDays: 2, longestStreak: 1,
+				months: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2],
+				tag: { name: 'dec', count: 1 },
+				reactions: [{ name: '👍', count: 1 }],
+				mostRenoted: { id: decNote.id, renoteCount: 2 },
+				mostReacted: { id: decNote.id },
 			});
 		} finally {
 			vi.useRealTimers();
