@@ -15997,4 +15997,306 @@ export interface Locale extends ILocale {
          */
         "bulkResult": ParameterizedString<"added" | "ignored">;
     };
+    "_mfm": {
+        /**
+         * MFMチートシート
+         */
+        "cheatSheet": string;
+        /**
+         * MFMは、MisskeyやCT内の様々な場所で使用できるマークアップ言語です。ここでは、MFMで使用可能な構文一覧が確認できます。
+         */
+        "intro": string;
+        /**
+         * CTでFediverseの世界が広がります
+         */
+        "dummy": string;
+        /**
+         * メンション
+         */
+        "mention": string;
+        /**
+         * アットマーク + ユーザー名で、特定のユーザーを示すことができます。
+         */
+        "mentionDescription": string;
+        /**
+         * ハッシュタグ
+         */
+        "hashtag": string;
+        /**
+         * ナンバーサイン + タグで、ハッシュタグを示すことができます。
+         */
+        "hashtagDescription": string;
+        /**
+         * URL
+         */
+        "url": string;
+        /**
+         * URLを示すことができます。
+         */
+        "urlDescription": string;
+        /**
+         * リンク
+         */
+        "link": string;
+        /**
+         * 文章の特定の範囲を、URLに紐づけることができます。
+         */
+        "linkDescription": string;
+        /**
+         * 太字
+         */
+        "bold": string;
+        /**
+         * 文字を太く表示して強調することができます。
+         */
+        "boldDescription": string;
+        /**
+         * 目立たなく
+         */
+        "small": string;
+        /**
+         * 内容を小さく・薄く表示させることができます。
+         */
+        "smallDescription": string;
+        /**
+         * 中央寄せ
+         */
+        "center": string;
+        /**
+         * 内容を中央寄せで表示させることができます。
+         */
+        "centerDescription": string;
+        /**
+         * コード(インライン)
+         */
+        "inlineCode": string;
+        /**
+         * プログラムなどのコードをインラインでシンタックスハイライトします。
+         */
+        "inlineCodeDescription": string;
+        /**
+         * コード(ブロック)
+         */
+        "blockCode": string;
+        /**
+         * 複数行のプログラムなどのコードをブロックでシンタックスハイライトします。
+         */
+        "blockCodeDescription": string;
+        /**
+         * 数式(インライン)
+         */
+        "inlineMath": string;
+        /**
+         * 数式(KaTeX)をインラインで表示します。
+         */
+        "inlineMathDescription": string;
+        /**
+         * 数式(ブロック)
+         */
+        "blockMath": string;
+        /**
+         * 複数行の数式(KaTeX)をブロックで表示します。
+         */
+        "blockMathDescription": string;
+        /**
+         * 引用
+         */
+        "quote": string;
+        /**
+         * 内容が引用であることを示すことができます。
+         */
+        "quoteDescription": string;
+        /**
+         * カスタム絵文字
+         */
+        "emoji": string;
+        /**
+         * コロンでカスタム絵文字名を囲むと、カスタム絵文字を表示させることができます。
+         */
+        "emojiDescription": string;
+        /**
+         * 検索
+         */
+        "search": string;
+        /**
+         * 入力済み検索ボックスを表示させることができます。
+         */
+        "searchDescription": string;
+        /**
+         * 反転
+         */
+        "flip": string;
+        /**
+         * 内容を上下または左右に反転させます。
+         */
+        "flipDescription": string;
+        /**
+         * アニメーション(びよんびよん)
+         */
+        "jelly": string;
+        /**
+         * びよんびよんするアニメーションを与えます。
+         */
+        "jellyDescription": string;
+        /**
+         * アニメーション(じゃーん)
+         */
+        "tada": string;
+        /**
+         * ジャーン！という感じのアニメーションを与えます。
+         */
+        "tadaDescription": string;
+        /**
+         * アニメーション(ジャンプ)
+         */
+        "jump": string;
+        /**
+         * 飛び跳ねるようなアニメーションを与えます。
+         */
+        "jumpDescription": string;
+        /**
+         * アニメーション(バウンド)
+         */
+        "bounce": string;
+        /**
+         * ぽよんぽよん弾むようなアニメーションを与えます。
+         */
+        "bounceDescription": string;
+        /**
+         * アニメーション(ぶるぶる)
+         */
+        "shake": string;
+        /**
+         * ぶるぶる震えるアニメーションを与えます。
+         */
+        "shakeDescription": string;
+        /**
+         * アニメーション(ブレ)
+         */
+        "twitch": string;
+        /**
+         * 激しくブレるアニメーションを与えます。
+         */
+        "twitchDescription": string;
+        /**
+         * アニメーション(回転)
+         */
+        "spin": string;
+        /**
+         * 回転するアニメーションを与えます。
+         */
+        "spinDescription": string;
+        /**
+         * 大きく
+         */
+        "x2": string;
+        /**
+         * 内容を大きく表示します。
+         */
+        "x2Description": string;
+        /**
+         * とても大きく
+         */
+        "x3": string;
+        /**
+         * 内容をとても大きく表示します。
+         */
+        "x3Description": string;
+        /**
+         * 究極に大きく
+         */
+        "x4": string;
+        /**
+         * 内容を究極に大きく表示します。
+         */
+        "x4Description": string;
+        /**
+         * ぼかし
+         */
+        "blur": string;
+        /**
+         * 内容をぼかすことができます。ポインターを上に乗せるとはっきり見えるようになります。
+         */
+        "blurDescription": string;
+        /**
+         * フォント
+         */
+        "font": string;
+        /**
+         * 内容のフォントを指定することができます。
+         */
+        "fontDescription": string;
+        /**
+         * レインボー
+         */
+        "rainbow": string;
+        /**
+         * 内容をレインボーにします。
+         */
+        "rainbowDescription": string;
+        /**
+         * キラキラ
+         */
+        "sparkle": string;
+        /**
+         * キラキラしたパーティクルのエフェクトを追加します。
+         */
+        "sparkleDescription": string;
+        /**
+         * 回転
+         */
+        "rotate": string;
+        /**
+         * 指定した角度で回転させます。
+         */
+        "rotateDescription": string;
+        /**
+         * 位置
+         */
+        "position": string;
+        /**
+         * 指定した位置に移動させます。
+         */
+        "positionDescription": string;
+        /**
+         * スケール
+         */
+        "scale": string;
+        /**
+         * 指定した値で緩めます。
+         */
+        "scaleDescription": string;
+        /**
+         * 描画色
+         */
+        "fg": string;
+        /**
+         * 指定した値で描画色を指定します。
+         */
+        "fgDescription": string;
+        /**
+         * 背景色
+         */
+        "bg": string;
+        /**
+         * 指定した値で背景色を指定します。
+         */
+        "bgDescription": string;
+        /**
+         * プレーン
+         */
+        "plain": string;
+        /**
+         * 内側の構文を全て無効にします。
+         */
+        "plainDescription": string;
+        /**
+         * ルビ
+         */
+        "ruby": string;
+        /**
+         * 文字の上にルビを表示します。
+         */
+        "rubyDescription": string;
+    };
 }

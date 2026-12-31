@@ -645,6 +645,9 @@ export const ROUTE_DEF = [{
 	component: page(() => import('@/pages/debug.vue')),
 	loginRequired: false,
 }, {
+	path: '/mfm-cheat-sheet',
+	component: page(() => import('@/pages/mfm-cheat-sheet.vue')),
+}, {
 	// テスト用リダイレクト設定。ログイン中ユーザのプロフィールにリダイレクトする
 	path: '/redirect-test',
 	redirect: $i ? `@${$i.username}` : '/',

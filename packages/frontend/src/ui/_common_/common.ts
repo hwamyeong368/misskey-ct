@@ -150,11 +150,25 @@ export function openInstanceMenu(ev: PointerEvent) {
 	}
 
 	menuItems.push({
-		type: 'a',
-		text: i18n.ts.document,
+		type: 'parent',
 		icon: 'ti ti-bulb',
-		href: 'https://misskey-hub.net/docs/for-users/',
-		target: '_blank',
+		text: i18n.ts.document,
+		children: () => {
+			const documentChildMenu: MenuItem[] = [{
+				type: 'a',
+				text: i18n.ts.document,
+				icon: 'ti ti-bulb',
+				href: 'https://misskey-hub.net/docs/for-users/',
+				target: '_blank',
+			}, {
+				type: 'link',
+				text: i18n.ts._mfm.cheatSheet,
+				icon: 'ti ti-help-circle',
+				to: '/mfm-cheat-sheet',
+			}];
+
+			return documentChildMenu;
+		},
 	});
 
 	if ($i) {
