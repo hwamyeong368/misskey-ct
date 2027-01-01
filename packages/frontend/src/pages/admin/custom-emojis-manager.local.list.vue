@@ -91,6 +91,7 @@ import MkPagingButtons from '@/components/MkPagingButtons.vue';
 import { selectFile } from '@/utility/drive.js';
 import { copyGridDataToClipboard, removeDataFromGrid } from '@/components/grid/grid-utils.js';
 import { useLoading } from '@/composables/use-loading.js';
+import { fetchCustomEmojis } from '@/custom-emojis.js';
 
 type GridItem = {
 	checked: boolean;
@@ -367,7 +368,10 @@ async function onUpdateButtonClicked() {
 		error: it.err ? JSON.stringify(it.err) : undefined,
 	}));
 
-	await refreshCustomEmojis();
+	await Promise.all([
+		refreshCustomEmojis(),
+		fetchCustomEmojis(true).catch(() => {}),
+	]);
 }
 
 async function onDeleteButtonClicked() {
@@ -402,6 +406,11 @@ async function onDeleteButtonClicked() {
 	await os.promiseDialog(
 		action(),
 	);
+
+	await Promise.all([
+		refreshCustomEmojis(),
+		fetchCustomEmojis(true).catch(() => {}),
+	]);
 }
 
 async function onGridResetButtonClicked() {
@@ -516,7 +525,10 @@ function refreshGridItems() {
 }
 
 onMounted(async () => {
-	await refreshCustomEmojis();
+	await Promise.all([
+		refreshCustomEmojis(),
+		fetchCustomEmojis(true).catch(() => {}),
+	]);
 });
 
 const headerPageMetadata = computed(() => ({
