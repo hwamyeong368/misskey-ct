@@ -84,6 +84,7 @@ import { extractDroppedItems, flattenDroppedFiles } from '@/utility/file-drop.js
 import XRegisterLogs from '@/pages/admin/custom-emojis-manager.logs.vue';
 import { copyGridDataToClipboard } from '@/components/grid/grid-utils.js';
 import { useMkSelect } from '@/composables/use-mkselect.js';
+import { fetchCustomEmojis } from '@/custom-emojis.js';
 
 import { prefer } from '@/preferences.js';
 
@@ -287,6 +288,10 @@ async function onRegistryClicked() {
 	// 登録に成功したものは一覧から除く
 	const successItems = result.filter(it => it.success).map(it => it.item);
 	gridItems.value = gridItems.value.filter(it => !successItems.includes(it));
+
+	if (successItems.length > 0) {
+		await fetchCustomEmojis(true).catch(() => {});
+	}
 }
 
 async function onClearClicked() {
@@ -362,7 +367,10 @@ async function refreshUploadFolders() {
 }
 
 onMounted(async () => {
-	await refreshUploadFolders();
+	await Promise.all([
+		refreshUploadFolders(),
+		fetchCustomEmojis(true).catch(() => {}),
+	]);
 });
 </script>
 

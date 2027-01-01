@@ -174,6 +174,7 @@ import MkPagingButtons from '@/components/MkPagingButtons.vue';
 import MkSortOrderEditor from '@/components/MkSortOrderEditor.vue';
 import { useLoading } from '@/composables/use-loading.js';
 import { getProxiedImageUrl } from '@/utility/media-proxy.js';
+import { fetchCustomEmojis } from '@/custom-emojis.js';
 
 type GridItem = {
 	checked: boolean;
@@ -240,6 +241,7 @@ function setupGrid(rowClass: { changedRow: string }): GridSetting {
 								},
 							}, {
 								done: () => {
+									fetchCustomEmojis(true).catch(() => {});
 									dispose();
 								},
 								closed: () => {
@@ -368,7 +370,10 @@ async function importEmojis(targets: GridItem[]) {
 		error: it.err ? JSON.stringify(it.err) : undefined,
 	}));
 
-	await refreshCustomEmojis();
+	await Promise.all([
+		refreshCustomEmojis(),
+		fetchCustomEmojis(true).catch(() => {}),
+	]);
 }
 
 async function refreshCustomEmojis() {
@@ -410,7 +415,10 @@ async function refreshCustomEmojis() {
 }
 
 onMounted(async () => {
-	await refreshCustomEmojis();
+	await Promise.all([
+		refreshCustomEmojis(),
+		fetchCustomEmojis(true).catch(() => {}),
+	]);
 });
 </script>
 

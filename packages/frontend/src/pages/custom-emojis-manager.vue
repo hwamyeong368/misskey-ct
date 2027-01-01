@@ -73,7 +73,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import * as Misskey from 'misskey-js';
-import { computed, markRaw, ref } from 'vue';
+import { computed, markRaw, onMounted, ref } from 'vue';
 import MkButton from '@/components/MkButton.vue';
 import MkInput from '@/components/MkInput.vue';
 import MkPagination from '@/components/MkPagination.vue';
@@ -88,6 +88,7 @@ import { i18n } from '@/i18n.js';
 import { iAmAdmin } from '@/i.js';
 import { definePage } from '@/page.js';
 import { Paginator } from '@/utility/paginator.js';
+import { fetchCustomEmojis } from '@/custom-emojis.js';
 
 const tab = ref('local');
 const query = ref<string | null>(null);
@@ -139,6 +140,7 @@ const add = async () => {
 					...result.created,
 					createdAt: nowIso,
 				});
+				fetchCustomEmojis(true).catch(() => {});
 			}
 		},
 		closed: () => dispose(),
@@ -155,8 +157,10 @@ const edit = async (emoji: Misskey.entities.EmojiDetailed) => {
 					...oldEmoji,
 					...result.updated,
 				}));
+				fetchCustomEmojis(true).catch(() => {});
 			} else if (result.deleted) {
 				paginator.removeItem(emoji.id);
+				fetchCustomEmojis(true).catch(() => {});
 			}
 		},
 		closed: () => dispose(),
@@ -175,6 +179,8 @@ const detailRemoteEmoji = (emoji: {
 		emoji: emoji,
 	}, {
 		done: () => {
+			paginator.reload();
+			fetchCustomEmojis(true).catch(() => {});
 			dispose();
 		},
 		closed: () => {
@@ -183,10 +189,12 @@ const detailRemoteEmoji = (emoji: {
 	});
 };
 
-const importEmoji = (emojiId: string) => {
-	os.apiWithDialog('admin/emoji/copy', {
+const importEmoji = async (emojiId: string) => {
+	await os.apiWithDialog('admin/emoji/copy', {
 		emojiId: emojiId,
 	});
+	paginator.reload();
+	fetchCustomEmojis(true).catch(() => {});
 };
 
 const remoteMenu = (emoji: {
@@ -246,6 +254,8 @@ const menu = (ev: PointerEvent) => {
 						type: 'info',
 						text: i18n.ts.importRequested,
 					});
+					paginator.reload();
+					fetchCustomEmojis(true).catch(() => {});
 				}).catch((err) => {
 					os.alert({
 						type: 'error',
@@ -266,6 +276,7 @@ const setCategoryBulk = async () => {
 		category: result,
 	});
 	paginator.reload();
+	fetchCustomEmojis(true).catch(() => {});
 };
 
 const setLicenseBulk = async () => {
@@ -278,6 +289,7 @@ const setLicenseBulk = async () => {
 		license: result,
 	});
 	paginator.reload();
+	fetchCustomEmojis(true).catch(() => {});
 };
 
 const addTagBulk = async () => {
@@ -290,6 +302,7 @@ const addTagBulk = async () => {
 		aliases: result.split(' '),
 	});
 	paginator.reload();
+	fetchCustomEmojis(true).catch(() => {});
 };
 
 const removeTagBulk = async () => {
@@ -302,6 +315,7 @@ const removeTagBulk = async () => {
 		aliases: result.split(' '),
 	});
 	paginator.reload();
+	fetchCustomEmojis(true).catch(() => {});
 };
 
 const setTagBulk = async () => {
@@ -314,6 +328,7 @@ const setTagBulk = async () => {
 		aliases: result.split(' '),
 	});
 	paginator.reload();
+	fetchCustomEmojis(true).catch(() => {});
 };
 
 const delBulk = async () => {
@@ -326,7 +341,12 @@ const delBulk = async () => {
 		ids: selectedEmojis.value,
 	});
 	paginator.reload();
+	fetchCustomEmojis(true).catch(() => {});
 };
+
+onMounted(() => {
+	fetchCustomEmojis(true).catch(() => {});
+});
 
 const headerActions = computed(() => [{
 	asFullButton: true,

@@ -225,6 +225,19 @@ const poll = ref<PollEditorModelValue | null>(null);
 const useCw = ref<boolean>(!!props.initialCw);
 const showPreview = ref(store.s.showPreview);
 watch(showPreview, () => store.set('showPreview', showPreview.value));
+if (!props.mock && $i.id) {
+	const quickAddMfmResetKey = `misskey:prefMigration:enableQuickAddMfmFunction:v1:${host}:${$i.id}`;
+	try {
+		if (window.localStorage.getItem(quickAddMfmResetKey) == null) {
+			if (!prefer.s.enableQuickAddMfmFunction) {
+				prefer.commit('enableQuickAddMfmFunction', true);
+			}
+			window.localStorage.setItem(quickAddMfmResetKey, '1');
+		}
+	} catch {
+		// ignore storage errors
+	}
+}
 const showAddMfmFunction = ref(prefer.s.enableQuickAddMfmFunction);
 watch(showAddMfmFunction, () => prefer.commit('enableQuickAddMfmFunction', showAddMfmFunction.value));
 const cw = ref<string | null>(props.initialCw ?? null);
